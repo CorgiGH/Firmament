@@ -1,6 +1,5 @@
 package moe.nea.firmament.compat.rei
 
-import me.shedaniel.math.Dimension
 import me.shedaniel.math.FloatingDimension
 import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
@@ -13,39 +12,30 @@ import moe.nea.firmament.util.ErrorUtil
 
 
 class EntityWidget(
-	val entity: LivingEntity?,
-	val point: Point,
-	val size: FloatingDimension = FloatingDimension(defaultSize)
+	private val entity: LivingEntity,
+	private val point: Point,
+	private val size: FloatingDimension,
 ) : WidgetWithBounds() {
 	override fun children(): List<GuiEventListener> {
 		return emptyList()
 	}
 
-	var hasErrored = false
+	private var hasErrored = false
 
 	override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+		if (hasErrored) return
 		try {
-			if (!hasErrored) {
-				EntityRenderer.renderEntity(
-					entity!!,
-					context,
-					point.x, point.y,
-					size.width, size.height,
-					mouseX.toDouble(),
-					mouseY.toDouble())
-			}
+			EntityRenderer.renderEntity(
+				entity,
+				context,
+				point.x, point.y,
+				size.width, size.height,
+				mouseX.toDouble(),
+				mouseY.toDouble())
 		} catch (ex: Exception) {
 			ErrorUtil.softError("Failed to render constructed entity: $entity", ex)
 			hasErrored = true
-		} finally {
 		}
-		if (hasErrored) {
-			context.fill(point.x, point.y, point.x + size.width.toInt(), point.y + size.height.toInt(), 0xFFAA2222.toInt())
-		}
-	}
-
-	companion object {
-		val defaultSize = Dimension(50, 80)
 	}
 
 	override fun getBounds(): Rectangle {

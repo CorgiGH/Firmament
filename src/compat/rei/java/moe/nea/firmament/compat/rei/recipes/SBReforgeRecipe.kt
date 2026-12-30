@@ -2,216 +2,122 @@
 
 package moe.nea.firmament.compat.rei.recipes
 
-import java.util.Optional
-import me.shedaniel.math.Dimension
-import me.shedaniel.math.FloatingDimension
-import me.shedaniel.math.Point
-import me.shedaniel.math.Rectangle
+import java.math.BigDecimal
 import me.shedaniel.rei.api.client.gui.Renderer
 import me.shedaniel.rei.api.client.gui.widgets.Label
-import me.shedaniel.rei.api.client.gui.widgets.Widget
-import me.shedaniel.rei.api.client.gui.widgets.Widgets
-import me.shedaniel.rei.api.client.registry.display.DisplayCategory
-import me.shedaniel.rei.api.client.registry.display.DynamicDisplayGenerator
-import me.shedaniel.rei.api.client.view.ViewSearchBuilder
-import me.shedaniel.rei.api.common.category.CategoryIdentifier
-import me.shedaniel.rei.api.common.display.Display
-import me.shedaniel.rei.api.common.display.DisplaySerializer
-import me.shedaniel.rei.api.common.entry.EntryIngredient
-import me.shedaniel.rei.api.common.entry.EntryStack
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
-import net.minecraft.world.entity.EntitySpawnReason
-import net.minecraft.world.entity.EntityType
-import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.npc.villager.VillagerProfession
-import moe.nea.firmament.Firmament
-import moe.nea.firmament.compat.rei.EntityWidget
-import moe.nea.firmament.compat.rei.SBItemEntryDefinition
-import moe.nea.firmament.gui.entity.EntityRenderer
+import moe.nea.firmament.compat.rei.entryOf
 import moe.nea.firmament.repo.ExpensiveItemCacheApi
+import moe.nea.firmament.repo.ItemOrder
 import moe.nea.firmament.repo.Reforge
 import moe.nea.firmament.repo.ReforgeStore
 import moe.nea.firmament.repo.RepoItemTypeCache
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.repo.SBItemStack
-import moe.nea.firmament.util.AprilFoolsUtil
 import moe.nea.firmament.util.FirmFormatters
-import moe.nea.firmament.util.MC
-import moe.nea.firmament.util.gold
-import moe.nea.firmament.util.grey
 import moe.nea.firmament.util.skyblock.ItemType
 import moe.nea.firmament.util.skyblock.Rarity
 import moe.nea.firmament.util.skyblock.SkyBlockItems
 import moe.nea.firmament.util.skyblockId
 import moe.nea.firmament.util.tr
 
-class SBReforgeRecipe(
-	val reforge: Reforge,
-	val limitToItem: SBItemStack?,
-) : Display {
-	companion object {
-		val catIdentifier = CategoryIdentifier.of<SBReforgeRecipe>(Firmament.MOD_ID, "reforge_recipe")
+/** A reforge on one item, or on every item that can have it. */
+data class ReforgeOffer(val reforge: Reforge, val items: List<SBItemStack>)
+
+object SBReforgeRecipe : SBPage<ReforgeOffer>("reforge_recipe", tr("firmament.category.reforge", "Reforges"), 118) {
+	/** They take turns, one every second. Nobody watches longer than this. */
+	private const val EXAMPLES = 60
+
+	override fun getIcon(): Renderer = entryOf(SBItemStack(SkyBlockItems.REFORGE_ANVIL))
+
+	/** Those that the player can choose come first. */
+	override fun waysToGet(item: SBItemStack): List<ReforgeOffer> {
+		val reforges = ReforgeStore.findEligibleForInternalName(item.skyblockId) +
+			ReforgeStore.findEligibleForItem(item.itemType ?: ItemType.NIL)
+		return reforges.distinct()
+			.sortedWith(compareBy({ it.reforgeStone == null }, { it.reforgeName }))
+			.map { ReforgeOffer(it, listOf(item.copy(stackSize = 1))) }
 	}
 
-	object Category : DisplayCategory<SBReforgeRecipe> {
-		override fun getCategoryIdentifier(): CategoryIdentifier<out SBReforgeRecipe> {
-			return catIdentifier
-		}
+	override fun usesOf(item: SBItemStack): List<ReforgeOffer> {
+		val reforge = ReforgeStore.byReforgeStone[item.skyblockId] ?: return waysToGet(item)
+		return listOf(ReforgeOffer(reforge, examplesFor(reforge)))
+	}
 
-		override fun getTitle(): Component {
-			return tr("firmament.recipecategory.reforge", "Reforge")
-		}
+	private fun examplesFor(reforge: Reforge): List<SBItemStack> {
+		val items = reforge.eligibleItems.flatMap { filter ->
+			when (filter) {
+				is Reforge.ReforgeEligibilityFilter.AllowsInternalName ->
+					listOfNotNull(RepoManager.getNEUItem(filter.internalName))
 
-		override fun getIcon(): Renderer {
-			return SBItemEntryDefinition.getEntry(SkyBlockItems.REFORGE_ANVIL)
-		}
-
-		override fun setupDisplay(display: SBReforgeRecipe, bounds: Rectangle): MutableList<Widget> {
-			val list = mutableListOf<Widget>()
-			list.add(Widgets.createRecipeBase(bounds))
-			val inputSlot = Widgets.createSlot(Point(bounds.minX + 10, bounds.centerY - 9))
-				.markInput().entries(display.inputItems)
-			list.add(inputSlot)
-			list.add(Widgets.createSlot(Point(bounds.minX + 10 + 24 + 24, bounds.centerY - 9))
-				         .markInput().entries(display.outputItems))
-			val statToLineMappings = mutableListOf<Pair<String, Label>>()
-			for ((i, statId) in display.reforge.statUniverse.withIndex()) {
-				val label = Widgets.createLabel(
-					Point(bounds.minX + 10 + 24 + 24 + 20, bounds.minY + 8 + i * 11),
-					SBItemStack.Companion.StatLine(SBItemStack.statIdToName(statId), null).reconstitute(7))
-					.horizontalAlignment(Label.LEFT_ALIGNED)
-				statToLineMappings.add(statId to label)
-				list.add(label)
-			}
-			fun updateStatLines() {
-				val entry = inputSlot.currentEntry?.castValue<SBItemStack>() ?: return
-				val stats = display.reforge.reforgeStats?.get(entry.rarity) ?: mapOf()
-				for ((stat, label) in statToLineMappings) {
-					label.message =
-						SBItemStack.Companion.StatLine(
-							SBItemStack.statIdToName(stat), null,
-							valueNum = stats[stat]
-						).reconstitute(7)
-				}
-			}
-			updateStatLines()
-			inputSlot.withEntriesListener { updateStatLines() }
-			if (display.reforgeStone != null) {
-				list.add(Widgets.createSlot(Point(bounds.minX + 10 + 24, bounds.centerY - 9 - 10))
-					.markInput().entry(display.reforgeStone))
-				list.add(Widgets.withTooltip(
-					Widgets.wrapRenderer(
-						Rectangle(Point(bounds.minX + 10 + 24, bounds.centerY - 9 + 10), Dimension(16, 16)),
-						SBItemEntryDefinition.getEntry(SkyBlockItems.REFORGE_ANVIL)),
-					Rarity.entries.mapNotNull { rarity ->
-						display.reforge.reforgeCosts?.get(rarity)?.let { rarity to it }
-					}.map { (rarity, cost) ->
-						Component.literal("")
-							.append(rarity.text)
-							.append(": ")
-							.append(Component.literal("${FirmFormatters.formatCommas(cost, 0)} Coins").gold())
+				is Reforge.ReforgeEligibilityFilter.AllowsItemType ->
+					ReforgeStore.resolveItemType(filter.itemType).flatMap { type ->
+						RepoItemTypeCache.byItemType[type].orEmpty() +
+							RepoItemTypeCache.byItemType[type.dungeonVariant].orEmpty()
 					}
-				))
-			} else {
-				val size = if (AprilFoolsUtil.isAprilFoolsDay) 1.2 else 0.6
-				val dimension =
-					FloatingDimension(EntityWidget.defaultSize.width * size, EntityWidget.defaultSize.height * size)
-				list.add(Widgets.withTooltip(
-					EntityWidget(
-						EntityTypes.VILLAGER.create(EntityRenderer.fakeWorld, EntitySpawnReason.COMMAND)
-							?.also { it.villagerData = it.villagerData.withProfession(MC.currentOrDefaultRegistries,
-								VillagerProfession.WEAPONSMITH) },
-						Point(bounds.minX + 10 + 24 + 8 - dimension.width / 2, bounds.centerY - dimension.height / 2),
-						dimension
-					),
-					tr("firmament.recipecategory.reforge.basic",
-						"This is a basic reforge, available at the Blacksmith.").grey()
-				))
+
+				is Reforge.ReforgeEligibilityFilter.AllowsVanillaItemType -> listOf()
 			}
-			return list
 		}
+		// Similar items stand next to each other in the list. Take some from everywhere.
+		val sorted = ItemOrder.sort(items.toSet())
+		val step = (sorted.size + EXAMPLES - 1) / EXAMPLES
+		return sorted.filterIndexed { index, _ -> index % maxOf(step, 1) == 0 }.map { SBItemStack(it.skyblockId) }
 	}
 
-	object DynamicGenerator : DynamicDisplayGenerator<SBReforgeRecipe> {
-		fun getRecipesForSBItemStack(item: SBItemStack): Optional<List<SBReforgeRecipe>> {
-			val reforgeRecipes = mutableListOf<SBReforgeRecipe>()
-			for (reforge in ReforgeStore.findEligibleForInternalName(item.skyblockId)) {
-				reforgeRecipes.add(SBReforgeRecipe(reforge, item))
-			}
-			for (reforge in ReforgeStore.findEligibleForItem(item.itemType ?: ItemType.NIL)) {
-				reforgeRecipes.add(SBReforgeRecipe(reforge, item))
-			}
-			if (reforgeRecipes.isEmpty()) return Optional.empty()
-			return Optional.of(reforgeRecipes)
+	private fun result(content: ReforgeOffer) = content.items.map { it.copy(reforge = content.reforge.reforgeId) }
+
+	override fun inputs(content: ReforgeOffer) =
+		content.items.take(1) + listOfNotNull(content.reforge.reforgeStone?.let { SBItemStack(it) })
+
+	override fun outputs(content: ReforgeOffer) = result(content).take(1)
+
+	override fun PageBuilder.build(content: ReforgeOffer) {
+		val reforge = content.reforge
+		text(PageBuilder.MARGIN, 6, Component.literal(reforge.reforgeName), Ink.GOLD)
+
+		val stone = reforge.reforgeStone
+		val top = if (stone == null) 34 else 20
+		val item = slot(9, top, content.items).markInput()
+		if (stone != null) {
+			text(14, top + 18, Component.literal("+"))
+			slot(9, top + 28, SBItemStack(stone)).markInput()
 		}
+		val bottom = if (stone == null) top + 28 else top + 56
+		text(14, bottom - 10, Component.literal("="))
+		slot(9, bottom, result(content)).markOutput()
 
-		override fun getRecipeFor(entry: EntryStack<*>): Optional<List<SBReforgeRecipe>> {
-			if (entry.type != SBItemEntryDefinition.type) return Optional.empty()
-			val item = entry.castValue<SBItemStack>()
-			return getRecipesForSBItemStack(item)
+		val stats = reforge.statUniverse.mapIndexed { index, stat -> stat to text(32, 20 + index * 9, Component.empty()) }
+		val price = List(2) { centered(96 + it * PageBuilder.LINE, Component.empty()) }
+		fun update() {
+			val shown = item.entries.indexOfFirst { it === item.currentEntry }
+			val rarity = content.items.getOrNull(shown)?.rarity
+			stats.forEach { (stat, label) -> label.message = statLine(stat, reforge.reforgeStats?.get(rarity)?.get(stat)) }
+			showIn(price, placeAndPrice(reforge, rarity))
 		}
-
-		override fun getUsageFor(entry: EntryStack<*>): Optional<List<SBReforgeRecipe>> {
-			if (entry.type != SBItemEntryDefinition.type) return Optional.empty()
-			val item = entry.castValue<SBItemStack>()
-			ReforgeStore.byReforgeStone[item.skyblockId]?.let { stoneReforge ->
-				return Optional.of(listOf(SBReforgeRecipe(stoneReforge, null)))
-			}
-			return getRecipesForSBItemStack(item)
-		}
-
-		override fun generate(builder: ViewSearchBuilder): Optional<List<SBReforgeRecipe>> {
-			// TODO: check builder.recipesFor and such and optionally return all reforge recipes
-			return Optional.empty()
-		}
+		update()
+		item.withEntriesListener { update() }
 	}
 
-	private val inputItems = run {
-		if (limitToItem != null) return@run listOf(SBItemEntryDefinition.getEntry(limitToItem))
-		val eligibleItems = reforge.eligibleItems.flatMap {
-			when (it) {
-					is Reforge.ReforgeEligibilityFilter.AllowsInternalName ->
-						listOfNotNull(RepoManager.getNEUItem(it.internalName))
-
-					is Reforge.ReforgeEligibilityFilter.AllowsItemType ->
-						ReforgeStore.resolveItemType(it.itemType)
-							.flatMapTo(mutableSetOf()) {
-								(RepoItemTypeCache.byItemType[it] ?: listOf()) +
-									(RepoItemTypeCache.byItemType[it.dungeonVariant] ?: listOf())
-							}.toList()
-
-					is Reforge.ReforgeEligibilityFilter.AllowsVanillaItemType -> {
-						listOf() // TODO: add filter support for this and potentially rework this to search for the declared item type in repo, instead of remapped item type
-					}
-				}
-		}
-		eligibleItems.map { SBItemEntryDefinition.getEntry(it.skyblockId) }
-	}
-	private val outputItems =
-		inputItems.map { SBItemEntryDefinition.getEntry(it.value.copy(reforge = reforge.reforgeId)) }
-	private val reforgeStone = reforge.reforgeStone?.let(SBItemEntryDefinition::getEntry)
-	private val inputEntries =
-		listOf(EntryIngredient.of(inputItems)) + listOfNotNull(reforgeStone?.let(EntryIngredient::of))
-	private val outputEntries = listOf(EntryIngredient.of(outputItems))
-
-	override fun getInputEntries(): List<EntryIngredient> {
-		return inputEntries
+	private fun statLine(stat: String, value: Double?): Component {
+		if (value == null) return Component.empty()
+		val name = SBItemStack.statIdToName(stat)
+		val sign = if (value >= 0) "+" else ""
+		val unit = SBItemStack.formattingOverrides[name]?.postFix.orEmpty()
+		val number = Component.literal(sign + BigDecimal.valueOf(value).stripTrailingZeros().toPlainString() + unit)
+		return Component.literal("$name: ").append(number.withColor(Ink.GREEN.color))
 	}
 
-	override fun getOutputEntries(): List<EntryIngredient> {
-		return outputEntries
+	private fun placeAndPrice(reforge: Reforge, rarity: Rarity?): Component {
+		if (reforge.reforgeStone == null)
+			return tr("firmament.recipe.reforge.blacksmith", "At the Blacksmith. You get a random one.")
+		val coins = reforge.reforgeCosts?.get(rarity)?.let { FirmFormatters.formatCommas(it, 0) }
+			?: return tr("firmament.recipe.reforge.anvil.unknown", "At a Reforge Anvil")
+		return tr("firmament.recipe.reforge.anvil", "At a Reforge Anvil, costs $coins coins")
 	}
 
-	override fun getCategoryIdentifier(): CategoryIdentifier<*> {
-		return catIdentifier
-	}
-
-	override fun getDisplayLocation(): Optional<Identifier> {
-		return Optional.empty<Identifier>()
-	}
-
-	override fun getSerializer(): DisplaySerializer<out Display>? {
-		return null
+	private fun showIn(labels: List<Label>, text: Component) {
+		val lines = PageBuilder.lines(text)
+		labels.forEachIndexed { index, label -> label.message = lines.getOrNull(index) ?: Component.empty() }
 	}
 }

@@ -1,112 +1,118 @@
 package moe.nea.firmament.compat.rei.recipes
 
 import io.github.moulberry.repo.data.NEUMobDropRecipe
-import me.shedaniel.math.Point
-import me.shedaniel.math.Rectangle
+import io.github.moulberry.repo.data.NEURecipe
+import me.shedaniel.math.FloatingDimension
 import me.shedaniel.rei.api.client.gui.Renderer
-import me.shedaniel.rei.api.client.gui.widgets.Widget
-import me.shedaniel.rei.api.client.gui.widgets.Widgets
-import me.shedaniel.rei.api.client.registry.display.DisplayCategory
-import me.shedaniel.rei.api.common.category.CategoryIdentifier
+import me.shedaniel.rei.api.common.util.EntryStacks
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.Items
-import moe.nea.firmament.Firmament
 import moe.nea.firmament.compat.rei.EntityWidget
-import moe.nea.firmament.compat.rei.SBItemEntryDefinition
 import moe.nea.firmament.gui.entity.EntityRenderer
+import moe.nea.firmament.repo.RecipeText
+import moe.nea.firmament.repo.RepoManager
+import moe.nea.firmament.repo.SBItemStack
+import moe.nea.firmament.util.FirmFormatters
+import moe.nea.firmament.util.SkyblockId
+import moe.nea.firmament.util.removeColorCodes
+import moe.nea.firmament.util.skyblockId
+import moe.nea.firmament.util.tr
+import moe.nea.firmament.util.trResolved
 
-class SBMobDropRecipe(override val neuRecipe: NEUMobDropRecipe) : SBRecipe() {
-	override fun getCategoryIdentifier(): CategoryIdentifier<*> = Category.categoryIdentifier
+/** Some of the things that a monster drops. A few monsters drop more than fits on one page. */
+data class Drops(
+	val recipe: NEUMobDropRecipe,
+	val drops: List<NEUMobDropRecipe.Drop>,
+	val part: Int,
+	val parts: Int,
+)
 
-	object Category : DisplayCategory<SBMobDropRecipe> {
-		override fun getCategoryIdentifier(): CategoryIdentifier<SBMobDropRecipe> =
-			CategoryIdentifier.of(Firmament.MOD_ID, "mob_drop_recipe")
+object SBMobDropRecipe : SBPage<Drops>("mob_drop_recipe", tr("firmament.category.drops", "Mob drops"), 126) {
+	private const val ROWS = 5
+	private const val COLUMNS = 2
 
-		override fun getTitle(): Component = Component.literal("Mob Drops")
-		override fun getDisplayHeight(): Int {
-			return 100
-		}
+	override fun getIcon(): Renderer = EntryStacks.of(Items.DIAMOND_SWORD)
 
-		override fun getIcon(): Renderer = SBItemEntryDefinition.getPassthrough(Items.DIAMOND_SWORD)
-		override fun setupDisplay(display: SBMobDropRecipe, bounds: Rectangle): List<Widget> {
-			return buildList {
-				add(Widgets.createRecipeBase(bounds))
-				val source = display.neuRecipe.render
-				val entity = if (source.startsWith("@")) {
-					EntityRenderer.constructEntity(Identifier.parse(source.substring(1)))
-				} else {
-					EntityRenderer.applyModifiers(source, listOf())
-				}
-				val level = display.neuRecipe.level
-				val fullMobName =
-					if (level > 0) Component.translatable("firmament.recipe.mobs.name", level, display.neuRecipe.name)
-					else Component.translatable("firmament.recipe.mobs.name.nolevel", display.neuRecipe.name)
-				val tt = mutableListOf<Component>()
-				tt.add((fullMobName))
-				tt.add(Component.literal(""))
-				if (display.neuRecipe.coins > 0) {
-					tt.add(Component.translatable("firmament.recipe.mobs.coins", display.neuRecipe.coins))
-				}
-				listOf(
-					"combat" to display.neuRecipe.combatExperience,
-					"alchemy" to display.neuRecipe.alchemyExperience,
-					"farming" to display.neuRecipe.farmingExperience,
-					"taming" to display.neuRecipe.tamingExperience,
-					"foraging" to display.neuRecipe.foragingExperience,
-					"carpentry" to display.neuRecipe.carpentryExperience,
-					"fishing" to display.neuRecipe.fishingExperience,
-					"runecrafting" to display.neuRecipe.runecraftingExperience,
-					"mining" to display.neuRecipe.miningExperience,
-					"enchanting" to display.neuRecipe.enchantingExperience,
-				).forEach { (key, exp) ->
-					if (exp > 0) {
-						tt.add(Component.translatable("firmament.recipe.mobs.$key", exp))
-					}
-				}
-				if (display.neuRecipe.experienceOrbs > 0) {
-					tt.add(
-						Component.translatable(
-							"firmament.recipe.mobs.exp",
-							display.neuRecipe.experienceOrbs
-						)
-					)
-				}
-				if (display.neuRecipe.extra != null)
-					display.neuRecipe.extra.mapTo(tt) { Component.literal(it) }
-				if (tt.size == 2)
-					tt.removeAt(1)
-				add(
-					Widgets.withTooltip(
-						EntityWidget(entity, Point(bounds.minX + 5, bounds.minY + 15)),
-						tt
-					)
-				)
-				add(
-					Widgets.createLabel(Point(bounds.minX + 15, bounds.minY + 5), Component.literal(display.neuRecipe.name))
-						.leftAligned()
-				)
-				var x = bounds.minX + 60
-				var y = bounds.minY + 20
-				for (drop in display.neuRecipe.drops) {
-					val lore = drop.extra.mapTo(mutableListOf()) { Component.literal(it) }
-					if (drop.chance != null) {
-						lore += listOf(Component.translatable("firmament.recipe.mobs.drops", drop.chance!!))
-					}
-					val item = SBItemEntryDefinition.getEntry(drop.dropItem)
-						.value.copy(extraLore = lore)
-					add(
-						Widgets.createSlot(Point(x, y)).markOutput()
-							.entries(listOf(SBItemEntryDefinition.getEntry(item)))
-					)
-					x += 18
-					if (x > bounds.maxX - 30) {
-						x = bounds.minX + 60
-						y += 18
-					}
-				}
-			}
+	/** From which monster it drops most often comes first. */
+	override fun waysToGet(item: SBItemStack): List<Drops> {
+		fun chance(recipe: NEUMobDropRecipe) =
+			recipe.drops.filter { it.isFor(item.skyblockId) }.maxOfOrNull { RecipeText.percent(it.chance) ?: 0.0 } ?: 0.0
+		return drops(RepoManager.getRecipesFor(item.skyblockId)).sortedByDescending(::chance)
+			.flatMap { recipe -> split(recipe).sortedByDescending { part -> part.drops.any { it.isFor(item.skyblockId) } } }
+			.plus(usesOf(item))
+	}
+
+	/** Monsters are items in the list as well. */
+	override fun usesOf(item: SBItemStack): List<Drops> = drops(item.neuItem?.recipes.orEmpty()).flatMap(::split)
+
+	private fun drops(recipes: Collection<NEURecipe>) = recipes.filterIsInstance<NEUMobDropRecipe>()
+	private fun NEUMobDropRecipe.Drop.isFor(item: SkyblockId) = dropItem.skyblockId == item
+
+	private fun split(recipe: NEUMobDropRecipe): List<Drops> {
+		val parts = recipe.drops.sortedByDescending { RecipeText.percent(it.chance) ?: -1.0 }.chunked(ROWS * COLUMNS)
+		return parts.mapIndexed { index, drops -> Drops(recipe, drops, index + 1, parts.size) }
+	}
+
+	override fun inputs(content: Drops) = listOfNotNull(content.recipe.dropsFrom?.let { SBItemStack(it.skyblockId) })
+	override fun outputs(content: Drops) = content.drops.mapNotNull { SBItemStack(it.dropItem) }
+
+	override fun PageBuilder.build(content: Drops) {
+		val recipe = content.recipe
+		text(PageBuilder.MARGIN, 6, Component.literal(title(content)))
+		text(PageBuilder.MARGIN, 16, Component.literal(worth(recipe)), Ink.SOFT)
+
+		val entity = entityFor(recipe)
+		if (entity != null) add(EntityWidget(entity, at(4, 28), FloatingDimension(36.0, 92.0)))
+		else inputs(content).forEach { slot(14, 60, it).disableBackground() }
+		tooltip(4, 28, 36, 92, details(recipe))
+
+		content.drops.forEachIndexed { index, drop ->
+			val x = 44 + index % COLUMNS * 68
+			val y = 28 + index / COLUMNS * 19
+			val chance: String? = drop.chance
+			val lore = drop.extra.orEmpty().map { Component.literal(it) } +
+				listOfNotNull(chance?.let { trResolved("firmament.recipe.mobs.drops", it) })
+			SBItemStack(drop.dropItem)?.let { slot(x, y, it.copy(extraLore = lore)).markOutput() }
+			text(x + 20, y + 4, Component.literal(RecipeText.shortChance(chance)))
 		}
 	}
 
+	private fun title(content: Drops): String {
+		val part = if (content.parts == 1) ""
+		else " " + tr("firmament.recipe.mobs.part", "(${content.part} of ${content.parts})").string
+		val width = PageBuilder.WIDTH - 2 * PageBuilder.MARGIN - PageBuilder.textWidth(Component.literal(part))
+		return PageBuilder.cut(content.recipe.name.removeColorCodes(), width) + part
+	}
+
+	private fun worth(recipe: NEUMobDropRecipe): String = listOfNotNull(
+		recipe.level.takeIf { it > 0 }?.let { tr("firmament.recipe.mobs.level", "Level $it").string },
+		recipe.coins.takeIf { it > 0 }?.let {
+			tr("firmament.recipe.mobs.worth", "${FirmFormatters.formatCommas(it)} coins").string
+		},
+	).joinToString(" · ")
+
+	private fun entityFor(recipe: NEUMobDropRecipe): LivingEntity? =
+		if (recipe.render.startsWith("@")) EntityRenderer.constructEntity(Identifier.parse(recipe.render.substring(1)))
+		else EntityRenderer.applyModifiers(recipe.render, listOf())
+
+	private fun details(recipe: NEUMobDropRecipe): List<Component> = buildList {
+		add(Component.literal(recipe.name))
+		mapOf(
+			"coins" to recipe.coins,
+			"combat" to recipe.combatExperience,
+			"alchemy" to recipe.alchemyExperience,
+			"farming" to recipe.farmingExperience,
+			"taming" to recipe.tamingExperience,
+			"foraging" to recipe.foragingExperience,
+			"carpentry" to recipe.carpentryExperience,
+			"fishing" to recipe.fishingExperience,
+			"runecrafting" to recipe.runecraftingExperience,
+			"mining" to recipe.miningExperience,
+			"enchanting" to recipe.enchantingExperience,
+			"exp" to recipe.experienceOrbs,
+		).forEach { (key, amount) -> if (amount > 0) add(trResolved("firmament.recipe.mobs.$key", amount)) }
+		recipe.extra.orEmpty().mapTo(this) { Component.literal(it) }
+	}
 }

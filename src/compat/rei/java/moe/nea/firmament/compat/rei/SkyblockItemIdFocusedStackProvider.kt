@@ -9,9 +9,11 @@ import me.shedaniel.rei.api.common.entry.EntryStack
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import moe.nea.firmament.mixins.accessor.AccessorHandledScreen
+import moe.nea.firmament.repo.ItemList
 
 object SkyblockItemIdFocusedStackProvider : FocusedStackProvider {
     override fun provide(screen: Screen?, mouse: Point?): CompoundEventResult<EntryStack<*>> {
+        if (ItemList.content != ItemList.Content.OURS) return CompoundEventResult.pass()
         if (screen !is AbstractContainerScreen<*>) return CompoundEventResult.pass()
         if (screen !is AccessorHandledScreen) return CompoundEventResult.pass()
         val focusedSlot = screen.focusedSlot_Firmament ?: return CompoundEventResult.pass()
