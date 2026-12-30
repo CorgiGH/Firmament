@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ScreenInputEvents {
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
 	public void onKeyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+		// While a text field has the cursor, the keys are letters and nothing else.
+		if (HandledScreenKeyPressedEvent.isTyping((Screen) (Object) this))
+			return;
 		if (HandledScreenKeyPressedEvent.Companion.publish(new HandledScreenKeyPressedEvent(
 			(Screen) (Object) this,
 			GenericInputAction.of(event),

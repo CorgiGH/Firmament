@@ -32,7 +32,7 @@ data class StoragePageSlot(val index: Int) : Comparable<StoragePageSlot> {
     val isEnderChest get() = index < 9
     val isBackPack get() = !isEnderChest
     val slotIndexInOverviewPage get() = if (isEnderChest) index + 9 else index + 18
-    fun defaultName(): String = if (isEnderChest) "Ender Chest #${index + 1}" else "Backpack #${index - 9 + 1}"
+    fun defaultName(): String = if (isEnderChest) "Ender Chest ${index + 1}" else "Backpack ${index - 9 + 1}"
 
     fun navigateTo() {
         if (isBackPack) {

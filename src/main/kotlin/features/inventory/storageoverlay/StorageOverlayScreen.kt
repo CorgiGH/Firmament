@@ -1,590 +1,246 @@
 package moe.nea.firmament.features.inventory.storageoverlay
 
 import com.mojang.blaze3d.platform.InputConstants
-import io.github.notenoughupdates.moulconfig.common.IMinecraft
-import io.github.notenoughupdates.moulconfig.gui.GuiContext
-import io.github.notenoughupdates.moulconfig.gui.KeyboardEvent
-import io.github.notenoughupdates.moulconfig.gui.MouseEvent
-import io.github.notenoughupdates.moulconfig.gui.component.ColumnComponent
-import io.github.notenoughupdates.moulconfig.gui.component.PanelComponent
-import io.github.notenoughupdates.moulconfig.gui.component.TextComponent
-import io.github.notenoughupdates.moulconfig.gui.component.TextFieldComponent
-import io.github.notenoughupdates.moulconfig.observer.BaseObservable
-import io.github.notenoughupdates.moulconfig.observer.GetSetter
-import io.github.notenoughupdates.moulconfig.observer.Observable
-import io.github.notenoughupdates.moulconfig.observer.Observer
-import io.github.notenoughupdates.moulconfig.observer.Property
-import java.util.Optional
-import java.util.TreeSet
+import java.util.IdentityHashMap
+import kotlin.time.Duration.Companion.seconds
 import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
-import net.minecraft.client.input.MouseButtonEvent
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents
+import net.fabricmc.fabric.api.client.screen.v1.Screens
+import net.fabricmc.fabric.api.event.Event
+import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.inventory.Slot
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
-import net.minecraft.ChatFormatting
 import net.minecraft.resources.Identifier
+import net.minecraft.world.inventory.Slot
+import net.minecraft.world.item.ItemStack
+import moe.nea.firmament.Firmament
 import moe.nea.firmament.events.SlotRenderEvents
-import moe.nea.firmament.gui.EmptyComponent
-import moe.nea.firmament.gui.FirmButtonComponent
+import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.util.MC
-import moe.nea.firmament.util.MoulConfigUtils.adopt
-import moe.nea.firmament.util.MoulConfigUtils.clickMCComponentInPlace
-import moe.nea.firmament.util.MoulConfigUtils.drawMCComponentInPlace
-import moe.nea.firmament.util.MoulConfigUtils.typeMCComponentInPlace
-import moe.nea.firmament.util.StringUtil.words
-import moe.nea.firmament.util.assertTrueOr
+import moe.nea.firmament.util.OtherMods
+import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.customgui.customGui
 import moe.nea.firmament.util.mc.FakeSlot
 import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.mc.accessor
 import moe.nea.firmament.util.mc.displayNameAccordingToNbt
 import moe.nea.firmament.util.mc.loreAccordingToNbt
-import moe.nea.firmament.util.render.drawAlignedBox
 import moe.nea.firmament.util.render.drawGuiTexture
 import moe.nea.firmament.util.render.enableScissorWithoutTranslation
 import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
 
+/**
+ * All storage pages in one window. It stays the same object while the server swaps the menus behind it, so the search
+ * stays; it is also a screen of its own for the moment in which there is no menu.
+ */
 @OptIn(RequiresComponents::class)
 class StorageOverlayScreen : Screen(Component.literal("")) {
 
 	companion object {
-		val PLAYER_WIDTH = 184
-		val PLAYER_HEIGHT = 91
-		val PLAYER_Y_INSET = 3
-		val SLOT_SIZE = 18
-		val PADDING = 10
-		val PAGE_SLOTS_WIDTH = SLOT_SIZE * 9
-		val PAGE_WIDTH = PAGE_SLOTS_WIDTH + 4
-		val HOTBAR_X = 12
-		val HOTBAR_Y = 67
-		val MAIN_INVENTORY_Y = 9
-		val SCROLL_BAR_WIDTH = 8
-		val SCROLL_BAR_HEIGHT = 16
-		val CONTROL_X_INSET = 3
-		val CONTROL_Y_INSET = 5
-		val CONTROL_WIDTH = 70
-		val CONTROL_BACKGROUND_WIDTH = CONTROL_WIDTH + CONTROL_X_INSET + 1
-		val CONTROL_HEIGHT = 50
+		const val PLAYER_WIDTH = 184
+		const val PLAYER_HEIGHT = 91
+		const val PLAYER_Y_INSET = 3
+		const val SLOT_SIZE = 18
+		const val HOTBAR_X = 12
+		const val HOTBAR_Y = 67
+		const val MAIN_INVENTORY_Y = 9
+		const val SCROLL_BAR_WIDTH = 8
+		const val SCROLL_BAR_HEIGHT = 16
+		const val TOP_HEIGHT = 24
+		const val BOTTOM = 6
+		const val CARD_HEIGHT = 60
+		const val WHEEL_STEP = 36
 
-		var scroll: Float = 0F
-		var lastRenderedInnerHeight = 0
-		val searchText = Property.of("") // TODO: sync with REI
+		private const val WHITE = 0xFFFFFFFF.toInt()
+		private const val YELLOW = 0xFFFFFF00.toInt()
+		private const val GREY = 0xFFAAAAAA.toInt()
+		private const val RED = 0xFFFF5555.toInt()
 
-		fun resetScroll() {
-			if (!StorageOverlay.TConfig.retainScroll) scroll = 0F
-		}
+		/** Kept from one visit to the next. */
+		private var scroll = 0
+
+		/** Ahead of Skyblocker, so that Ctrl+F is ours in this window. */
+		private val firstPhase: Identifier = Firmament.identifier("storage_keys")
 	}
 
-	var isExiting: Boolean = false
-	var pageWidthCount = StorageOverlay.TConfig.columns
+	private class Card(
+		val page: StoragePageSlot,
+		val inventory: VirtualInventory?,
+		val top: Int,
+		val column: Int,
+		val height: Int,
+	)
 
-	inner class Measurements {
-		val innerScrollPanelWidth = PAGE_WIDTH * pageWidthCount + (pageWidthCount - 1) * PADDING
-		val overviewWidth = innerScrollPanelWidth + 3 * PADDING + SCROLL_BAR_WIDTH
-		val x = width / 2 - overviewWidth / 2
-		val overviewHeight = minOf(
-			height - PLAYER_HEIGHT - minOf(80, height / 10),
-			StorageOverlay.TConfig.height
+	inner class Measurements(pageHeights: List<Int>) {
+		private val columns = StorageLayout.columns(width, pageHeights.size)
+		val overviewWidth = StorageLayout.panelWidth(columns)
+		private val reserved = if (OtherMods.installed("skyblocker")) 28 else 4
+		private val contentHeight = StorageLayout.tops(pageHeights, columns).second
+		val overviewHeight = (TOP_HEIGHT + contentHeight + 2 + BOTTOM).coerceAtMost(
+			maxOf(TOP_HEIGHT + CARD_HEIGHT + BOTTOM, height - 2 * reserved - (PLAYER_HEIGHT - PLAYER_Y_INSET))
 		)
-		val innerScrollPanelHeight = overviewHeight - PADDING * 2
-		val y = height / 2 - (overviewHeight + PLAYER_HEIGHT) / 2
+		val x = (width - overviewWidth) / 2
+		val y = maxOf(reserved, (height - overviewHeight - PLAYER_HEIGHT + PLAYER_Y_INSET) / 2)
+		val columnCount = columns
+		val gridX = x + (overviewWidth - StorageLayout.gridWidth(columns)) / 2
 		val playerX = width / 2 - PLAYER_WIDTH / 2
 		val playerY = y + overviewHeight - PLAYER_Y_INSET
-		val controlX = playerX - CONTROL_WIDTH + CONTROL_X_INSET
-		val controlY = playerY - CONTROL_Y_INSET
 		val totalWidth = overviewWidth
 		val totalHeight = overviewHeight - PLAYER_Y_INSET + PLAYER_HEIGHT
 	}
 
-	var measurements = Measurements()
+	var measurements = Measurements(listOf())
+		private set
 
-	public override fun init() {
-		super.init()
-		pageWidthCount = StorageOverlay.TConfig.columns
-			.coerceAtMost((width - PADDING) / (PAGE_WIDTH + PADDING))
-			.coerceAtLeast(1)
-		measurements = Measurements()
-		scroll = scroll.coerceAtMost(getMaxScroll()).coerceAtLeast(0F)
-		// Minecraft stops the text input whenever the screen changes, but this screen (and its focus) is kept when switching pages.
-		if (guiContext.focusedElement == searchField)
-			searchField.onGainedFocus()
-	}
+	var isExiting: Boolean = false
 
-	override fun mouseScrolled(
-		mouseX: Double,
-		mouseY: Double,
-		horizontalAmount: Double,
-		verticalAmount: Double
-	): Boolean {
-		coerceScroll(StorageOverlay.adjustScrollSpeed(verticalAmount).toFloat())
-		return true
-	}
+	/** The page whose menu is open right now. */
+	private var openPage: StoragePageSlot? = null
+	private var scrollToOpenPage = false
 
-	fun coerceScroll(offset: Float) {
-		scroll = (scroll + offset)
-			.coerceAtMost(getMaxScroll())
-			.coerceAtLeast(0F)
-	}
+	/** The page that was clicked and has not arrived yet. */
+	private var pending: StoragePageSlot? = null
+	private var pendingSince = TimeMark.farPast()
+	private var aloneSince = TimeMark.farPast()
 
-	fun getMaxScroll() = lastRenderedInnerHeight.toFloat() - getScrollPanelInner().height
+	private var knobGrabbed = false
+	private var cards = listOf<Card>()
+	private var contentHeight = 0
 
-	val playerInventorySprite = Identifier.parse("firmament:storageoverlay/player_inventory")
-	val upperBackgroundSprite = Identifier.parse("firmament:storageoverlay/upper_background")
-	val slotRowSprite = Identifier.parse("firmament:storageoverlay/storage_row")
-	val scrollbarBackground = Identifier.parse("firmament:storageoverlay/scroll_bar_background")
-	val scrollbarKnob = Identifier.parse("firmament:storageoverlay/scroll_bar_knob")
-	val controllerBackground = Identifier.parse("firmament:storageoverlay/storage_controls")
+	/** The screen that holds our text fields. */
+	private var host: Screen? = null
+	private var searchFocused = false
 
-	override fun onClose() {
-		isExiting = true
-		resetScroll()
-		super.onClose()
-	}
-
-	override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-		super.extractRenderState(context, mouseX, mouseY, delta)
-		drawBackgrounds(context)
-		drawPages(context, mouseX, mouseY, delta, null, null, Point())
-		drawScrollBar(context)
-		drawPlayerInventory(context, mouseX, mouseY, delta)
-		drawControls(context, mouseX, mouseY)
-	}
-
-	fun getScrollbarPercentage(): Float {
-		return scroll / getMaxScroll()
-	}
-
-	fun drawScrollBar(context: GuiGraphicsExtractor) {
-		val sbRect = getScrollBarRect()
-		context.drawGuiTexture(
-			scrollbarBackground,
-			sbRect.minX, sbRect.minY,
-			sbRect.width, sbRect.height,
+	private val searchBox = EditBox(MC.font, 0, 0, 150, 14, Component.literal("Search"))
+	private val menuButton = Button.builder(tr("firmament.storage-overlay.normal-menu", "Normal menu")) { showNormalMenu() }
+		.bounds(0, 0, 70, 14)
+		.tooltip(
+			Tooltip.create(
+				tr(
+					"firmament.storage-overlay.normal-menu.hint",
+					"Opens Hypixel's own Storage menu. Use it to add or take out a backpack."
+				)
+			)
 		)
-		context.drawGuiTexture(
-			scrollbarKnob,
-			sbRect.minX, sbRect.minY + (getScrollbarPercentage() * (sbRect.height - SCROLL_BAR_HEIGHT)).toInt(),
-			SCROLL_BAR_WIDTH, SCROLL_BAR_HEIGHT
-		)
-	}
-
-	fun editPages() {
-		isExiting = true
-		MC.instance.schedule {
-			val hs = MC.screen as? AbstractContainerScreen<*>
-			if (StorageBackingHandle.fromScreen(hs) is StorageBackingHandle.Overview) {
-				hs.customGui = null
-				hs.init(width, height)
-			} else {
-				MC.sendCommand("storage")
-			}
-		}
-	}
-
-	val guiContext = GuiContext(EmptyComponent())
-	private val knobStub = EmptyComponent()
-	val editButton = FirmButtonComponent(
-		TextComponent(tr("firmament.storage-overlay.edit-pages", "Edit Pages").string),
-		action = ::editPages
-	)
-	val searchField = TextFieldComponent(
-		searchText, 100, GetSetter.constant(true),
-		tr("firmament.storage-overlay.search.suggestion", "Search...").string,
-		IMinecraft.INSTANCE.defaultFontRenderer
-	)
-	val controlComponent = PanelComponent(
-		ColumnComponent(
-			searchField,
-			editButton,
-		),
-		8, PanelComponent.DefaultBackgroundRenderer.TRANSPARENT
-	)
+		.build()
+	private var renaming: StoragePageSlot? = null
+	private val renameBox = EditBox(MC.font, 0, 0, StorageLayout.PAGE_WIDTH - 4, 12, Component.literal("Name"))
 
 	init {
-		(BaseObservable::class.java.getDeclaredField("observers")
-			.also { it.isAccessible = true }
-			.get(searchText) as MutableCollection<*>).clear()
-		searchText.addObserver { _, _ ->
-			layoutedForEach(StorageOverlay.Data.data ?: StorageData(), { _, _, _ -> })
-			coerceScroll(0F)
+		searchBox.setMaxLength(50)
+		searchBox.setHint(tr("firmament.storage-overlay.search-hint", "Search all pages (Ctrl+F)").withStyle(ChatFormatting.DARK_GRAY))
+		searchBox.setResponder { scroll = 0 }
+		renameBox.setMaxLength(24)
+	}
+
+	private val search: String get() = searchBox.value.trim()
+
+	private val upperBackgroundSprite = Identifier.parse("firmament:storageoverlay/upper_background")
+	private val playerInventorySprite = Identifier.parse("firmament:storageoverlay/player_inventory")
+	private val slotRowSprite = Identifier.parse("firmament:storageoverlay/storage_row")
+	private val scrollbarBackground = Identifier.parse("firmament:storageoverlay/scroll_bar_background")
+	private val scrollbarKnob = Identifier.parse("firmament:storageoverlay/scroll_bar_knob")
+
+	// region search
+
+	private var matchedSearch = ""
+	private val matches = IdentityHashMap<VirtualInventory, Int>()
+
+	private fun matchesItem(stack: ItemStack): Boolean {
+		if (stack.isEmpty) return false
+		val accessor = stack.accessor()
+		return StorageLayout.wordsMatch(
+			search,
+			sequence {
+				yield(accessor.displayNameAccordingToNbt.unformattedString)
+				accessor.loreAccordingToNbt.forEach { yield(it.unformattedString) }
+			})
+	}
+
+	fun isFound(stack: ItemStack): Boolean = search.isNotEmpty() && matchesItem(stack)
+
+	private fun matchCount(inventory: VirtualInventory?): Int {
+		inventory ?: return 0
+		if (matchedSearch != search) {
+			matches.clear()
+			matchedSearch = search
 		}
-		guiContext.adopt(knobStub)
-		guiContext.adopt(controlComponent)
+		return matches.getOrPut(inventory) { inventory.stacks.count { matchesItem(it.upgrade()) } }
 	}
 
-	fun drawControls(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
-		context.drawGuiTexture(
-			controllerBackground,
-			measurements.controlX,
-			measurements.controlY,
-			CONTROL_BACKGROUND_WIDTH, CONTROL_HEIGHT
-		)
-		context.drawMCComponentInPlace(
-			controlComponent,
-			measurements.controlX, measurements.controlY,
-			CONTROL_WIDTH, CONTROL_HEIGHT,
-			mouseX, mouseY
-		)
+	private fun nameMatches(page: StoragePageSlot) =
+		StorageLayout.wordsMatch(search, sequenceOf(StorageOverlay.Data.data.displayName(page)))
+
+	// endregion
+
+	// region layout
+
+	private fun pages(): List<Pair<StoragePageSlot, VirtualInventory?>> {
+		val known = StorageOverlay.Data.data.storageInventories
+		val pages = known.entries.map { it.key to it.value.inventory }
+		val open = openPage
+		return if (open == null || open in known) pages else (pages + (open to null)).sortedBy { it.first }
 	}
 
-	fun drawBackgrounds(context: GuiGraphicsExtractor) {
-		context.drawGuiTexture(
-			upperBackgroundSprite,
-			measurements.x,
-			measurements.y,
-			measurements.overviewWidth,
-			measurements.overviewHeight
-		)
-		context.drawGuiTexture(
-			playerInventorySprite,
-			measurements.playerX,
-			measurements.playerY,
-			PLAYER_WIDTH,
-			PLAYER_HEIGHT
-		)
-	}
+	private fun heightOf(inventory: VirtualInventory?) =
+		inventory?.let { 16 + it.rows * SLOT_SIZE } ?: CARD_HEIGHT
 
-	fun getPlayerInventorySlotPosition(int: Int): Pair<Int, Int> {
-		if (int < 9) {
-			return Pair(measurements.playerX + int * SLOT_SIZE + HOTBAR_X, HOTBAR_Y + measurements.playerY)
+	fun relayout() {
+		val all = pages()
+		measurements = Measurements(all.map { heightOf(it.second) })
+		val shown =
+			if (search.isEmpty()) all
+			else all.filter { it.second != null && (matchCount(it.second) > 0 || nameMatches(it.first)) } +
+				all.filter { it.second == null }
+		val (tops, height) = StorageLayout.tops(shown.map { heightOf(it.second) }, measurements.columnCount)
+		cards = shown.mapIndexed { index, (page, inventory) ->
+			Card(page, inventory, tops[index], index % measurements.columnCount, heightOf(inventory))
 		}
-		return Pair(
-			measurements.playerX + (int % 9) * SLOT_SIZE + HOTBAR_X,
-			measurements.playerY + (int / 9 - 1) * SLOT_SIZE + MAIN_INVENTORY_Y
-		)
-	}
-
-	fun drawPlayerInventory(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-		val items = MC.player?.inventory?.nonEquipmentItems ?: return
-		items.withIndex().forEach { (index, item) ->
-			val (x, y) = getPlayerInventorySlotPosition(index)
-			context.item(item, x, y, 0)
-			context.itemDecorations(font, item, x, y)
-		}
-	}
-
-	fun getScrollBarRect(): Rectangle {
-		return Rectangle(
-			measurements.x + PADDING + measurements.innerScrollPanelWidth + PADDING,
-			measurements.y + PADDING,
-			SCROLL_BAR_WIDTH,
-			measurements.innerScrollPanelHeight
-		)
-	}
-
-	fun getScrollPanelInner(): Rectangle {
-		return Rectangle(
-			measurements.x + PADDING,
-			measurements.y + PADDING,
-			measurements.innerScrollPanelWidth,
-			measurements.innerScrollPanelHeight
-		)
-	}
-
-	fun createScissors(context: GuiGraphicsExtractor) {
-		val rect = getScrollPanelInner()
-		context.enableScissorWithoutTranslation(
-			rect.minX.toFloat(), rect.minY.toFloat(),
-			rect.maxX.toFloat(), rect.maxY.toFloat(),
-		)
-	}
-
-	fun drawPages(
-		context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float,
-		excluding: StoragePageSlot?,
-		slots: List<Slot>?,
-		slotOffset: Point
-	) {
-		createScissors(context)
-		val data = StorageOverlay.Data.data ?: StorageData()
-		layoutedForEach(data) { rect, page, inventory ->
-			drawPage(
-				context,
-				rect.x,
-				rect.y,
-				page, inventory,
-				if (excluding == page) slots else null,
-				slotOffset,
-				mouseX,
-				mouseY
-			)
-		}
-		context.disableScissor()
-
-	}
-
-
-	var knobGrabbed: Boolean
-		get() = guiContext.focusedElement == knobStub
-		set(value) = knobStub.setFocus(value)
-
-	override fun mouseClicked(click: MouseButtonEvent, doubled: Boolean): Boolean {
-		return mouseClicked(click, doubled, null)
-	}
-
-	override fun mouseReleased(click: MouseButtonEvent): Boolean {
-		if (knobGrabbed) {
-			knobGrabbed = false
-			return true
-		}
-		if (clickMCComponentInPlace(
-				controlComponent,
-				measurements.controlX, measurements.controlY,
-				CONTROL_WIDTH, CONTROL_HEIGHT,
-				click.x.toInt(), click.y.toInt(),
-				MouseEvent.Click(click.button(), false)
-			)
-		) return true
-		return super.mouseReleased(click)
-	}
-
-	override fun mouseDragged(click: MouseButtonEvent, offsetX: Double, offsetY: Double): Boolean {
-		if (knobGrabbed) {
-			val sbRect = getScrollBarRect()
-			val percentage = (click.x - sbRect.getY()) / sbRect.getHeight()
-			scroll = (getMaxScroll() * percentage).toFloat()
-			mouseScrolled(0.0, 0.0, 0.0, 0.0)
-			return true
-		}
-		return super.mouseDragged(click, offsetX, offsetY)
-	}
-
-	fun mouseClicked(click: MouseButtonEvent, doubled: Boolean, activePage: StoragePageSlot?): Boolean {
-		guiContext.setFocusedElement(null) // Blur all elements. They will be refocused by clickMCComponentInPlace if in doubt, and we don't have any double click components.
-		val mouseX = click.x
-		val mouseY = click.y
-		if (getScrollPanelInner().contains(mouseX, mouseY)) {
-			val data = StorageOverlay.Data.data
-			layoutedForEach(data) { rect, page, _ ->
-				if (rect.contains(mouseX, mouseY) && activePage != page && click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-					page.navigateTo()
-					return true
-				}
-			}
-			return false
-		}
-		val sbRect = getScrollBarRect()
-		if (sbRect.contains(mouseX, mouseY)) {
-			val percentage = (mouseY - sbRect.getY()) / sbRect.getHeight()
-			scroll = (getMaxScroll() * percentage).toFloat()
-			mouseScrolled(0.0, 0.0, 0.0, 0.0)
-			knobGrabbed = true
-			return true
-		}
-		if (clickMCComponentInPlace(
-				controlComponent,
-				measurements.controlX, measurements.controlY,
-				CONTROL_WIDTH, CONTROL_HEIGHT,
-				mouseX.toInt(), mouseY.toInt(),
-				MouseEvent.Click(click.button(), true)
-			)
-		) return true
-		return false
-	}
-
-	override fun charTyped(input: CharacterEvent): Boolean {
-		if (typeMCComponentInPlace(
-				controlComponent,
-				measurements.controlX, measurements.controlY,
-				CONTROL_WIDTH, CONTROL_HEIGHT,
-				KeyboardEvent.CharTyped(input.codepointAsString().first()) // TODO: i dont like this .first()
-			)
-		) {
-			return true
-		}
-		return super.charTyped(input)
-	}
-
-	override fun keyReleased(input: KeyEvent): Boolean {
-		if (typeMCComponentInPlace(
-				controlComponent,
-				measurements.controlX, measurements.controlY,
-				CONTROL_WIDTH, CONTROL_HEIGHT,
-				KeyboardEvent.KeyPressed(input.key, input.keycode, false)
-			)
-		) {
-			return true
-		}
-		return super.keyReleased(input)
-	}
-
-	override fun shouldCloseOnEsc(): Boolean {
-		return this === MC.screen // Fixes this UI closing the handled screen on Escape press.
-	}
-
-	override fun keyPressed(input: KeyEvent): Boolean {
-		if (typeMCComponentInPlace(
-				controlComponent,
-				measurements.controlX, measurements.controlY,
-				CONTROL_WIDTH, CONTROL_HEIGHT,
-				KeyboardEvent.KeyPressed(input.key, input.keycode, true)
-			)
-		) {
-			return true
-		}
-		return super.keyPressed(input)
-	}
-
-
-	var searchCache: String? = null
-	var filteredPagesCache = setOf<StoragePageSlot>()
-
-	fun getFilteredPages(): Set<StoragePageSlot> {
-		val searchValue = searchText.get()
-		val data = StorageOverlay.Data.data ?: return filteredPagesCache // Do not update cache if data is missing
-		if (searchCache == searchValue) return filteredPagesCache
-		val result =
-			data.storageInventories
-				.entries.asSequence()
-				.filter { it.value.inventory?.stacks?.any { matchesSearch(it.upgrade(), searchValue) } ?: true }
-				.map { it.key }
-				.toSet()
-		searchCache = searchValue
-		filteredPagesCache = result
-		return result
-	}
-
-
-	fun matchesSearch(itemStack: ItemStack, search: String): Boolean {
-		val searchWords = search.words().toCollection(TreeSet())
-		fun removePrefixes(value: String) {
-			searchWords.removeIf { value.contains(it, ignoreCase = true) }
-		}
-		itemStack.accessor().displayNameAccordingToNbt.unformattedString.words().forEach(::removePrefixes)
-		if (searchWords.isEmpty()) return true
-		itemStack.accessor().loreAccordingToNbt.forEach {
-			it.unformattedString.words().forEach(::removePrefixes)
-		}
-		return searchWords.isEmpty()
-	}
-
-	private inline fun layoutedForEach(
-		data: StorageData,
-		func: (
-			rectangle: Rectangle,
-			page: StoragePageSlot, inventory: StorageData.StorageInventory,
-		) -> Unit
-	) {
-		var yOffset = -scroll.toInt()
-		var xOffset = 0
-		var maxHeight = 0
-		val filter = getFilteredPages()
-		for ((page, inventory) in data.storageInventories.entries) {
-			if (page !in filter) continue
-			val currentHeight = inventory.inventory?.let { it.rows * SLOT_SIZE + 6 + font.lineHeight }
-				?: 18
-			maxHeight = maxOf(maxHeight, currentHeight)
-			val rect = Rectangle(
-				measurements.x + PADDING + (PAGE_WIDTH + PADDING) * xOffset,
-				yOffset + measurements.y + PADDING,
-				PAGE_WIDTH,
-				currentHeight
-			)
-			func(rect, page, inventory)
-			xOffset++
-			if (xOffset >= pageWidthCount) {
-				yOffset += maxHeight
-				xOffset = 0
-				maxHeight = 0
+		contentHeight = height + 2
+		if (scrollToOpenPage) {
+			val card = cards.find { it.page == openPage && it.inventory != null }
+			if (card != null) {
+				scroll = StorageLayout.scrollToShow(scroll, card.top, card.height + 2, getScrollPanelInner().height)
+				scrollToOpenPage = false
 			}
 		}
-		lastRenderedInnerHeight = maxHeight + yOffset + scroll.toInt()
+		scroll = scroll.coerceIn(0, getMaxScroll())
+		host?.let { searchFocused = it.focused === searchBox }
+		placeWidgets()
 	}
 
-	fun drawPage(
-		context: GuiGraphicsExtractor,
-		x: Int,
-		y: Int,
-		page: StoragePageSlot,
-		inventory: StorageData.StorageInventory,
-		slots: List<Slot>?,
-		slotOffset: Point,
-		mouseX: Int,
-		mouseY: Int,
-	): Int {
-		val inv = inventory.inventory
-		if (inv == null) {
-			context.drawGuiTexture(upperBackgroundSprite, x, y, PAGE_WIDTH, 18)
-			context.text(
-				font,
-				Component.literal("TODO: open this page"),
-				x + 4,
-				y + 4,
-				-1,
-				true
-			)
-			return 18
-		}
-		assertTrueOr(slots == null || slots.size == inv.stacks.size) { return 0 }
-		val name = StorageOverlay.Data.data.displayName(page)
-		val pageHeight = inv.rows * SLOT_SIZE + 8 + font.lineHeight
-		if (slots != null && StorageOverlay.TConfig.outlineActiveStoragePage)
-			context.drawAlignedBox(
-				x,
-				y + 3 + font.lineHeight,
-				PAGE_WIDTH,
-				inv.rows * SLOT_SIZE + 4,
-				StorageOverlay.TConfig.outlineActiveStoragePageColour.getEffectiveColourRGB()
-			)
-		context.text(
-			font, Component.literal(name), x + 6, y + 3,
-			if (slots == null) 0xFFFFFFFF.toInt() else 0xFFFFFF00.toInt(), true
-		)
-		context.drawGuiTexture(
-			slotRowSprite,
-			x + 2,
-			y + 5 + font.lineHeight,
-			PAGE_SLOTS_WIDTH,
-			inv.rows * SLOT_SIZE
-		)
-		val scrollPanel = getScrollPanelInner()
-		inv.stacks.forEachIndexed { index, stack ->
-			val slotX = (index % 9) * SLOT_SIZE + x + 3
-			val slotY = (index / 9) * SLOT_SIZE + y + 5 + font.lineHeight + 1
-			val stack = stack.upgrade()
-			if (slots == null) {
-				val fakeSlot = FakeSlot(stack, slotX, slotY)
-				SlotRenderEvents.Before.publish(SlotRenderEvents.Before(context, fakeSlot))
-				context.item(stack, slotX, slotY)
-				context.itemDecorations(font, stack, slotX, slotY)
-				SlotRenderEvents.After.publish(SlotRenderEvents.After(context, fakeSlot))
-				if (StorageOverlay.TConfig.showInactivePageTooltips && !stack.isEmpty &&
-					mouseX >= slotX && mouseY >= slotY &&
-					mouseX <= slotX + 16 && mouseY <= slotY + 16 &&
-					scrollPanel.contains(mouseX, mouseY)
-				) {
-					try {
-						context.setTooltipForNextFrame(font, stack, mouseX, mouseY)
-					} catch (e: IllegalStateException) {
-						context.setTooltipForNextFrame(
-							font, listOf(
-								Component.nullToEmpty(
-									ChatFormatting.RED.toString() +
-										"Error Getting Tooltip!"
-								), Component.nullToEmpty(
-									ChatFormatting.YELLOW.toString() +
-										"Open page to fix" + ChatFormatting.RESET
-								)
-							), Optional.empty(), mouseX, mouseY,
-							null, true
-						)
-					}
-				}
-			} else {
-				val slot = slots[index]
-				slot.x = slotX - slotOffset.x
-				slot.y = slotY - slotOffset.y
-			}
-		}
-		return pageHeight + 6
-	}
+	private fun getMaxScroll() = maxOf(0, contentHeight - getScrollPanelInner().height)
+
+	fun getScrollPanelInner() = Rectangle(
+		measurements.x + 4,
+		measurements.y + TOP_HEIGHT,
+		measurements.overviewWidth - 4 - StorageLayout.PADDING - SCROLL_BAR_WIDTH - 2,
+		measurements.overviewHeight - TOP_HEIGHT - BOTTOM
+	)
+
+	private fun getScrollBarRect() = Rectangle(
+		measurements.x + measurements.overviewWidth - StorageLayout.PADDING - SCROLL_BAR_WIDTH,
+		measurements.y + TOP_HEIGHT,
+		SCROLL_BAR_WIDTH,
+		measurements.overviewHeight - TOP_HEIGHT - BOTTOM
+	)
+
+	private fun cardRect(card: Card) = Rectangle(
+		measurements.gridX + card.column * (StorageLayout.PAGE_WIDTH + StorageLayout.GAP),
+		measurements.y + TOP_HEIGHT + 1 + card.top - scroll,
+		StorageLayout.PAGE_WIDTH,
+		card.height
+	)
 
 	fun getBounds(): List<Rectangle> {
 		return listOf(
@@ -599,13 +255,446 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 				measurements.playerY,
 				PLAYER_WIDTH,
 				PLAYER_HEIGHT
-			),
-			Rectangle(
-				measurements.controlX,
-				measurements.controlY,
-				CONTROL_WIDTH,
-				CONTROL_HEIGHT
 			)
 		)
 	}
+
+	fun getPlayerInventorySlotPosition(int: Int): Pair<Int, Int> {
+		if (int < 9) {
+			return Pair(measurements.playerX + int * SLOT_SIZE + HOTBAR_X, HOTBAR_Y + measurements.playerY)
+		}
+		return Pair(
+			measurements.playerX + (int % 9) * SLOT_SIZE + HOTBAR_X,
+			measurements.playerY + (int / 9 - 1) * SLOT_SIZE + MAIN_INVENTORY_Y
+		)
+	}
+
+	// endregion
+
+	// region widgets
+
+	private fun countText(): Component? {
+		if (search.isEmpty()) return null
+		val items = cards.sumOf { matchCount(it.inventory) }
+		return when {
+			items == 1 -> tr("firmament.storage-overlay.found-one", "1 item found").withStyle(ChatFormatting.GRAY)
+			items > 1 -> tr("firmament.storage-overlay.found", "$items items found").withStyle(ChatFormatting.GRAY)
+			cards.any { it.inventory != null } -> tr("firmament.storage-overlay.found-name", "Page found").withStyle(ChatFormatting.GRAY)
+			else -> tr("firmament.storage-overlay.found-nothing", "Nothing found").withStyle(ChatFormatting.RED)
+		}
+	}
+
+	/** The part of the top row for the field, the x and the count: everything left of the button. */
+	private val topRowWidth get() = measurements.overviewWidth - 2 * StorageLayout.PADDING - menuButton.width - 6
+
+	private fun clearRect() = Rectangle(searchBox.x + searchBox.width + 2, searchBox.y, 12, 14)
+
+	private fun placeWidgets() {
+		val x = measurements.x + StorageLayout.PADDING
+		val y = measurements.y + 6
+		menuButton.setPosition(measurements.x + measurements.overviewWidth - StorageLayout.PADDING - menuButton.width, y)
+		val count = countText()?.let { MC.font.width(it) + 6 } ?: 0
+		val field = minOf(166, topRowWidth - 14)
+		searchBox.setPosition(x, y)
+		searchBox.width = if (field + 14 + count <= topRowWidth) field else topRowWidth - 14 - count
+		val card = cards.find { it.page == renaming }
+		if (card != null) {
+			val rect = cardRect(card)
+			renameBox.setPosition(rect.x + 2, rect.y)
+		}
+		renameBox.visible = card != null && getScrollPanelInner().contains(renameBox.x, renameBox.y + 6)
+	}
+
+	/** Puts our fields on [screen]. Called for every menu that opens behind the window. */
+	fun attach(screen: Screen) {
+		host = screen
+		val widgets = Screens.getWidgets(screen)
+		if (searchBox in widgets) return
+		val focus = searchFocused
+		widgets.add(searchBox)
+		widgets.add(menuButton)
+		if (renaming != null) {
+			widgets.add(renameBox)
+			focus(screen, renameBox)
+		} else if (focus) {
+			focus(screen, searchBox)
+		}
+		val keys = ScreenKeyboardEvents.allowKeyPress(screen)
+		keys.addPhaseOrdering(firstPhase, Event.DEFAULT_PHASE)
+		keys.register(firstPhase, ScreenKeyboardEvents.AllowKeyPress { _, event -> !takeKey(screen, event) })
+	}
+
+	private fun focus(screen: Screen, box: EditBox?) {
+		// Minecraft only switches typing on when a field gets the focus, not when it already had it.
+		searchBox.isFocused = false
+		renameBox.isFocused = false
+		screen.focused = box
+		searchFocused = box === searchBox
+	}
+
+	private fun takeKey(screen: Screen, event: KeyEvent): Boolean {
+		if (screen !== MC.screen || host !== screen || isExiting) return false
+		val window = (screen as? AbstractContainerScreen<*>)?.customGui
+		if (screen !== this && (window as? StorageOverlayCustom)?.overview !== this) return false
+		if (screen.focused === renameBox) {
+			if (event.isEscape) stopRenaming(false)
+			else if (event.isConfirmation) stopRenaming(true)
+			else return false
+			return true
+		}
+		if (event.input() == InputConstants.KEY_F && event.hasControlDownWithQuirk()) {
+			focus(screen, searchBox)
+			searchBox.moveCursorToEnd(false)
+			searchBox.setHighlightPos(0)
+			return true
+		}
+		if (event.isEscape && searchBox.value.isNotEmpty()) {
+			searchBox.value = ""
+			return true
+		}
+		return false
+	}
+
+	fun isOurs(widget: Any) = widget === searchBox || widget === menuButton || widget === renameBox
+
+	/** A key press while one of our fields has the cursor belongs to that field and nothing else. */
+	fun typeKey(event: KeyEvent): Boolean {
+		val box = host?.focused as? EditBox ?: return false
+		if (box !== searchBox && box !== renameBox) return false
+		box.keyPressed(event)
+		return true
+	}
+
+	private fun startRenaming(page: StoragePageSlot) {
+		stopRenaming(true)
+		val screen = host ?: return
+		renaming = page
+		renameBox.value = StorageOverlay.Data.data.displayName(page)
+		Screens.getWidgets(screen).add(renameBox)
+		placeWidgets()
+		focus(screen, renameBox)
+		renameBox.moveCursorToEnd(false)
+		renameBox.setHighlightPos(0)
+	}
+
+	fun stopRenaming(save: Boolean) {
+		val page = renaming ?: return
+		renaming = null
+		if (save) {
+			val name = renameBox.value.trim()
+			val names = StorageOverlay.Data.data.customNames
+			if (name.isEmpty() || name == page.defaultName()) names.remove(page)
+			else names[page] = name
+			StorageOverlay.Data.markDirty()
+		}
+		host?.let {
+			if (it.focused === renameBox) focus(it, null)
+			Screens.getWidgets(it).remove(renameBox)
+		}
+	}
+
+	// endregion
+
+	/** A menu has arrived behind the window. */
+	fun showing(page: StoragePageSlot?) {
+		if (page != openPage) scrollToOpenPage = page != null
+		openPage = page
+		if (page == pending) pending = null
+	}
+
+	override fun init() {
+		super.init()
+		// The window is also set up without being shown, to place it behind a menu.
+		if (MC.screen !== this) return
+		showing(null)
+		aloneSince = TimeMark.now()
+		relayout()
+		attach(this)
+	}
+
+	override fun onClose() {
+		closing()
+		super.onClose()
+	}
+
+	fun closing() {
+		stopRenaming(true)
+		isExiting = true
+	}
+
+	private fun showNormalMenu() {
+		closing()
+		MC.instance.schedule {
+			val screen = MC.screen as? ContainerScreen
+			val window = screen?.customGui as? StorageOverlayCustom
+			if (screen != null && window != null && window.handler is StorageBackingHandle.Overview) {
+				window.detach()
+				screen.init(screen.width, screen.height)
+			} else {
+				MC.sendCommand("storage")
+			}
+		}
+	}
+
+	// region drawing
+
+	override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+		relayout()
+		draw(context, mouseX, mouseY, null, Point())
+		drawPlayerItems(context)
+		super.extractRenderState(context, mouseX, mouseY, delta)
+		// The menu that should be behind us did not come: do what the server did and close.
+		if (MC.screen === this && aloneSince.passedTime() > 2.seconds)
+			MC.instance.schedule { if (MC.screen === this) onClose() }
+	}
+
+	private fun drawPlayerItems(context: GuiGraphicsExtractor) {
+		val items = MC.player?.inventory?.nonEquipmentItems ?: return
+		items.withIndex().forEach { (index, item) ->
+			val (x, y) = getPlayerInventorySlotPosition(index)
+			context.item(item, x, y, 0)
+			context.itemDecorations(MC.font, item, x, y)
+		}
+	}
+
+	/** [slots] are the slots of the open menu, [offset] is the position of its screen. */
+	fun draw(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, slots: List<Slot>?, offset: Point) {
+		if (pending != null && pendingSince.passedTime() > 2.seconds) pending = null
+		val m = measurements
+		context.drawGuiTexture(upperBackgroundSprite, m.x, m.y, m.overviewWidth, m.overviewHeight)
+		context.drawGuiTexture(playerInventorySprite, m.playerX, m.playerY, PLAYER_WIDTH, PLAYER_HEIGHT)
+		createScissors(context)
+		val panel = getScrollPanelInner()
+		val pointed = panel.contains(mouseX, mouseY)
+		for (card in cards) {
+			val rect = cardRect(card)
+			if (rect.maxY < panel.y || rect.y > panel.maxY) continue
+			drawCard(context, card, rect, slots.takeIf { card.page == openPage }, offset, mouseX, mouseY, pointed)
+		}
+		if (cards.isEmpty()) {
+			val text = if (search.isEmpty())
+				tr("firmament.storage-overlay.no-pages", "Click Normal menu once, so your pages are known.")
+			else tr("firmament.storage-overlay.no-match", "No page has that.")
+			drawCentered(context, text, panel.centerX, panel.y + 10, panel.width, GREY)
+		}
+		context.disableScissor()
+		drawScrollBar(context)
+		drawTop(context, mouseX, mouseY)
+	}
+
+	fun createScissors(context: GuiGraphicsExtractor) {
+		val rect = getScrollPanelInner()
+		context.enableScissorWithoutTranslation(
+			rect.minX.toFloat(), rect.minY.toFloat(),
+			rect.maxX.toFloat(), rect.maxY.toFloat(),
+		)
+	}
+
+	private fun drawCentered(context: GuiGraphicsExtractor, text: Component, x: Int, y: Int, width: Int, color: Int) {
+		MC.font.split(text, width).forEachIndexed { index, line ->
+			context.text(MC.font, line, x - MC.font.width(line) / 2, y + index * 10, color, false)
+		}
+	}
+
+	private fun drawCard(
+		context: GuiGraphicsExtractor,
+		card: Card,
+		rect: Rectangle,
+		slots: List<Slot>?,
+		offset: Point,
+		mouseX: Int,
+		mouseY: Int,
+		pointed: Boolean,
+	) {
+		val hovered = pointed && rect.contains(mouseX, mouseY)
+		val open = card.page == openPage
+		val data = StorageOverlay.Data.data
+		val name =
+			if (card.page == pending) tr("firmament.storage-overlay.opening", "Opening...").string
+			else data.displayName(card.page)
+		if (card.page != renaming)
+			context.text(MC.font, name, rect.x + 6, rect.y + 2, if (open) YELLOW else WHITE, true)
+		if (hovered && mouseY < rect.y + 12 && card.page != renaming) {
+			val lines = mutableListOf<Component>()
+			if (card.page in data.customNames)
+				lines.add(Component.literal(card.page.defaultName()).withStyle(ChatFormatting.GRAY))
+			lines.add(tr("firmament.storage-overlay.rename-hint", "Right-click to rename"))
+			context.setComponentTooltipForNextFrame(MC.font, lines, mouseX, mouseY)
+		}
+		val outline = if (open) YELLOW else if (hovered) WHITE else null
+		val inventory = card.inventory
+		if (inventory == null) {
+			context.fill(rect.x, rect.y + 13, rect.maxX, rect.maxY, 0x80000000.toInt())
+			val text = when {
+				open -> tr("firmament.storage-overlay.opening", "Opening...")
+				search.isNotEmpty() -> tr("firmament.storage-overlay.not-searched", "Not opened yet, so not searched. Click to open.")
+				else -> tr("firmament.storage-overlay.never-opened", "Click to see what's inside")
+			}
+			val lines = MC.font.split(text, rect.width - 8).size
+			drawCentered(context, text, rect.centerX, rect.y + 13 + (rect.height - 13 - lines * 10) / 2 + 1, rect.width - 8, GREY)
+			outline?.let { context.outline(rect.x, rect.y + 13, rect.width, rect.height - 13, it) }
+			return
+		}
+		context.drawGuiTexture(slotRowSprite, rect.x + 2, rect.y + 14, 9 * SLOT_SIZE, inventory.rows * SLOT_SIZE)
+		outline?.let { context.outline(rect.x, rect.y + 12, rect.width, inventory.rows * SLOT_SIZE + 4, it) }
+		// The menu can be of another size than what was saved, until its items arrive.
+		val live = slots?.takeIf { it.size == inventory.stacks.size }
+		inventory.stacks.forEachIndexed { index, lazyStack ->
+			val slotX = (index % 9) * SLOT_SIZE + rect.x + 3
+			val slotY = (index / 9) * SLOT_SIZE + rect.y + 15
+			if (live != null) {
+				live[index].x = slotX - offset.x
+				live[index].y = slotY - offset.y
+				return@forEachIndexed
+			}
+			val stack = lazyStack.upgrade()
+			val fakeSlot = FakeSlot(stack, slotX, slotY)
+			SlotRenderEvents.Before.publish(SlotRenderEvents.Before(context, fakeSlot))
+			context.item(stack, slotX, slotY)
+			context.itemDecorations(MC.font, stack, slotX, slotY)
+			SlotRenderEvents.After.publish(SlotRenderEvents.After(context, fakeSlot))
+			if (pointed && !stack.isEmpty && mouseX >= slotX - 1 && mouseY >= slotY - 1 &&
+				mouseX < slotX + 17 && mouseY < slotY + 17
+			) {
+				val lines = try {
+					getTooltipFromItem(MC.instance, stack).toMutableList()
+				} catch (e: Exception) {
+					Firmament.logger.warn("Could not make the text of an item on another page", e)
+					mutableListOf(stack.hoverName)
+				}
+				lines.add(Component.empty())
+				lines.add(
+					tr("firmament.storage-overlay.click-to-open", "Click to open this page")
+						.withStyle(ChatFormatting.GRAY)
+				)
+				context.setComponentTooltipForNextFrame(MC.font, lines, mouseX, mouseY)
+			}
+		}
+	}
+
+	private fun drawScrollBar(context: GuiGraphicsExtractor) {
+		if (getMaxScroll() == 0) return
+		val bar = getScrollBarRect()
+		context.drawGuiTexture(scrollbarBackground, bar.minX, bar.minY, bar.width, bar.height)
+		context.drawGuiTexture(
+			scrollbarKnob,
+			bar.minX, bar.minY + scroll * (bar.height - SCROLL_BAR_HEIGHT) / getMaxScroll(),
+			SCROLL_BAR_WIDTH, SCROLL_BAR_HEIGHT
+		)
+	}
+
+	private fun drawTop(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+		if (searchBox.value.isEmpty()) return
+		val clear = clearRect()
+		val pointed = clear.contains(mouseX, mouseY)
+		context.text(MC.font, "x", clear.x + 3, clear.y + 3, if (pointed) WHITE else GREY, true)
+		val count = countText() ?: return
+		context.text(MC.font, count, clear.maxX + 4, clear.y + 3, WHITE, true)
+	}
+
+	// endregion
+
+	// region input
+
+	/** Whether the wheel was for us: only when there is something to scroll, so long item texts can use it otherwise. */
+	fun scrollBy(amount: Double): Boolean {
+		if (getMaxScroll() == 0) return false
+		scroll = (scroll - (amount * WHEEL_STEP).toInt()).coerceIn(0, getMaxScroll())
+		return true
+	}
+
+	override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontalAmount: Double, verticalAmount: Double): Boolean {
+		return scrollBy(verticalAmount)
+	}
+
+	private fun dragKnob(mouseY: Double) {
+		val bar = getScrollBarRect()
+		val part = (mouseY - bar.y - SCROLL_BAR_HEIGHT / 2) / (bar.height - SCROLL_BAR_HEIGHT)
+		scroll = (part * getMaxScroll()).toInt().coerceIn(0, getMaxScroll())
+	}
+
+	fun releaseKnob(): Boolean {
+		val was = knobGrabbed
+		knobGrabbed = false
+		return was
+	}
+
+	fun drag(click: MouseButtonEvent): Boolean {
+		if (!knobGrabbed) return false
+		dragKnob(click.y)
+		return true
+	}
+
+	/** Whether the click was for the window. Clicks on the open page and on our widgets go on to the game. */
+	fun press(click: MouseButtonEvent): Boolean {
+		val mouseX = click.x.toInt()
+		val mouseY = click.y.toInt()
+		val screen = host ?: return false
+		if (renaming != null && !(renameBox.visible && renameBox.isMouseOver(click.x, click.y)))
+			stopRenaming(true)
+		if (renaming != null) return false
+		if (screen.focused === searchBox && !searchBox.isMouseOver(click.x, click.y))
+			focus(screen, null)
+		val left = click.button() == InputConstants.MOUSE_BUTTON_LEFT
+		if (left && searchBox.value.isNotEmpty() && clearRect().contains(mouseX, mouseY)) {
+			searchBox.value = ""
+			return true
+		}
+		if (getMaxScroll() > 0 && getScrollBarRect().contains(mouseX, mouseY)) {
+			knobGrabbed = true
+			dragKnob(click.y)
+			return true
+		}
+		if (!getScrollPanelInner().contains(mouseX, mouseY)) return false
+		val card = cards.find { cardRect(it).contains(mouseX, mouseY) } ?: return false
+		val onName = mouseY < cardRect(card).y + 12
+		if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT && onName) {
+			startRenaming(card.page)
+			return true
+		}
+		if (card.page == openPage) return false
+		if (!left) return true
+		val carried = (screen as? AbstractContainerScreen<*>)?.menu?.carried
+		if (carried != null && !carried.isEmpty) {
+			Note.show(tr("firmament.storage-overlay.carrying", "Put the item down first").string, bad = true)
+			return true
+		}
+		if (pending == null) {
+			pending = card.page
+			pendingSince = TimeMark.now()
+			aloneSince = TimeMark.now()
+			card.page.navigateTo()
+		}
+		return true
+	}
+
+	override fun mouseClicked(click: MouseButtonEvent, doubled: Boolean): Boolean {
+		return press(click) || super.mouseClicked(click, doubled)
+	}
+
+	override fun mouseReleased(click: MouseButtonEvent): Boolean {
+		return releaseKnob() || super.mouseReleased(click)
+	}
+
+	override fun mouseDragged(click: MouseButtonEvent, offsetX: Double, offsetY: Double): Boolean {
+		return drag(click) || super.mouseDragged(click, offsetX, offsetY)
+	}
+
+	override fun shouldCloseOnEsc(): Boolean {
+		return this === MC.screen // Fixes this UI closing the handled screen on Escape press.
+	}
+
+	override fun keyPressed(input: KeyEvent): Boolean {
+		if (!input.isEscape) {
+			if (typeKey(input)) return true
+			// Without a menu behind it this is no container screen, so the inventory key has to be handled here.
+			if (MC.options.keyInventory.matches(input)) {
+				onClose()
+				return true
+			}
+		}
+		return super.keyPressed(input)
+	}
+
+	// endregion
 }

@@ -2,28 +2,36 @@ package moe.nea.firmament.features.inventory.storageoverlay
 
 import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
-import net.minecraft.client.Minecraft
-import net.minecraft.client.input.MouseButtonEvent
+import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
-import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.Slot
-import moe.nea.firmament.mixins.accessor.AccessorHandledScreen
 import moe.nea.firmament.util.accessors.castAccessor
 import moe.nea.firmament.util.customgui.CustomGui
-import moe.nea.firmament.util.focusedItemStack
+import moe.nea.firmament.util.customgui.customGui
 
 class StorageOverlayCustom(
-    val handler: StorageBackingHandle,
-    val screen: ContainerScreen,
-    val overview: StorageOverlayScreen,
+	val handler: StorageBackingHandle,
+	val screen: ContainerScreen,
+	val overview: StorageOverlayScreen,
 ) : CustomGui() {
+	private val vanillaWidth = screen.castAccessor().backgroundWidth_Firmament
+	private val vanillaHeight = screen.castAccessor().backgroundHeight_Firmament
+
 	override fun onVoluntaryExit(): Boolean {
-		overview.isExiting = true
-		StorageOverlayScreen.resetScroll()
+		overview.closing()
 		return super.onVoluntaryExit()
+	}
+
+	/** Gives the menu back the size and place of an ordinary one. */
+	fun detach() {
+		val accessor = screen.castAccessor()
+		accessor.backgroundWidth_Firmament = vanillaWidth
+		accessor.backgroundHeight_Firmament = vanillaHeight
+		screen.customGui = null
 	}
 
 	override fun getBounds(): List<Rectangle> {
@@ -40,16 +48,23 @@ class StorageOverlayCustom(
 			overview.createScissors(context)
 	}
 
-	override fun onInit() {
-		overview.init(screen.width, screen.height)
-		overview.init()
-		screen.castAccessor()
-		screen.x_Firmament = overview.measurements.x
-		screen.y_Firmament = overview.measurements.y
+	/** The menu gets the size of the whole window, which is what other mods put their tabs and buttons around. */
+	private fun takeSize() {
+		val accessor = screen.castAccessor()
+		val measurements = overview.measurements
+		accessor.x_Firmament = measurements.x
+		accessor.y_Firmament = measurements.y
+		accessor.backgroundWidth_Firmament = measurements.totalWidth
+		accessor.backgroundHeight_Firmament = measurements.totalHeight
+	}
 
-		//TODO: imageWidth and imageHeight has to be set in constructor as of 26.1
-		//screen.backgroundWidth_Firmament = overview.measurements.totalWidth
-		//screen.backgroundHeight_Firmament = overview.measurements.totalHeight
+	override fun onInit() {
+		overview.width = screen.width
+		overview.height = screen.height
+		overview.showing((handler as? StorageBackingHandle.Page)?.storagePageSlot)
+		overview.relayout()
+		takeSize()
+		overview.attach(screen)
 	}
 
 	override fun isPointOverSlot(slot: Slot, xOffset: Int, yOffset: Int, pointX: Double, pointY: Double): Boolean {
@@ -67,50 +82,50 @@ class StorageOverlayCustom(
 	}
 
 	override fun mouseReleased(click: MouseButtonEvent): Boolean {
-		return overview.mouseReleased(click)
+		return overview.releaseKnob()
 	}
 
 	override fun mouseDragged(click: MouseButtonEvent, offsetX: Double, offsetY: Double): Boolean {
-		return overview.mouseDragged(click, offsetX, offsetY)
-	}
-
-	override fun keyReleased(input: KeyEvent): Boolean {
-		return overview.keyReleased(input)
+		return overview.drag(click)
 	}
 
 	override fun keyPressed(input: KeyEvent): Boolean {
-		return overview.keyPressed(input)
-	}
-
-	override fun charTyped(input: CharacterEvent): Boolean {
-		return overview.charTyped(input)
+		return overview.typeKey(input)
 	}
 
 	override fun mouseClick(click: MouseButtonEvent, doubled: Boolean): Boolean {
-		return overview.mouseClicked(click, doubled, (handler as? StorageBackingHandle.Page)?.storagePageSlot)
+		return overview.press(click)
 	}
 
 	override fun render(drawContext: GuiGraphicsExtractor, delta: Float, mouseX: Int, mouseY: Int) {
-		overview.drawBackgrounds(drawContext)
-		overview.drawPages(
+		overview.relayout()
+		takeSize()
+		hideCoveredWidgets()
+		overview.draw(
 			drawContext,
 			mouseX,
 			mouseY,
-			delta,
-			(handler as? StorageBackingHandle.Page)?.storagePageSlot,
 			screen.menu.slots.take(screen.menu.rowCount * 9).drop(9),
-			Point((screen.castAccessor()).x_Firmament, screen.y_Firmament)
+			Point(screen.castAccessor().x_Firmament, screen.castAccessor().y_Firmament)
 		)
-		overview.drawScrollBar(drawContext)
-		overview.drawControls(drawContext, mouseX, mouseY)
+	}
+
+	/** Buttons other mods put into the middle of the menu would lie on top of our pages. */
+	private fun hideCoveredWidgets() {
+		val bounds = getBounds()
+		for (widget in Screens.getWidgets(screen)) {
+			if (overview.isOurs(widget)) continue
+			if (bounds.any { it.contains(Rectangle(widget.x, widget.y, widget.width, widget.height)) })
+				widget.visible = false
+		}
 	}
 
 	override fun moveSlot(slot: Slot) {
 		val index = slot.containerSlot
-		if (index in 0..<36) {
+		if (slot.container is Inventory && index in 0..<36) {
 			val (x, y) = overview.getPlayerInventorySlotPosition(index)
-			slot.x = x - (screen.castAccessor()).x_Firmament
-			slot.y = y - screen.y_Firmament
+			slot.x = x - screen.castAccessor().x_Firmament
+			slot.y = y - screen.castAccessor().y_Firmament
 		} else {
 			slot.x = -100000
 			slot.y = -100000
@@ -123,8 +138,6 @@ class StorageOverlayCustom(
 		horizontalAmount: Double,
 		verticalAmount: Double
 	): Boolean {
-		if (screen.focusedItemStack != null && StorageOverlay.TConfig.itemsBlockScrolling)
-			return false
-		return overview.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)
+		return overview.scrollBy(verticalAmount)
 	}
 }

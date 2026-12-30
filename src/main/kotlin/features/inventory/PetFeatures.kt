@@ -21,6 +21,7 @@ import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.FirmFormatters.formatPercent
 import moe.nea.firmament.util.FirmFormatters.shortFormat
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.data.Config
@@ -37,6 +38,7 @@ import moe.nea.firmament.util.skyblock.Rarity
 import moe.nea.firmament.util.skyblock.TabListAPI
 import moe.nea.firmament.util.skyblockUUID
 import moe.nea.firmament.util.titleCase
+import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
 import moe.nea.firmament.util.useMatch
 import moe.nea.firmament.util.withColor
@@ -47,7 +49,7 @@ object PetFeatures {
 
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
-		val highlightEquippedPet by toggle("highlight-pet") { true }
+		val highlightEquippedPet by toggle("highlight-pet") { OtherMods.free("pets.highlight-pet") }
 		val petOverlay by toggle("pet-overlay") { false }
 		val petOverlayHud by position("pet-overlay-hud", 80, 10) {
 			Vector2i()
@@ -225,7 +227,7 @@ object PetFeatures {
 			TConfig.petOverlayHud.applyTransformations(JarvisIntegration.jarvis, it.context.pose())
 			val lines = mutableListOf<Component>()
 			lines.add(Component.literal("" + ChatFormatting.WHITE + "Unknown Pet"))
-			lines.add(Component.literal("Open Pets Menu To Fix"))
+			lines.add(tr("firmament.pets.open-menu", "Open your pets menu once"))
 			renderLinesAndBackground(it, lines)
 			it.context.pose().popMatrix()
 			return

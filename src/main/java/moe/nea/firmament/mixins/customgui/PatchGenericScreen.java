@@ -1,19 +1,17 @@
 package moe.nea.firmament.mixins.customgui;
 
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import moe.nea.firmament.events.HandledScreenKeyPressedEvent;
 import moe.nea.firmament.events.HandledScreenKeyReleasedEvent;
 import moe.nea.firmament.keybindings.GenericInputAction;
 import moe.nea.firmament.keybindings.InputModifiers;
 import moe.nea.firmament.util.customgui.CustomGui;
 import moe.nea.firmament.util.customgui.HasCustomGui;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.jetbrains.annotations.Nullable;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -29,28 +27,6 @@ public abstract class PatchGenericScreen implements HasCustomGui {
 	public int width;
 	@Shadow
 	public int height;
-
-	@Shadow
-	protected abstract void init();
-
-	@Shadow
-	@Final
-	protected Minecraft minecraft;
-
-	@Shadow
-	protected abstract void extractMenuBackground(GuiGraphicsExtractor graphics);
-
-	@Shadow
-	protected abstract void extractBlurredBackground(GuiGraphicsExtractor graphics);
-
-	@Shadow
-	protected abstract void extractPanorama(GuiGraphicsExtractor graphics, float a);
-
-	@Shadow
-	public abstract void extractTransparentBackground(GuiGraphicsExtractor graphics);
-
-	@Shadow
-	public abstract boolean isInGameUi();
 
 	@Unique
 	private @Nullable CustomGui override;
@@ -72,32 +48,6 @@ public abstract class PatchGenericScreen implements HasCustomGui {
 			override.render(graphics, a, mouseX, mouseY);
 	}
 
-	@WrapWithCondition(method = "extractRenderStateWithTooltipAndSubtitles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-	private boolean replaceBackgroundRendering(Screen instance, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		if (override != null) {
-			extractBackgroundCopy(graphics, mouseX, mouseY, a);
-			return false;
-		}
-		return true;
-	}
-
-	/// Copy of [Screen#extractBackground(GuiGraphicsExtractor, int, int, float)], but without inheritance
-	@Unique
-	private void extractBackgroundCopy(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		if (this.isInGameUi()) {
-			this.extractTransparentBackground(graphics);
-		} else {
-			if (this.minecraft.level == null) {
-				this.extractPanorama(graphics, a);
-			}
-
-			this.extractBlurredBackground(graphics);
-			this.extractMenuBackground(graphics);
-		}
-
-		this.minecraft.gui.hud.extractDeferredSubtitles();
-	}
-
 	@SuppressWarnings("MissingUnique")
 	public boolean mouseScrolled_firmament(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 		return override != null && override.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
@@ -105,7 +55,8 @@ public abstract class PatchGenericScreen implements HasCustomGui {
 
 	@SuppressWarnings("MissingUnique")
 	public boolean keyReleased_firmament(KeyEvent input) {
-		if (HandledScreenKeyReleasedEvent.Companion.publish(new HandledScreenKeyReleasedEvent(
+		if (!HandledScreenKeyPressedEvent.isTyping((Screen) (Object) this)
+			&& HandledScreenKeyReleasedEvent.Companion.publish(new HandledScreenKeyReleasedEvent(
 			(Screen) (Object) this,
 			GenericInputAction.of(input),
 			InputModifiers.of(input))).getCancelled())
