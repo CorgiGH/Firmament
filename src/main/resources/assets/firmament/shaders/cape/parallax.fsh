@@ -1,7 +1,8 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:fog.glsl>
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 #define M_PI 3.1415926535897932384626433832795
 #define M_TAU (2.0 * M_PI)
@@ -13,14 +14,14 @@ layout(std140) uniform Animation {
 	float AnimationPosition;
 };
 
-in float sphericalVertexDistance;
-in float cylindricalVertexDistance;
-in vec4 vertexColor;
-in vec4 lightMapColor;
-in vec4 overlayColor;
-in vec2 texCoord0;
+layout(location = 0) in float sphericalVertexDistance;
+layout(location = 1) in float cylindricalVertexDistance;
+layout(location = 2) in vec4 vertexColor;
+layout(location = 4) in vec4 lightMapColor;
+layout(location = 5) in vec4 overlayColor;
+layout(location = 6) in vec2 texCoord0;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 float highlightDistance(vec2 coord, vec2 direction, float time) {
 	vec2 dir = normalize(direction);

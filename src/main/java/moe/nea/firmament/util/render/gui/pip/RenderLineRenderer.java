@@ -31,8 +31,7 @@ public class RenderLineRenderer extends PictureInPictureRenderer<RenderLineState
 	}
 
 	public void prepare(RenderLineState state, GuiRenderState guiRenderState, FeatureRenderDispatcher featureRenderDispatcher, int guiScale) {
-		Minecraft minecraft = Minecraft.getInstance();
-		GameRenderer gameRenderer = minecraft.gameRenderer;
+		GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
 		GameRenderState gameRenderState = gameRenderer.gameRenderState();
 
 		// TODO: is this viewport mangling still needed with the new line shader in 1.21.11
@@ -41,8 +40,8 @@ public class RenderLineRenderer extends PictureInPictureRenderer<RenderLineState
 			state.bounds().width(),
 			state.bounds().height(),
 			gameRenderState.optionsRenderState.glintStrength,
-			minecraft.level == null ? 0L : minecraft.level.getGameTime(),
-			minecraft.getDeltaTracker(),
+			gameRenderState.shouldRenderLevel ? gameRenderState.levelRenderState.gameTime : 0L,
+			gameRenderState.shouldRenderLevel ? gameRenderState.levelRenderState.worldPartialTicks : 0F,
 			gameRenderState.optionsRenderState.menuBackgroundBlurriness,
 			gameRenderState.levelRenderState.cameraRenderState.pos,
 			gameRenderState.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS
@@ -54,8 +53,8 @@ public class RenderLineRenderer extends PictureInPictureRenderer<RenderLineState
 			gameRenderState.windowRenderState.width,
 			gameRenderState.windowRenderState.height,
 			gameRenderState.optionsRenderState.glintStrength,
-			minecraft.level == null ? 0L : minecraft.level.getGameTime(),
-			minecraft.getDeltaTracker(),
+			gameRenderState.shouldRenderLevel ? gameRenderState.levelRenderState.gameTime : 0L,
+			gameRenderState.shouldRenderLevel ? gameRenderState.levelRenderState.worldPartialTicks : 0F,
 			gameRenderState.optionsRenderState.menuBackgroundBlurriness,
 			gameRenderState.levelRenderState.cameraRenderState.pos,
 			gameRenderState.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS
@@ -64,7 +63,7 @@ public class RenderLineRenderer extends PictureInPictureRenderer<RenderLineState
 
 	@Override
 	protected void renderToTexture(RenderLineState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
-		submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, buffer) -> {
+		submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.LINES_TRANSLUCENT, (pose, buffer) -> {
 			float wh = state.width() / 2f;
 			float hh = state.height() / 2f;
 			float lowX = -wh;
