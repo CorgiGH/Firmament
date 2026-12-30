@@ -268,7 +268,8 @@ object ItemList {
 					else
 						stack.estimateLore(),
 					Optional.empty(),
-					event.mouseX, event.mouseY
+					event.mouseX, event.mouseY,
+					null, true
 				)
 			}
 		}

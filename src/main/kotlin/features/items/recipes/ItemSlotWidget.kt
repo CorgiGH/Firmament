@@ -67,7 +67,8 @@ class ItemSlotWidget(
 			&& context.containsPointInScissor(mouseX, mouseY)
 		) context.setTooltipForNextFrame(
 			MC.font, getTooltip(stack.upgrade()), Optional.empty(),
-			mouseX, mouseY
+			mouseX, mouseY,
+			null, true
 		)
 	}
 

@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(KeyBindsList.KeyEntry.class)
-public class FirmKeybindsInVanillaControlsPatch {
+public abstract class FirmKeybindsInVanillaControlsPatch {
 
     @Mutable
     @Shadow
@@ -45,11 +45,22 @@ public class FirmKeybindsInVanillaControlsPatch {
         };
     }
 
+    @Shadow
+    protected abstract void updateChangeButtonMessage();
+
     @Inject(method = "refreshEntry", at = @At("HEAD"), cancellable = true)
     public void onUpdate(CallbackInfo ci) {
+        if (!FirmamentKeyBindings.INSTANCE.getKeyBindings().containsKey(key)) return;
+        resetButton.active = false;
+        updateChangeButtonMessage();
+        ci.cancel();
+    }
+
+    // This is not only called by refreshEntry, but also every time the entry is rendered.
+    @Inject(method = "updateChangeButtonMessage", at = @At("HEAD"), cancellable = true)
+    private void onUpdateMessage(CallbackInfo ci) {
         var config = FirmamentKeyBindings.INSTANCE.getKeyBindings().get(key);
         if (config == null) return;
-        resetButton.active = false;
         changeButton.setMessage(Component.translatable("firmament.keybinding.external", config.getValue().format()));
         ci.cancel();
     }

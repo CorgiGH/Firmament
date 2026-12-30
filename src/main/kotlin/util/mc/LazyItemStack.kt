@@ -121,13 +121,9 @@ class MutableItemTemplate(
 
 fun DataComponentPatch.toBuilder(): DataComponentPatch.Builder {
 	val builder = DataComponentPatch.builder()
-	for ((k, v) in entrySet()) {
-		if (v.isEmpty)
-			builder.remove(k)
-		else
-			@Suppress("UNCHECKED_CAST")
-			builder.set(k as DataComponentType<Any>, v.get())
-	}
+	val components = split()
+	components.added.forEach { builder.set(it) }
+	components.removed.forEach { builder.remove(it) }
 	return builder
 }
 

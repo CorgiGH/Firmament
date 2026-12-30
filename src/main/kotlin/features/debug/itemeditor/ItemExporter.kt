@@ -17,7 +17,6 @@ import net.minecraft.core.ClientAsset
 import net.minecraft.nbt.StringTag
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.item.AxeItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -246,13 +245,23 @@ object ItemExporter {
 		if (skyblockID.contains("SACK") || skyblockID.contains("FISHING_NET")) {
 			warn("modified by attributes")
 		}
-		if (vanillaItem is AxeItem && lore.any {
+		if (vanillaItem in axes && lore.any {
 				it.unformattedString.contains("Damage") || it.unformattedString.contains("Strength") }) {
 			warn("modified by essence perk")
 		}
 
 		PowerUserTools.lastCopiedStack = itemStack to exportItem(itemStack)
 	}
+
+	private val axes = setOf(
+		Items.WOODEN_AXE,
+		Items.STONE_AXE,
+		Items.COPPER_AXE,
+		Items.IRON_AXE,
+		Items.GOLDEN_AXE,
+		Items.DIAMOND_AXE,
+		Items.NETHERITE_AXE,
+	)
 
 	val nonOverlayCache = mutableMapOf<SkyblockId, Boolean>()
 

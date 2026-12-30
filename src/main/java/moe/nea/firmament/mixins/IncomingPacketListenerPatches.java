@@ -27,12 +27,13 @@ public abstract class IncomingPacketListenerPatches {
     @Inject(method = "handleParticleEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V", shift = At.Shift.AFTER), cancellable = true)
     public void onParticleSpawn(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
         var event = new ParticleSpawnEvent(
-            packet.getParticle(),
-            new Vec3(packet.getX(), packet.getY(), packet.getZ()),
-            new Vector3f(packet.getXDist(), packet.getYDist(), packet.getZDist()),
+            packet.particle(),
+            new Vec3(packet.x(), packet.y(), packet.z()),
+            new Vector3f(packet.xDist(), packet.yDist(), packet.zDist()),
             packet.alwaysShow(),
-            packet.getCount(),
-            packet.getMaxSpeed()
+            packet.count(),
+            // Servers older than 26.3 only send a single speed, which then is the speed of all three axes.
+            packet.xMaxSpeed()
         );
         ParticleSpawnEvent.Companion.publish(event);
         if (event.getCancelled())

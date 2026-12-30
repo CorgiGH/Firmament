@@ -28,9 +28,9 @@ public class MoveSignElements {
 	)
 	private void onRenderSignTextSelection(
 		GuiGraphicsExtractor instance, int i, int j, int k, int l, boolean invertText, Operation<Void> original,
-		@Local(index = 9) int cursorY) {
+		@Local(index = 9) int lineIndex) {
 		instance.pose().pushMatrix();
-		final var override = CustomScreenLayouts.getSignTextMover(cursorY);
+		final var override = CustomScreenLayouts.getSignTextMover(lineIndex);
 		if (override != null) {
 			instance.pose().translate(override.getX(), override.getY());
 		}
@@ -42,9 +42,9 @@ public class MoveSignElements {
 	)
 	private void onRenderSignTextAppendCursor(
 		GuiGraphicsExtractor instance, Font font, int x, int y, int color, boolean shadow, Operation<Void> original,
-		@Local(index = 9) int cursorY) {
+		@Local(index = 9) int lineIndex) {
 		instance.pose().pushMatrix();
-		final var override = CustomScreenLayouts.getSignTextMover(cursorY);
+		final var override = CustomScreenLayouts.getSignTextMover(lineIndex);
 		if (override != null) {
 			instance.pose().translate(override.getX(), override.getY());
 		}
@@ -56,10 +56,10 @@ public class MoveSignElements {
 	)
 	private void onRenderSignTextInsertCursor(
 		GuiGraphicsExtractor instance, int x, int y, int color, int lineHeight, Operation<Void> original,
-		@Local(index = 9) int cursorY
+		@Local(index = 9) int lineIndex
 		) {
 		instance.pose().pushMatrix();
-		final var override = CustomScreenLayouts.getSignTextMover(cursorY);
+		final var override = CustomScreenLayouts.getSignTextMover(lineIndex);
 		if (override != null) {
 			instance.pose().translate(override.getX(), override.getY());
 		}
@@ -70,9 +70,9 @@ public class MoveSignElements {
 	@WrapOperation(method = "extractSignText", at = {
 		@At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V")},
 		expect = 2)
-	private void onRenderSignTextRendering(GuiGraphicsExtractor instance, Font textRenderer, String text, int x, int y, int color, boolean shadow, Operation<Void> original, @Local(index = 9) int cursorY) {
+	private void onRenderSignTextRendering(GuiGraphicsExtractor instance, Font textRenderer, String text, int x, int y, int color, boolean shadow, Operation<Void> original, @Local(index = 9) int lineIndex) {
 		instance.pose().pushMatrix();
-		final var override = CustomScreenLayouts.getSignTextMover(cursorY);
+		final var override = CustomScreenLayouts.getSignTextMover(lineIndex);
 		if (override != null) {
 			instance.pose().translate(override.getX(), override.getY());
 		}
