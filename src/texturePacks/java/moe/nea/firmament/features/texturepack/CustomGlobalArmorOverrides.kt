@@ -174,13 +174,13 @@ object CustomGlobalArmorOverrides {
 
 	@JvmStatic
 	fun overrideArmor(itemStack: ItemStack, slot: EquipmentSlot): Optional<Equippable> {
-		if (!CustomSkyBlockTextures.TConfig.enableArmorOverrides) return Optional.empty()
+		if (!CustomSkyBlockTextures.TConfig.enabled) return Optional.empty()
 		return overrideCache.invoke(itemStack, slot)
 	}
 
 	@JvmStatic
 	fun overrideArmorLayer(id: Identifier): EquipmentClientInfo? {
-		if (!CustomSkyBlockTextures.TConfig.enableArmorOverrides) return null
+		if (!CustomSkyBlockTextures.TConfig.enabled) return null
 		return bakedOverrides[id]
 	}
 

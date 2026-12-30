@@ -13,8 +13,9 @@ import net.minecraft.world.item.component.ResolvableProfile
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.CustomItemModelEvent
 import moe.nea.firmament.events.FinalizeResourceManagerEvent
-import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.features.debug.PowerUserTools
+import moe.nea.firmament.gui.config.ManagedOption
+import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.collections.WeakCache
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
@@ -29,16 +30,13 @@ object CustomSkyBlockTextures {
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.INTEGRATIONS) { // TODO: should this be its own thing?
 		val enabled by toggle("enabled") { true }
-		val skullsEnabled by toggle("skulls-enabled") { true }
-		val cacheForever by toggle("cache-forever") { true }
-		val cacheDuration by integer("cache-duration", 0, 100) { 1 }
-		val enableModelOverrides by toggle("model-overrides") { true }
-		val enableArmorOverrides by toggle("armor-overrides") { true }
-		val enableBlockOverrides by toggle("block-overrides") { true }
-		val enableLegacyMinecraftCompat by toggle("legacy-minecraft-path-support") { true }
-		val enableLegacyCIT by toggle("legacy-cit") { true }
-		val allowRecoloringUiText by toggle("recolor-text") { true }
-		val allowLayoutChanges by toggle("screen-layouts") { true }
+
+		/** Works at once, also for what is already on the screen. */
+		override fun onChange(option: ManagedOption<*>) {
+			if (MC.world == null) return
+			clearAllCaches()
+			CustomBlockTextures.refreshReplacements()
+		}
 	}
 
 	val allItemCaches by lazy {
@@ -55,14 +53,6 @@ object CustomSkyBlockTextures {
 
 	fun clearAllCaches() {
 		allItemCaches.forEach(WeakCache<*, *, *>::clear)
-	}
-
-	@Subscribe
-	fun onTick(it: TickEvent) {
-		if (TConfig.cacheForever) return
-		if (TConfig.cacheDuration < 1 || it.tickCount % TConfig.cacheDuration == 0) {
-			clearAllCaches()
-		}
 	}
 
 	@Subscribe
@@ -104,7 +94,7 @@ object CustomSkyBlockTextures {
 	}
 
 	fun modifyRenderInfoType(gameProfile: GameProfile, cir: CallbackInfoReturnable<RenderType>) {
-		if (!TConfig.skullsEnabled) return
+		if (!TConfig.enabled) return
 		val textureProperty = gameProfile.properties["textures"].firstOrNull() ?: return
 		val id = getSkullId(textureProperty) ?: return
 		val identifier = Identifier.fromNamespaceAndPath("firmskyblock", "textures/placedskull/$id.png")

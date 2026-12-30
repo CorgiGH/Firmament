@@ -222,7 +222,7 @@ object CustomBlockTextures {
 	fun refreshReplacements() {
 		val location = SBData.skyblockLocation
 		val replacements =
-			if (CustomSkyBlockTextures.TConfig.enableBlockOverrides) location?.let(allLocationReplacements.data::get)
+			if (CustomSkyBlockTextures.TConfig.enabled) location?.let(allLocationReplacements.data::get)
 			else null
 		val lastReplacements = currentIslandReplacements
 		currentIslandReplacements = replacements
