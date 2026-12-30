@@ -180,6 +180,13 @@ abstract class ManagedConfig(
 //			default
 //		)
 //	}
+	/**
+	 * A text that says how things stand at the moment and takes the place of the translation.
+	 *
+	 * @param kind "description" for the sentence below the name, "button" for what stands on the button
+	 */
+	open fun liveText(option: ManagedOption<*>, kind: String): Component? = null
+
 	open fun onChange(option: ManagedOption<*>) {
 	}
 

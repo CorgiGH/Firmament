@@ -26,7 +26,8 @@ class ManagedOption<T : Any>(
 	val rawLabelText = "firmament.config.${element.name}.${propertyName}"
 	val labelText: Component = Component.translatable(rawLabelText)
 	val descriptionTranslationKey = "firmament.config.${element.name}.${propertyName}.description"
-	val labelDescription: Component = Component.translatable(descriptionTranslationKey)
+	val labelDescription: Component
+		get() = element.liveText(this, "description") ?: Component.translatable(descriptionTranslationKey)
 
 	var _actualValue: T? = null
 	var value: T
