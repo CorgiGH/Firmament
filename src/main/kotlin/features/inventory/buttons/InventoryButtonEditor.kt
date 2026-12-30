@@ -298,7 +298,7 @@ class InventoryButtonEditor(
 		val clickedButton = buttons.firstOrNull { it.getBounds(lastGuiRect).contains(click.x, click.y) }
 		if (clickedButton != null) {
 			lastDraggedButton = clickedButton
-			initialDragMousePosition = Vec2(click.y.toFloat(), click.y.toFloat())
+			initialDragMousePosition = Vec2(click.x.toFloat(), click.y.toFloat())
 			return true
 		}
 		val mx = click.x.toInt()
