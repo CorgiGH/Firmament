@@ -1,0 +1,384 @@
+{
+ "title": "(1/2) Armor Sets",
+ "rows": 6,
+ "items": [
+  {
+   "slot": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 9,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 10,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 11,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 13,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 14,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 15,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 16,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 17,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 18,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 19,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 20,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 21,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 22,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 23,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 24,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 25,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 26,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 27,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 28,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 29,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 30,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 31,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 32,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 33,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 34,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 35,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 36,
+   "id": "minecraft:lime_dye",
+   "count": 1,
+   "name": "§7Slot 1",
+   "lore": []
+  },
+  {
+   "slot": 37,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 2",
+   "lore": []
+  },
+  {
+   "slot": 38,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 3",
+   "lore": []
+  },
+  {
+   "slot": 39,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 4",
+   "lore": []
+  },
+  {
+   "slot": 40,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 5",
+   "lore": []
+  },
+  {
+   "slot": 41,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 6",
+   "lore": []
+  },
+  {
+   "slot": 42,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 7",
+   "lore": []
+  },
+  {
+   "slot": 43,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 8",
+   "lore": []
+  },
+  {
+   "slot": 44,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§7Slot 9",
+   "lore": []
+  },
+  {
+   "slot": 45,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 46,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 47,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 48,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 49,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 50,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 51,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 52,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 53,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§aNext Page",
+   "lore": []
+  }
+ ]
+}
