@@ -3,6 +3,7 @@ package moe.nea.firmament.features.diana
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.AttackBlockEvent
 import moe.nea.firmament.events.UseBlockEvent
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 
@@ -11,9 +12,9 @@ object DianaWaypoints {
 
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.EVENTS) {
-		val ancestralSpadeSolver by toggle("ancestral-spade") { true }
+		val ancestralSpadeSolver by toggle("ancestral-spade") { OtherMods.free("diana.ancestral-spade") }
 		val ancestralSpadeTeleport by keyBindingWithDefaultUnbound("ancestral-teleport")
-		val nearbyWaypoints by toggle("nearby-waypoints") { true }
+		val nearbyWaypoints by toggle("nearby-waypoints") { OtherMods.free("diana.nearby-waypoints") }
 	}
 
 
