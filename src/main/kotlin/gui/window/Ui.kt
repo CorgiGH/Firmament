@@ -136,6 +136,8 @@ class Ui internal constructor(
 		field.done = done
 		field.box.setRectangle(width - 8, 9, x + 4, y + (height - 8) / 2)
 		if (!field.box.isFocused && field.box.value != value) field.box.value = value
+		// A new box was still narrow when it got its text, and shows only the end of it.
+		if (!field.box.isFocused) field.box.moveCursorToStart(false)
 		screen.areas.add(UiScreen.Area(seen, field = field))
 		fill(x, y, width, height, Theme.PANEL or 0xFF000000.toInt())
 		outline(x, y, width, height, if (field.box.isFocused) Theme.GOLD else Theme.LINE)
