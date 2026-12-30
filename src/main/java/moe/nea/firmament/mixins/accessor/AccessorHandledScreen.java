@@ -4,6 +4,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(AbstractContainerScreen.class)
@@ -15,12 +16,14 @@ public interface AccessorHandledScreen {
     @Accessor("imageWidth")
     int getBackgroundWidth_Firmament();
 
+    @Mutable
     @Accessor("imageWidth")
     void setBackgroundWidth_Firmament(int newBackgroundWidth);
 
     @Accessor("imageHeight")
     int getBackgroundHeight_Firmament();
 
+    @Mutable
     @Accessor("imageHeight")
     void setBackgroundHeight_Firmament(int newBackgroundHeight);
 
