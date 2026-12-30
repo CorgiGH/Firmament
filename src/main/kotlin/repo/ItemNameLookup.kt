@@ -3,55 +3,31 @@ package moe.nea.firmament.repo
 import io.github.moulberry.repo.IReloadable
 import io.github.moulberry.repo.NEURepository
 import io.github.moulberry.repo.data.NEUItem
-import java.util.NavigableMap
-import java.util.TreeMap
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.removeColorCodes
 import moe.nea.firmament.util.skyblockId
 
 object ItemNameLookup : IReloadable {
-
-	fun getItemNameChunks(name: String): Set<String> {
-		return name.removeColorCodes().split(" ").filterTo(mutableSetOf()) { it.isNotBlank() }
-	}
-
-	var nameMap: NavigableMap<String, out Set<SkyblockId>> = TreeMap()
+	/** Capital letters and colors do not matter. Items with the same name stand in the order of the item list. */
+	private var byName: Map<String, List<SkyblockId>> = mapOf()
 
 	override fun reload(repository: NEURepository) {
-		val nameMap = TreeMap<String, MutableSet<SkyblockId>>()
-		repository.items.items.values.forEach { item ->
-			getAllNamesForItem(item).forEach { name ->
-				val chunks = getItemNameChunks(name)
-				chunks.forEach { chunk ->
-					val set = nameMap.getOrPut(chunk, ::mutableSetOf)
-					set.add(item.skyblockId)
-				}
-			}
-		}
-		this.nameMap = nameMap
+		byName = ItemOrder.sort(repository.items.items.values)
+			.flatMap { item -> getAllNamesForItem(item).map { it to item.skyblockId } }
+			.groupBy({ it.first }, { it.second })
 	}
 
-	fun getAllNamesForItem(item: NEUItem): Set<String> {
-		val names = mutableSetOf<String>()
-		names.add(item.displayName)
+	private fun getAllNamesForItem(item: NEUItem): Set<String> {
+		val names = mutableSetOf(clean(item.displayName), clean(ItemOrder.nameOf(item)))
 		if (item.displayName.contains("Enchanted Book")) {
-			val enchantName = item.lore.firstOrNull()
-			if (enchantName != null) {
-				names.add(enchantName)
-			}
+			item.lore.firstOrNull()?.let { names.add(clean(it)) }
 		}
 		return names
 	}
 
-	fun findItemCandidatesByName(name: String): MutableSet<SkyblockId> {
-		val candidates = mutableSetOf<SkyblockId>()
-		for (chunk in getItemNameChunks(name)) {
-			val set = nameMap[chunk] ?: emptySet()
-			candidates.addAll(set)
-		}
-		return candidates
-	}
+	private fun clean(name: String) = name.removeColorCodes().trim().lowercase()
 
+	fun findItemsByName(name: String): List<SkyblockId> = byName[clean(name)] ?: listOf()
 
 	fun guessItemByName(
 		/**
@@ -63,35 +39,33 @@ object ItemNameLookup : IReloadable {
 		 */
 		mayBeMangled: Boolean
 	): SkyblockId? {
-		val cleanName = name.removeColorCodes()
-		return findBestItemFromCandidates(
-			findItemCandidatesByName(cleanName),
-			cleanName,
-			true
-		)
+		val cleanName = clean(name)
+		byName[cleanName]?.let { return it.first() }
+		if (!mayBeMangled) return null
+		return byName.entries.filter { it.key in cleanName }.maxByOrNull { it.key.length }?.value?.first()
 	}
 
-	fun findBestItemFromCandidates(
-		candidates: Iterable<SkyblockId>,
-		name: String, mayBeMangled: Boolean
-	): SkyblockId? {
-		val expectedClean = name.removeColorCodes()
-		var bestMatch: SkyblockId? = null
-		var bestMatchLength = -1
-		for (candidate in candidates) {
-			val item = RepoManager.getNEUItem(candidate) ?: continue
-			for (name in getAllNamesForItem(item)) {
-				val actualClean = name.removeColorCodes()
-				val matches = if (mayBeMangled) expectedClean == actualClean
-				else expectedClean.contains(actualClean)
-				if (!matches) continue
-				if (actualClean.length > bestMatchLength) {
-					bestMatch = candidate
-					bestMatchLength = actualClean.length
-				}
+	/** The item whose name looks most like what the player typed. */
+	fun findClosest(typed: String): SkyblockId? {
+		val cleanName = clean(typed)
+		val closest = byName.keys.minByOrNull { distance(cleanName, it) } ?: return null
+		// Half of the letters wrong is not a typing mistake any more.
+		return if (distance(cleanName, closest) * 2 <= cleanName.length) byName.getValue(closest).first() else null
+	}
+
+	/** How many letters have to be added, taken away or exchanged to get from one to the other. */
+	private fun distance(from: String, to: String): Int {
+		var row = IntArray(to.length + 1) { it }
+		for (i in 1..from.length) {
+			val next = IntArray(to.length + 1)
+			next[0] = i
+			for (j in 1..to.length) {
+				val exchanged = row[j - 1] + if (from[i - 1] == to[j - 1]) 0 else 1
+				next[j] = minOf(exchanged, row[j] + 1, next[j - 1] + 1)
 			}
+			row = next
 		}
-		return bestMatch
+		return row.last()
 	}
 
 	init {

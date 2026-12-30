@@ -2,22 +2,21 @@ package moe.nea.firmament.features.inventory
 
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.HandledScreenKeyPressedEvent
-import moe.nea.firmament.repo.ExpensiveItemCacheApi
+import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.repo.HypixelStaticData
-import moe.nea.firmament.repo.ItemCache.asItemStack
-import moe.nea.firmament.repo.ItemCache.isBroken
+import moe.nea.firmament.repo.ItemOrder
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.asBazaarStock
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.focusedItemStack
-import moe.nea.firmament.util.mc.LazyItemStack
-import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.mc.accessor
-import moe.nea.firmament.util.mc.lazy
+import moe.nea.firmament.util.mc.displayNameAccordingToNbt
 import moe.nea.firmament.util.skyBlockId
-import moe.nea.firmament.util.skyblock.SBItemUtil.getSearchName
+import moe.nea.firmament.util.tr
+import moe.nea.firmament.util.unformattedString
 
 object ItemHotkeys {
 	@Config
@@ -25,23 +24,27 @@ object ItemHotkeys {
 		val openGlobalTradeInterface by keyBindingWithDefaultUnbound("global-trade-interface")
 	}
 
-	@OptIn(ExpensiveItemCacheApi::class, RequiresComponents::class)
-	@Subscribe
-	fun onHandledInventoryPress(event: HandledScreenKeyPressedEvent) {
-		if (!event.matches(TConfig.openGlobalTradeInterface)) {
-			return
+	/**
+	 * The command that shows all offers for an item, or null if it is not for sale.
+	 * @param shownName for new items that are not in the item data yet
+	 */
+	fun lookUpCommand(item: SkyblockId, shownName: String = item.neuItem): String? {
+		val name = RepoManager.getNEUItem(item)?.let(ItemOrder::nameOf) ?: shownName
+		return when {
+			HypixelStaticData.hasBazaarStock(item.asBazaarStock) -> "bz $name"
+			HypixelStaticData.hasAuctionHouseOffers(item) -> "ahs $name"
+			else -> null
 		}
-		var item = event.screen.focusedItemStack?.lazy() ?: return
-		val skyblockId = item.skyBlockId ?: return
-		item = RepoManager.getNEUItem(skyblockId)?.asItemStack()?.takeIf { !it.isBroken } ?: item
-		if (HypixelStaticData.hasBazaarStock(skyblockId.asBazaarStock)) {
-			MC.sendCommand("bz ${item.getSearchName()}")
-		} else if (HypixelStaticData.hasAuctionHouseOffers(skyblockId)) {
-			MC.sendCommand("ahs ${item.getSearchName()}")
-		} else {
-			return
-		}
-		event.cancel()
 	}
 
+	@Subscribe
+	fun onHandledInventoryPress(event: HandledScreenKeyPressedEvent) {
+		if (!event.matches(TConfig.openGlobalTradeInterface)) return
+		val stack = event.screen.focusedItemStack?.accessor() ?: return
+		val item = stack.skyBlockId ?: return
+		event.cancel()
+		val command = lookUpCommand(item, stack.displayNameAccordingToNbt.unformattedString)
+		if (command != null) MC.sendCommand(command)
+		else Note.show(tr("firmament.item-hotkeys.not-sold", "Not sold on the Bazaar or Auction House.").string)
+	}
 }

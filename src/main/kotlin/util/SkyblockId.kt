@@ -84,7 +84,8 @@ value class SkyblockId(val neuItem: String) : Comparable<SkyblockId> {
 	value class BazaarStock(val bazaarId: String) {
 		companion object {
 			fun fromSkyBlockId(skyblockId: SkyblockId): BazaarStock {
-				return BazaarStock(RepoManager.neuRepo.constants.bazaarStocks.getBazaarStockOrDefault(skyblockId.neuItem))
+				val stocks = RepoManager.neuRepo.constants.bazaarStocks // Missing until there is item data
+				return BazaarStock(stocks?.getBazaarStockOrDefault(skyblockId.neuItem) ?: skyblockId.neuItem)
 			}
 		}
 	}

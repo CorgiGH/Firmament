@@ -1,23 +1,24 @@
 package moe.nea.firmament.features.inventory
 
-import com.mojang.blaze3d.platform.InputConstants
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import net.minecraft.network.chat.Component
-import net.minecraft.util.StringRepresentable
 import moe.nea.firmament.annotations.Subscribe
-import moe.nea.firmament.events.ItemTooltipEvent
+import moe.nea.firmament.events.LateItemTooltipEvent
 import moe.nea.firmament.repo.HypixelStaticData
-import moe.nea.firmament.util.FirmFormatters.formatCommas
+import moe.nea.firmament.util.FirmFormatters.formatPrice
+import moe.nea.firmament.util.OtherMods
+import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.asBazaarStock
-import moe.nea.firmament.util.bold
-import moe.nea.firmament.util.darkGrey
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.getLogicalStackSize
 import moe.nea.firmament.util.gold
+import moe.nea.firmament.util.grey
 import moe.nea.firmament.util.mc.accessor
 import moe.nea.firmament.util.skyBlockId
 import moe.nea.firmament.util.tr
-import moe.nea.firmament.util.yellow
+import moe.nea.firmament.util.white
 
 object PriceData {
 	val identifier: String
@@ -25,130 +26,87 @@ object PriceData {
 
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
-		val tooltipEnabled by toggle("enable-always") { true }
-		val enableKeybinding by keyBindingWithDefaultUnbound("enable-keybind")
-		val stackSizeKey by keyBinding("stack-size-keybind") { InputConstants.KEY_LSHIFT }
-		val avgLowestBin by choice(
-			"avg-lowest-bin-days",
-		) {
-			AvgLowestBin.THREEDAYAVGLOWESTBIN
-		}
-		val bzPriceType by choice(
-			"bz-price-type",
-		) {
-			BazaarPriceType.ORDERPRICES
-		}
+		val tooltipEnabled by toggle("enable-always") { OtherMods.free("price-data.enable-always") }
 	}
 
-	enum class AvgLowestBin : StringRepresentable {
-		OFF,
-		ONEDAYAVGLOWESTBIN,
-		THREEDAYAVGLOWESTBIN,
-		SEVENDAYAVGLOWESTBIN;
+	/** What an item costs, ready to be read. */
+	data class Price(
+		/** "Bazaar:" or "Auction house:" */
+		val place: Component,
+		/** For example "buy now 1,250, sell now 1,180". */
+		val numbers: Component,
+		/** For example "(12 min old)". Null as long as the numbers are fresh. */
+		val age: Component? = null,
+		/** What one brings right now. Only the Bazaar knows that. */
+		val sellNow: Double? = null,
+	)
 
-		override fun getSerializedName(): String {
-			return name
-		}
+	/** Null for everything that is neither on the Bazaar nor in the auction house. */
+	fun priceOf(item: SkyblockId): Price? {
+		val bazaar = HypixelStaticData.bazaarData[item.asBazaarStock]
+		if (bazaar != null) return bazaarPrice(bazaar.buyNow, bazaar.sellNow, HypixelStaticData.bazaarFrom.passedTime())
+		return auctionPrice(
+			HypixelStaticData.lowestBin[item],
+			HypixelStaticData.avg3dlowestBin[item],
+			HypixelStaticData.auctionsFrom.passedTime()
+		)
 	}
 
-	enum class BazaarPriceType : StringRepresentable {
-		ORDERPRICES,
-		INSTANTPRICES;
-
-		override fun getSerializedName(): String {
-			return name
+	fun bazaarPrice(buyNow: Double?, sellNow: Double?, age: Duration): Price {
+		val buy = buyNow?.let(::formatPrice)
+		val sell = sellNow?.let(::formatPrice)
+		val numbers = when {
+			buy != null && sell != null -> tr("firmament.price.bazaar.both", "buy now $buy, sell now $sell")
+			buy != null -> tr("firmament.price.bazaar.buy", "buy now $buy")
+			sell != null -> tr("firmament.price.bazaar.sell", "sell now $sell")
+			else -> nothingNow()
 		}
+		return aged(Price(tr("firmament.price.bazaar", "Bazaar:"), numbers, sellNow = sellNow), age)
 	}
 
-	fun formatPrice(label: Component, price: Double): Component {
-		return Component.literal("")
-			.yellow()
-			.bold()
-			.append(label)
-			.append(": ")
-			.append(
-				Component.literal(formatCommas(price, fractionalDigits = 1))
-					.append(if (price != 1.0) " coins" else " coin")
-					.gold()
-					.bold()
-			)
+	fun auctionPrice(cheapest: Double?, usual: Double?, age: Duration): Price? {
+		val now = cheapest?.let(::formatPrice)
+		val often = usual?.let(::formatPrice)
+		val numbers = when {
+			now != null && often != null -> tr("firmament.price.auction.both", "cheapest $now, usually $often")
+			now != null -> tr("firmament.price.auction.cheapest", "cheapest $now")
+			often != null -> tr("firmament.price.auction.usual", "none right now, usually $often")
+			else -> return null
+		}
+		return aged(Price(tr("firmament.price.auction", "Auction house:"), numbers), age)
+	}
+
+	fun nothingNow() = tr("firmament.price.unknown", "No price right now")
+
+	private fun aged(price: Price, age: Duration): Price = when {
+		age < 10.minutes -> price
+		age < 60.minutes -> price.copy(age = tr("firmament.price.age", "(${age.inWholeMinutes} min old)"))
+		else -> price.copy(numbers = nothingNow(), sellNow = null)
+	}
+
+	/** The lines below an item. */
+	fun linesFor(price: Price, amount: Long): List<Component> {
+		val line = Component.empty().white()
+			.append(price.place.copy().gold()).append(" ").append(price.numbers)
+		if (price.age != null) line.append(" ").append(price.age.copy().grey())
+		if (amount <= 1 || price.sellNow == null) return listOf(line)
+		val all = formatPrice(price.sellNow * amount)
+		return listOf(line, tr("firmament.price.stack", "All $amount: sell now $all").grey())
+	}
+
+	/** Every way in which a price may already stand on an item. */
+	private val pricesOfOthers = "(?i)^(Buy|Sell) price:|Bazaar (Buy|Sell) Price:|Lowest BIN Price:|Avg\\. Price:".toRegex()
+
+	fun hasPrice(lines: List<Component>): Boolean = lines.any {
+		// Skyblocker draws its lines as a grid, whose words only show up in this long form.
+		pricesOfOthers.containsMatchIn(it.string.trimStart()) || pricesOfOthers.containsMatchIn(it.toString())
 	}
 
 	@Subscribe
-	fun onItemTooltip(it: ItemTooltipEvent) {
+	fun onTooltip(event: LateItemTooltipEvent) {
 		if (!TConfig.tooltipEnabled) return
-		if (TConfig.enableKeybinding.isBound && !TConfig.enableKeybinding.isPressed()) return
-		val sbId = it.stack.accessor().skyBlockId
-		val stackSize = it.stack.accessor().getLogicalStackSize()
-		val isShowingStack = TConfig.stackSizeKey.isPressed()
-		val multiplier = if (isShowingStack) stackSize else 1
-		val multiplierText =
-			if (isShowingStack)
-				tr("firmament.tooltip.multiply", "Showing prices for x${stackSize}").darkGrey()
-			else
-				tr(
-					"firmament.tooltip.multiply.hint",
-					"[${TConfig.stackSizeKey.format()}] to show x${stackSize}"
-				).darkGrey()
-		val bazaarData = HypixelStaticData.bazaarData[sbId?.asBazaarStock]
-		val lowestBin = HypixelStaticData.lowestBin[sbId]
-		val avgBinValue: Double? = when (TConfig.avgLowestBin) {
-			AvgLowestBin.ONEDAYAVGLOWESTBIN -> HypixelStaticData.avg1dlowestBin[sbId]
-			AvgLowestBin.THREEDAYAVGLOWESTBIN -> HypixelStaticData.avg3dlowestBin[sbId]
-			AvgLowestBin.SEVENDAYAVGLOWESTBIN -> HypixelStaticData.avg7dlowestBin[sbId]
-			AvgLowestBin.OFF -> null
-		}
-		if (bazaarData != null) {
-			it.lines.add(Component.literal(""))
-			if (stackSize > 1) { it.lines.add(multiplierText) }
-			when (TConfig.bzPriceType) {
-				BazaarPriceType.ORDERPRICES -> {
-					it.lines.add(
-						formatPrice(
-							tr("firmament.tooltip.bazaar.buy-order", "Bazaar Buy Order"),
-							bazaarData.quickStatus.sellPrice * multiplier
-						)
-					)
-					it.lines.add(
-						formatPrice(
-							tr("firmament.tooltip.bazaar.sell-order", "Bazaar Sell Order"),
-							bazaarData.quickStatus.buyPrice * multiplier
-						)
-					)
-				}
-				BazaarPriceType.INSTANTPRICES -> {
-					it.lines.add(
-						formatPrice(
-							tr("firmament.tooltip.bazaar.instant-buy", "Bazaar Instant Buy"),
-							bazaarData.quickStatus.buyPrice * multiplier
-						)
-					)
-					it.lines.add(
-						formatPrice(
-							tr("firmament.tooltip.bazaar.instant-sell", "Bazaar Instant Sell"),
-							bazaarData.quickStatus.sellPrice * multiplier
-						)
-					)
-				}
-			}
-
-		} else if (lowestBin != null) {
-			it.lines.add(Component.literal(""))
-			if (stackSize > 1) { it.lines.add(multiplierText) }
-			it.lines.add(
-				formatPrice(
-					tr("firmament.tooltip.ah.lowestbin", "Lowest BIN"),
-					lowestBin * multiplier
-				)
-			)
-			if (avgBinValue != null) {
-				it.lines.add(
-					formatPrice(
-						tr("firmament.tooltip.ah.avg-lowestbin", "AVG Lowest BIN"),
-						avgBinValue * multiplier
-					)
-				)
-			}
-		}
+		val item = event.stack.accessor()
+		val price = item.skyBlockId?.let(::priceOf) ?: return
+		if (!hasPrice(event.lines)) event.lines.addAll(linesFor(price, item.getLogicalStackSize()))
 	}
 }
