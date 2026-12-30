@@ -1,0 +1,182 @@
+# places, friends' spots, routes and people
+flat
+board 12/31/26 m77AB| Winter 13th| ⏣ Royal Mines|Purse: 18,820,111
+wait 40
+island mining_3 mini12A
+wait 100
+scale 2
+clear
+# save where I stand
+server tp @a 0 100 0 0 10
+wait 10
+key shift+u
+wait 10
+wait 40
+expect file config/firmament/storage/places.json Royal Mines
+server tp @a 20 100 30 0 10
+wait 10
+key shift+u
+wait 10
+server tp @a 8 100 -12 0 8
+wait 20
+shot 01-world-saved
+# a friend sends a spot
+say §9Party §8> §b[MVP+] Friend§f: x: 4, y: 101, z: 14 | Fallen star (Dwarven Mines)
+wait 20
+shot 02-friend-spot
+# [Save] behind the chat line is a command of this mod
+key t
+wait 5
+click 80 495
+wait 40
+expect file config/firmament/storage/places.json Fallen star
+key esc
+wait 5
+say From §b[MVP+] Buddy§f: x: 40, y: 101, z: 0 | Gold vein (Dwarven Mines)
+say §2Guild > §b[MVP+] Stranger §3[GM]§f: x: 1, y: 2, z: 3
+say Co-op > Cooper: x: 100, y: 120, z: 5 | Shrine (The End)
+wait 20
+shot 03-chat-buttons
+run firm places
+wait 20
+shot 04-places
+hit "Edit"
+wait 10
+shot 05-edit
+type " home"
+wait 5
+key enter
+hit "Done"
+wait 5
+hit "x" left 0
+wait 5
+shot 06-deleted-undo
+# Undo in the bottom line, by place: its label is a text of the window kit
+click 270 452
+wait 40
+expect file config/firmament/storage/places.json "home"
+# send without a party
+clear
+hit "Send my spot"
+wait 10
+shot 07-send-picker
+key enter
+wait 10
+expect sent msg Buddy x: 8, y: 100, z: -12 | Royal Mines (Dwarven Mines)
+key esc
+wait 10
+# send in a party with O
+say Friend joined the party.
+wait 50
+clear
+key o
+wait 10
+expect sent pc x: 8, y: 100, z: -12 | Royal Mines (Dwarven Mines)
+shot 08-sent-party
+# search
+run firm places
+wait 10
+type "129 101 50"
+wait 10
+shot 09-search-coords
+key esc
+key esc
+wait 5
+run firm places
+wait 10
+type "maddox"
+wait 10
+shot 10-search-npc
+key esc
+key esc
+wait 5
+run firm places
+wait 10
+type "royal"
+wait 10
+shot 11-search-places
+key esc
+key esc
+wait 5
+run firm places
+wait 10
+hit "People"
+wait 10
+shot 12-people
+# paste
+copy [{"x":10,"y":100,"z":10},{"x":20,"y":100,"z":10},{"x":20,"y":100,"z":20}]
+hit "Places"
+wait 5
+hit "Paste"
+wait 10
+shot 13-paste-question
+hit "Add as route"
+wait 10
+shot 14-routes
+hit "Edit"
+wait 5
+shot 15-route-edit
+hit "Done"
+wait 5
+hit "Start"
+wait 10
+server tp @a 0 100 0 -60 10
+wait 60
+shot 16-route-world
+server tp @a 20 100 10 0 10
+wait 20
+shot 17-route-next
+# record a route
+run firm routes
+wait 10
+hit "New route"
+wait 10
+server tp @a 0 100 0 0 10
+wait 10
+key shift+u
+wait 10
+server tp @a 6 100 8 0 10
+wait 10
+key shift+u
+wait 10
+shot 18-recording
+run firm routes
+wait 10
+shot 19-recorded
+key esc
+wait 5
+# elsewhere
+island hub mini3B
+wait 60
+run firm spot go 4
+wait 20
+shot 20-other-island
+run firm places
+wait 10
+shot 21-places-in-hub
+scale 3
+wait 10
+shot 22-places-scale3
+scale 4
+wait 10
+shot 23-places-scale4
+hit "Edit" left 0
+wait 5
+shot 24-edit-scale4
+key esc
+wait 5
+run firm routes
+wait 10
+shot 25-routes-scale4
+key esc
+wait 5
+run firm npcs
+wait 10
+shot 26-people-scale4
+key esc
+wait 5
+say From Buddy: hi
+key o
+wait 10
+shot 27-sent-scale4
+key esc
