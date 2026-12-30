@@ -1,5 +1,6 @@
 package moe.nea.firmament.mixins;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import moe.nea.firmament.features.chat.CopyChat;
 import moe.nea.firmament.util.ClipboardUtils;
 import moe.nea.firmament.util.MC;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class CopyChatPatch {
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	private void onRightClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-		if (event.button() != 1 || !CopyChat.TConfig.INSTANCE.getCopyChat()) return;
+		if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !CopyChat.TConfig.INSTANCE.getCopyChat()) return;
 		Minecraft client = Minecraft.getInstance();
 		ChatComponent chatHud = client.gui.hud.getChat();
 		var collector = new CopyChat.HoveredTextLineCollector((int) event.x(), (int) event.y());

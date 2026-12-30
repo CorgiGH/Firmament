@@ -1,5 +1,6 @@
 package moe.nea.firmament.features.inventory.storageoverlay
 
+import com.mojang.blaze3d.platform.InputConstants
 import io.github.notenoughupdates.moulconfig.common.IMinecraft
 import io.github.notenoughupdates.moulconfig.gui.GuiContext
 import io.github.notenoughupdates.moulconfig.gui.KeyboardEvent
@@ -13,6 +14,7 @@ import io.github.notenoughupdates.moulconfig.observer.GetSetter
 import io.github.notenoughupdates.moulconfig.observer.Observable
 import io.github.notenoughupdates.moulconfig.observer.Observer
 import io.github.notenoughupdates.moulconfig.observer.Property
+import java.util.Optional
 import java.util.TreeSet
 import me.shedaniel.math.Point
 import me.shedaniel.math.Rectangle
@@ -110,6 +112,9 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 			.coerceAtLeast(1)
 		measurements = Measurements()
 		scroll = scroll.coerceAtMost(getMaxScroll()).coerceAtLeast(0F)
+		// Minecraft stops the text input whenever the screen changes, but this screen (and its focus) is kept when switching pages.
+		if (guiContext.focusedElement == searchField)
+			searchField.onGainedFocus()
 	}
 
 	override fun mouseScrolled(
@@ -358,7 +363,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		if (getScrollPanelInner().contains(mouseX, mouseY)) {
 			val data = StorageOverlay.Data.data
 			layoutedForEach(data) { rect, page, _ ->
-				if (rect.contains(mouseX, mouseY) && activePage != page && click.button() == 0) {
+				if (rect.contains(mouseX, mouseY) && activePage != page && click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 					page.navigateTo()
 					return true
 				}
@@ -402,7 +407,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 				controlComponent,
 				measurements.controlX, measurements.controlY,
 				CONTROL_WIDTH, CONTROL_HEIGHT,
-				KeyboardEvent.KeyPressed(input.input(), input.scancode, false)
+				KeyboardEvent.KeyPressed(input.key, input.keycode, false)
 			)
 		) {
 			return true
@@ -419,7 +424,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 				controlComponent,
 				measurements.controlX, measurements.controlY,
 				CONTROL_WIDTH, CONTROL_HEIGHT,
-				KeyboardEvent.KeyPressed(input.input(), input.scancode, true)
+				KeyboardEvent.KeyPressed(input.key, input.keycode, true)
 			)
 		) {
 			return true
@@ -558,7 +563,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 					try {
 						context.setTooltipForNextFrame(font, stack, mouseX, mouseY)
 					} catch (e: IllegalStateException) {
-						context.setComponentTooltipForNextFrame(
+						context.setTooltipForNextFrame(
 							font, listOf(
 								Component.nullToEmpty(
 									ChatFormatting.RED.toString() +
@@ -567,7 +572,8 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 									ChatFormatting.YELLOW.toString() +
 										"Open page to fix" + ChatFormatting.RESET
 								)
-							), mouseX, mouseY
+							), Optional.empty(), mouseX, mouseY,
+							null, true
 						)
 					}
 				}
