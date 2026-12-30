@@ -114,6 +114,7 @@ object CustomCapes {
 
 				val overlayTex = MC.textureManager.getTexture(overlay);
 				renderPass.setUniform("Sampler2", overlayTex.textureView, overlayTex.sampler);
+				renderPass.setUniform("Sampler3", overlayTex.textureView, overlayTex.sampler);
 
 				renderPass.setIndexBuffer(indexBuffer, indexType);
 				renderPass.setVertexBuffer(0, vertexBuffer.slice());

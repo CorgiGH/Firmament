@@ -44,9 +44,11 @@ public class RenderCircleProgressRenderer extends PictureInPictureRenderer<Rende
 		Spliterator<Float> sectionsSpliterator = RangeUtil.nonNegligibleSubSectionsAlignedWith(state.angleRadians(), (float) (Math.TAU / 8f)).spliterator();
 		List<List<Float>> sections = StreamSupport.stream(sectionsSpliterator, false)
 			.gather(Gatherers.windowSliding(2))
+			// An empty range still gives a window, but one with a single point
+			.filter(section -> section.size() == 2)
 			.toList();
 
-		if (!sections.isEmpty() || state.innerCutoutRadius() <= 0) {
+		if (sections.isEmpty()) {
 			return;
 		}
 
