@@ -169,6 +169,13 @@ val SourceSet.modRuntimeOnlyConfigurationName
 	get() =
 		this.runtimeOnlyConfigurationName
 
+/**
+ * Mixins are only discovered next to the class files of the main source set, unless told about the other source sets.
+ */
+fun compatClassRoots() = compatSourceSets.joinToString(File.pathSeparator) {
+	File(it.output.classesDirs.asPath).absolutePath
+}
+
 val shadowMe by configurations.creating {
 	exclude(group = "org.jetbrains.kotlin")
 	exclude(group = "org.jetbrains.kotlinx")
@@ -292,11 +299,7 @@ loom {
 		configureEach {
 			property("fabric.log.level", "info")
 			property("firmament.debug", "true")
-			property(
-				"firmament.classroots",
-				compatSourceSets.joinToString(File.pathSeparator) {
-					File(it.output.classesDirs.asPath).absolutePath
-				})
+			property("firmament.classroots", compatClassRoots())
 			property("mixin.debug.export", "true")
 //			property("mixin.debug", "true")
 
@@ -362,6 +365,7 @@ tasks.test {
 		)
 		jvmArgs("-javaagent:${testAgent.singleFile.absolutePath}")
 	}
+	systemProperty("firmament.classroots", compatClassRoots())
 	systemProperty("jdk.attach.allowAttachSelf", "true")
 	jvmArgs("-XX:+EnableDynamicAgentLoading")
 	systemProperties(
