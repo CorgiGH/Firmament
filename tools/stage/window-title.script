@@ -31,6 +31,16 @@ expect file config/firmament/fixes.json.old "auto-sprint":true
 key esc
 wait 20
 
+# --- the inventory buttons need items, which are only there in a world
+type "buttons around"
+wait 40
+hit "Edit"
+wait 40
+expect screen WindowScreen
+shot 04b-buttons
+key esc
+wait 20
+
 # --- every page opens without a world
 hit "Places"
 wait 40

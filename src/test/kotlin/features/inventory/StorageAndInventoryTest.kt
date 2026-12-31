@@ -5,12 +5,18 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import moe.nea.firmament.features.inventory.CraftingOverlay
 import moe.nea.firmament.features.inventory.JunkHighlighter
+import moe.nea.firmament.features.inventory.PetParser
 import moe.nea.firmament.features.inventory.SlotLocking
 import moe.nea.firmament.features.inventory.SlotLocking.Tap
 import moe.nea.firmament.features.inventory.buttons.InventoryButton
 import moe.nea.firmament.features.inventory.buttons.InventoryButtonTemplates
+import moe.nea.firmament.features.inventory.buttons.InventoryButtons
 import moe.nea.firmament.features.inventory.storageoverlay.StorageLayout
+import moe.nea.firmament.gui.window.Window
+import moe.nea.firmament.test.FirmTestBootstrap
+import moe.nea.firmament.test.testutil.EnglishTexts
 
 class StorageAndInventoryTest {
 	@Test
@@ -101,5 +107,43 @@ class StorageAndInventoryTest {
 		val first = InventoryButton(0, -20, false, false)
 		val second = InventoryButtonTemplates.place(first.copy(), listOf(first), gui)!!
 		assertTrue(InventoryButtonTemplates.fits(second, listOf(first), gui))
+	}
+
+	/** In the main menu the game cannot draw items yet and closed when the buttons were drawn. */
+	@Test
+	fun buttonsAreNotEditedInTheMainMenu() {
+		EnglishTexts.load()
+		InventoryButtons.openEditor()
+		assertEquals("Join SkyBlock first, then this works.", Window.message?.text)
+	}
+
+	@Test
+	fun lineOfTheCraftingHelpLeavesSlotsAndButtonsFree() {
+		val chest = (0..<54).map { 8 + it % 9 * 18 to 18 + it / 9 * 18 }
+		assertEquals(176, CraftingOverlay.lineEnd(176, chest))
+		// The crafting window of Skyblocker: grid, result and three slots for quick crafting.
+		assertEquals(152, CraftingOverlay.lineEnd(176, listOf(-20 to -20, 30 to 17, 124 to 35, 152 to 8, 152 to 26, 152 to 44)))
+		assertEquals(160, CraftingOverlay.lineEnd(176, chest + (160 to 4)))
+		// Beside or above the window nothing is in the way.
+		assertEquals(176, CraftingOverlay.lineEnd(176, chest + listOf(-122 to 0, 180 to 4, 100 to -20)))
+	}
+
+	/** Over and under the inventory the tabs of Skyblocker take 28 pixels, the search field of the item list 23 at the lower edge. */
+	@Test
+	fun lockHintHasAPlaceOfItsOwn() {
+		for (height in listOf(540, 360, 270, 256)) {
+			val top = (height - 166) / 2
+			val y = SlotLocking.hintHeight(top, top + 166, height)
+			assertTrue(y - 3 >= 0 && y + 11 <= height - 23, "$height")
+			assertTrue(y + 11 <= top - 28 || y - 3 >= top + 166 + 28, "$height")
+		}
+	}
+
+	/** With no highest level a full pet showed how far it is to one level more: 0/0, NaN%. */
+	@Test
+	fun petFromTheChatKnowsItsHighestLevel() {
+		FirmTestBootstrap.bootstrapMinecraft()
+		assertEquals(100, PetParser.parsePetChatMessage("Black Cat", "6", 100)?.maxLevel)
+		assertEquals(200, PetParser.parsePetChatMessage("Golden Dragon", "6", 100)?.maxLevel)
 	}
 }
