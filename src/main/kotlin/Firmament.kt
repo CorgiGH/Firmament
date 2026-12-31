@@ -38,7 +38,9 @@ import moe.nea.firmament.events.ScreenRenderPostEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.registration.registerFirmamentEvents
 import moe.nea.firmament.features.FeatureManager
+import moe.nea.firmament.features.macros.CommandsPage
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
+import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.impl.v1.FirmamentAPIImpl
 import moe.nea.firmament.repo.HypixelStaticData
 import moe.nea.firmament.repo.RepoManager
@@ -135,6 +137,7 @@ object Firmament {
 					ScreenRenderPostEvent.publish(ScreenRenderPostEvent(screen, mouseX, mouseY, tickDelta, drawContext))
 				})
 		})
+		Window.add(CommandsPage)
 		ClientInitEvent.publish(ClientInitEvent())
 		ResourceLoader.registerBuiltinPack(
 			identifier("transparent_overlay"),

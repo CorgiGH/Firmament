@@ -7,34 +7,23 @@ import moe.nea.firmament.util.MC
 
 @Serializable
 sealed interface HotkeyAction {
-	// TODO: execute
 	val label: Component
 	fun execute()
 }
 
+/** [name] is what the wheel shows; without one it shows the start of the command. */
 @Serializable
 @SerialName("command")
-data class CommandAction(val command: String) : HotkeyAction {
+data class CommandAction(val command: String, val name: String = "") : HotkeyAction {
+	/** As it is sent: players like to type the slash along. */
+	val sent: String get() = command.trim().removePrefix("/")
+
+	val shortName: String get() = name.trim().ifEmpty { sent.take(12).trimEnd() }
+
 	override val label: Component
-		get() = Component.literal("/$command")
+		get() = Component.literal("/$sent")
 
 	override fun execute() {
-		MC.sendCommand(command)
+		MC.sendCommand(sent)
 	}
 }
-
-// Mit onscreen anzeige:
-// F -> 1 /equipment
-// F -> 2 /wardrobe
-// Bei Combos: Keys buffern! (für wardrobe hotkeys beispielsweiße)
-
-// Radial menu
-// Hold F
-// Weight (mach eins doppelt so groß)
-// /equipment
-// /wardrobe
-
-// Bei allen: Filter!
-// - Nur in Dungeons / andere Insel
-// - Nur wenn ich Item X im inventar habe (fishing rod)
-
