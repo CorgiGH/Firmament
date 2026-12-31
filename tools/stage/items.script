@@ -1,0 +1,198 @@
+# Item list, pages, prices, countdowns, missing enchants and the crafting help.
+# Needs REI, Architectury and Cloth Config. Menus: tools/stage/menus (python3 -I menus/make_items.py).
+# Positions are for menu size 2 (960x540) unless the step changes it.
+flat
+server gamemode survival @a
+give menus/items-inventory.json
+wait 20
+
+# --- the list of the normal game stays outside of SkyBlock
+key e
+wait 40
+shot 01-outside-skyblock
+key esc
+
+# --- on SkyBlock
+island hub mini1A
+wait 300
+key e
+wait 20
+shot 02-list
+
+# --- lines on items
+slot 36
+wait 3
+shot 03-stack-with-bazaar-price
+slot 37
+wait 3
+shot 04-sword-with-missing-enchants
+key shift down
+wait 3
+shot 05-names-of-the-enchants
+key shift up
+slot 38
+wait 3
+shot 06-pickaxe
+slot 39
+wait 3
+shot 07-book
+slot 41
+wait 3
+shot 08-pet
+slot 42
+wait 3
+shot 09-price-of-another-mod-stays-alone
+slot 44
+wait 3
+shot 10-item-without-data
+
+# --- pages
+slot 37
+key r
+wait 10
+mouse 480 500
+wait 3
+shot 11-crafting
+click 467 119
+wait 10
+mouse 480 500
+wait 3
+shot 12-essence
+click 491 119
+wait 10
+mouse 480 500
+wait 3
+shot 13-reforges-of-an-item
+click 515 119
+wait 10
+mouse 480 500
+wait 3
+shot 14-look-up
+key esc
+wait 5
+slot 41
+key r
+wait 10
+shot 15-pet-at-kat
+mouse 423 248
+press
+mouse 505 248
+wait 3
+shot 16-pet-of-a-higher-level
+release
+key esc
+wait 5
+
+# --- the button on a crafting page, and the help on the crafting table
+click 450 527
+key ctrl+a
+type "enchanted diamond"
+wait 8
+key enter
+mouse 583 37
+wait 3
+key r
+wait 10
+mouse 577 229
+wait 5
+shot 17-button-of-a-recipe
+clear
+click 577 229
+wait 5
+expect sent /viewrecipe ENCHANTED_DIAMOND
+clear
+key shift down
+click 577 229
+key shift up
+wait 5
+expect sent /craft
+menu menus/items-craft-empty.json
+wait 10
+mouse 480 500
+wait 3
+shot 18-crafting-help
+slot 11
+wait 3
+shot 19-name-of-a-missing-item
+menu menus/items-craft-half.json
+wait 10
+mouse 480 500
+wait 3
+shot 20-half-and-a-wrong-item
+menu menus/items-craft-ready.json
+wait 10
+mouse 480 500
+wait 3
+shot 21-ready
+key esc
+wait 5
+menu menus/items-craft-empty.json
+wait 10
+click 562 154
+wait 3
+shot 22-help-is-over
+key esc
+wait 5
+
+# --- times below countdowns
+menu menus/items-times.json
+wait 5
+slot 10
+wait 3
+shot 23-event
+slot 12
+wait 3
+shot 24-interest
+slot 14
+wait 3
+shot 25-only-days
+slot 16
+wait 3
+shot 26-in-a-day
+key esc
+wait 5
+
+# --- prices in chat
+run firm price enchanted diamond
+run firm price hyperion
+run firm price enchnted diamnd
+run firm price xqzwvkjq
+run firm price
+run firm price ENCHANTED_COAL
+wait 10
+shot 27-prices-in-chat
+
+# --- other menu sizes
+scale 3
+wait 5
+key e
+wait 10
+slot 37
+wait 3
+shot 28-scale-3
+key r
+wait 10
+shot 29-scale-3-page
+key esc
+scale 4
+wait 10
+slot 37
+wait 3
+shot 30-scale-4
+key r
+wait 10
+shot 31-scale-4-page
+key esc
+key esc
+scale 2
+
+# --- the list of the normal game comes back
+noisland
+wait 300
+key e
+wait 20
+click 450 527
+key ctrl+a
+key backspace
+wait 10
+shot 32-normal-list-again

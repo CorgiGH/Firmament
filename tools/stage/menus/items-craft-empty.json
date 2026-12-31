@@ -1,0 +1,1152 @@
+{
+ "title": "Craft Item",
+ "rows": 6,
+ "items": [
+  {
+   "slot": 23,
+   "stack": {
+    "id": "minecraft:barrier",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Recipe Required",
+        "color": "red"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Add the items for a valid",
+         "color": "gray"
+        }
+       ],
+       "italic": false
+      },
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "recipe in the crafting grid",
+         "color": "gray"
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 49,
+   "stack": {
+    "id": "minecraft:barrier",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Close",
+        "color": "red"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 13,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 14,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 15,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 16,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 17,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 18,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 22,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 24,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 25,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 26,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 27,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 31,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 32,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 33,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 34,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 35,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 36,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 37,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 38,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 39,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 40,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 41,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 42,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 43,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 44,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 45,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 46,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 47,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 48,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 50,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 51,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 52,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "slot": 53,
+   "stack": {
+    "id": "minecraft:black_stained_glass_pane",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": " ",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
