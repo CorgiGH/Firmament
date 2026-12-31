@@ -1,5 +1,6 @@
 package moe.nea.firmament.repo
 
+import com.google.gson.JsonObject
 import io.github.moulberry.repo.NEURepository
 import io.github.moulberry.repo.NEURepositoryException
 import io.github.moulberry.repo.data.NEUItem
@@ -96,6 +97,10 @@ object RepoManager {
 	fun getUsagesFor(skyblockId: SkyblockId): Set<NEURecipe> = recipeCache.usages[skyblockId] ?: setOf()
 
 	fun getNEUItem(skyblockId: SkyblockId): NEUItem? = neuRepo.items.getItemBySkyblockId(skyblockId.neuItem)
+
+	/** The file of an item as it is, for what a [NEUItem] leaves out. */
+	fun getItemFile(skyblockId: SkyblockId): JsonObject? =
+		runCatching { neuRepo.file("items/$skyblockId.json")?.json(JsonObject::class.java) }.getOrNull()
 
 	/** Looks for newer data in the background, or fetches it again in any case with [force]. */
 	fun launchUpdate(force: Boolean = false, branch: String = TConfig.branch) {

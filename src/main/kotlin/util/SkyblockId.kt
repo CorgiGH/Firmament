@@ -2,6 +2,7 @@
 
 package moe.nea.firmament.util
 
+import com.google.gson.JsonObject
 import com.mojang.serialization.Codec
 import io.github.moulberry.repo.data.NEUIngredient
 import io.github.moulberry.repo.data.NEUItem
@@ -41,6 +42,7 @@ import moe.nea.firmament.util.mc.DataComponentMutator
 import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.mc.defaultItemStack
 import moe.nea.firmament.util.mc.displayNameAccordingToNbt
+import moe.nea.firmament.util.mc.isItem
 import moe.nea.firmament.util.mc.loreAccordingToNbt
 import moe.nea.firmament.util.mc.unsafeNbt
 import moe.nea.firmament.util.skyblock.ScreenIdentification
@@ -85,7 +87,8 @@ value class SkyblockId(val neuItem: String) : Comparable<SkyblockId> {
 		companion object {
 			fun fromSkyBlockId(skyblockId: SkyblockId): BazaarStock {
 				val stocks = RepoManager.neuRepo.constants.bazaarStocks // Missing until there is item data
-				return BazaarStock(stocks?.getBazaarStockOrDefault(skyblockId.neuItem) ?: skyblockId.neuItem)
+				val stock = stocks?.getBazaarStockOrDefault(skyblockId.neuItem) ?: skyblockId.neuItem
+				return BazaarStock(stock.replace('-', ':'))
 			}
 		}
 	}
@@ -108,11 +111,13 @@ val NEUIngredient.skyblockId get() = SkyblockId(itemId)
 val SkyblockId.asBazaarStock get() = SkyblockId.BazaarStock.fromSkyBlockId(this)
 
 @ExpensiveItemCacheApi
-fun NEUItem.guessRecipeId(): String? {
+fun NEUItem.guessRecipeId(file: JsonObject? = RepoManager.getItemFile(skyblockId)): String? {
+	file?.getAsJsonArray("recipes")?.firstNotNullOfOrNull { it.asJsonObject["overrideRecipeId"] }
+		?.let { return it.asString }
 	if (!skyblockItemId.contains(";")) return skyblockItemId
 	val item = this.asItemStack()
 	val (id, extraId) = skyblockItemId.split(";")
-	if (item.item == Items.ENCHANTED_BOOK) {
+	if (item.isItem(Items.ENCHANTED_BOOK)) {
 		return "ENCHANTED_BOOK_${id}_${extraId}"
 	}
 	if (item.petData != null) return id
