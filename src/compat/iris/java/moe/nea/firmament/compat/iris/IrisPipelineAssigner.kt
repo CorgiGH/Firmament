@@ -15,6 +15,5 @@ object IrisPipelineAssigner {
 		api.assignPipeline(CustomRenderPipelines.COLORED_OMNIPRESENT_QUADS, IrisProgram.BASIC)
 		api.assignPipeline(CustomRenderPipelines.CIRCLE_FILTER_TRANSLUCENT_GUI_TRIANGLES, IrisProgram.TEXTURED)
 		api.assignPipeline(CustomRenderPipelines.GUI_TEXTURED_NO_DEPTH_TRIANGLES_CIRCLE, IrisProgram.TEXTURED)
-		api.assignPipeline(CustomRenderPipelines.PARALLAX_CAPE, IrisProgram.ENTITIES)
 	}
 }
