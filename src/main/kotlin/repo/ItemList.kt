@@ -56,6 +56,13 @@ object ItemList {
 	@Volatile
 	var content = Content.NONE
 
+	/** Whether the list is being filled. Until that is done there is none. */
+	@Volatile
+	var isBeingMade = false
+
+	/** The player can hide the list with a key. */
+	var isHidden = false
+
 	/** Whether another mod fills the list, as seen the last time on SkyBlock. */
 	@Volatile
 	var filledByOtherMod: Boolean? = null
@@ -71,8 +78,14 @@ object ItemList {
 		get() = RepoManager.TConfig.itemList == ItemListChoice.AUTOMATIC
 			&& (filledByOtherMod ?: OtherMods.installed("skyblocker"))
 
-	/** Whether the player waits for the item data, because the list would be made from it. */
-	fun waitsForData(): Boolean = hasViewer && !RepoManager.itemData.loaded && !standsBack && wanted() != null
+	/** What the player reads in the place of the list as long as there is none. */
+	val whyMissing: String?
+		get() = when {
+			!hasViewer || isHidden || standsBack || wanted() == null -> null
+			!RepoManager.itemData.loaded -> RepoManager.itemData.firstTime
+			isBeingMade || source != wanted() -> tr("firmament.item-list.loading", "Loading the item list…").string
+			else -> null
+		}
 
 	/** What the choice in the settings means at the moment. */
 	val sentence: String

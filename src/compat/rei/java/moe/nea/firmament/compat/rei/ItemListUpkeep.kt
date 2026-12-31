@@ -4,7 +4,9 @@ import me.shedaniel.rei.RoughlyEnoughItemsCoreClient
 import me.shedaniel.rei.api.client.REIRuntime
 import me.shedaniel.rei.api.client.config.ConfigObject
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
+import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.common.plugins.PluginManager
+import me.shedaniel.rei.impl.client.registry.screen.ScreenRegistryImpl
 import kotlin.time.Duration.Companion.seconds
 import net.minecraft.client.gui.screens.ChatScreen
 import moe.nea.firmament.annotations.Subscribe
@@ -28,17 +30,28 @@ object ItemListUpkeep {
 
 	@Subscribe
 	fun onTick(event: TickEvent) {
+		val isBeingMade = PluginManager.areAnyReloading()
+		if (ItemList.isBeingMade && !isBeingMade) showInOpenWindow()
+		ItemList.isBeingMade = isBeingMade
+		ItemList.isHidden = !REIRuntime.getInstance().isOverlayVisible
+
 		val now = ItemList.wanted()
 		if (now != wanted) {
 			wanted = now
 			wantedSince = TimeMark.now()
 			hasAsked = false
 		}
-		if (hasAsked || MC.world == null || PluginManager.areAnyReloading()) return
+		if (hasAsked || MC.world == null || isBeingMade) return
 		// The list is made anew on every join anyway, and nobody is on SkyBlock for a moment between two servers.
 		if (wantedSince.passedTime() < if (now == null) 5.seconds else 1.seconds) return
 		hasAsked = true
 		if (now != ItemList.source) RoughlyEnoughItemsCoreClient.reloadPlugins(null, null)
+	}
+
+	/** On its own, the list would only come back when the player opens the inventory the next time. */
+	private fun showInOpenWindow() {
+		val window = MC.screen ?: return
+		(ScreenRegistry.getInstance() as ScreenRegistryImpl).getLastRendererProvider(window)
 	}
 
 	/** Who has opened this many pages knows the keys. */
