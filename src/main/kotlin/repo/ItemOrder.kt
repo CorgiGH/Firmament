@@ -32,9 +32,12 @@ object ItemOrder {
 
 	private val petLevel = "^\\[Lvl [^]]*] ".toRegex()
 
+	/** All books are called "Enchanted Book". Above the enchant there may stand in dark grey: "Combinable in Anvil". */
+	private fun enchantOn(book: NEUItem) = book.lore.firstOrNull { it.isNotBlank() && !it.startsWith("§8") }
+
 	/** What the player calls it: without colors and symbols. A book has the name of its enchant. */
 	fun nameOf(item: NEUItem): String {
-		val name = item.lore.firstOrNull()?.takeIf { kindOf(item) == Kind.BOOK } ?: item.displayName
+		val name = if (kindOf(item) == Kind.BOOK) enchantOn(item) ?: item.displayName else item.displayName
 		return name.removeColorCodes()
 			.replace(petLevel, "")
 			.trimStart { !it.isLetterOrDigit() }
@@ -77,4 +80,21 @@ object ItemOrder {
 		things.map { Entry(it, item(it)) }
 			.sortedWith(compareBy({ it.kind }, { it.family }, { it.level }, { it.rarity }, { it.item?.skyblockItemId }))
 			.map { it.thing }
+
+	/** Puts those first whose name was typed. All others only mention the words in their description. */
+	fun <T> namesFirst(typed: String, found: List<T>, item: (T) -> NEUItem?): List<T> {
+		val text = typed.trim().lowercase()
+		if (text.isEmpty()) return found
+		val words = text.split(" ")
+		fun distance(name: String) = when {
+			name == text -> 0
+			name.startsWith(text) -> 1
+			" $text" in name -> 2
+			words.all { it in name } -> 3
+			else -> 4
+		}
+		return found.map { it to distance(item(it)?.let(::nameOf).orEmpty().lowercase()) }
+			.sortedBy { it.second }
+			.map { it.first }
+	}
 }

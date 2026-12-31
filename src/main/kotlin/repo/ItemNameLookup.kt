@@ -17,13 +17,8 @@ object ItemNameLookup : IReloadable {
 			.groupBy({ it.first }, { it.second })
 	}
 
-	private fun getAllNamesForItem(item: NEUItem): Set<String> {
-		val names = mutableSetOf(clean(item.displayName), clean(ItemOrder.nameOf(item)))
-		if (item.displayName.contains("Enchanted Book")) {
-			item.lore.firstOrNull()?.let { names.add(clean(it)) }
-		}
-		return names
-	}
+	private fun getAllNamesForItem(item: NEUItem): Set<String> =
+		setOf(clean(item.displayName), clean(ItemOrder.nameOf(item)))
 
 	private fun clean(name: String) = name.removeColorCodes().trim().lowercase()
 

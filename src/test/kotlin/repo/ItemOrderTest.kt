@@ -1,5 +1,7 @@
 package moe.nea.firmament.test.repo
 
+import com.google.gson.Gson
+import io.github.moulberry.repo.data.NEUItem
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -52,6 +54,28 @@ class ItemOrderTest {
 		assertEquals("Sharpness VII", ItemOrder.nameOf(item("SHARPNESS;7")))
 		assertEquals("Diamond Minion X", ItemOrder.nameOf(item("DIAMOND_GENERATOR_10")))
 		assertEquals("Fine Opal Gemstone", ItemOrder.nameOf(item("FINE_OPAL_GEM")))
+	}
+
+	@Test
+	fun `books of new item data have a line above their name`() {
+		val book = Gson().fromJson(
+			"""{"itemid": "minecraft:enchanted_book", "internalname": "AIMING;5", "displayname": "§fEnchanted Book",
+				"lore": ["§8Combinable in Anvil", "", "§9Dragon Tracer V", "§7Arrows home towards dragons."]}""",
+			NEUItem::class.java
+		)
+		assertEquals("Dragon Tracer V", ItemOrder.nameOf(book))
+	}
+
+	@Test
+	fun `what was typed comes first`() {
+		fun found(typed: String) = ItemOrder.namesFirst(typed, sorted.map { it.skyblockItemId }, RepoManager.neuRepo.items::getItemBySkyblockId)
+		assertEquals("SPIRIT_LEAP", found("spirit leap").first())
+		assertEquals("DIAMOND", found("Diamond ").first())
+		assertEquals("ENCHANTED_DIAMOND", found("diamond enchanted").first())
+		assertEquals("ENDERMAN;", found("enderman").first().dropLast(1))
+		assertEquals("SNOW_GENERATOR_1", found("snow minion").first())
+		assertEquals(sorted.map { it.skyblockItemId }, found(""))
+		assertEquals(sorted.map { it.skyblockItemId }, found("@minecraft"))
 	}
 
 	@Test

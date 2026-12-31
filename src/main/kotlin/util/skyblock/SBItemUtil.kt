@@ -11,7 +11,8 @@ object SBItemUtil {
 	fun DataComponentAccessor.getSearchName(): String {
 		val name = this.renderingName.unformattedString
 		if (name.contains("Enchanted Book")) {
-			val enchant = this.loreAccordingToNbt.firstOrNull()?.unformattedString
+			val enchant = this.loreAccordingToNbt.map { it.unformattedString }
+				.firstOrNull { it.isNotBlank() && it != "Combinable in Anvil" }
 			if (enchant != null) return enchant
 		}
 		if (name.startsWith("[Lvl")) {
