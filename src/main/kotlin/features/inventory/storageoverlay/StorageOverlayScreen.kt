@@ -277,9 +277,9 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		if (search.isEmpty()) return null
 		val items = cards.sumOf { matchCount(it.inventory) }
 		return when {
-			items == 1 -> tr("firmament.storage-overlay.found-one", "1 item found").withStyle(ChatFormatting.GRAY)
-			items > 1 -> tr("firmament.storage-overlay.found", "$items items found").withStyle(ChatFormatting.GRAY)
-			cards.any { it.inventory != null } -> tr("firmament.storage-overlay.found-name", "Page found").withStyle(ChatFormatting.GRAY)
+			items == 1 -> tr("firmament.storage-overlay.found-one", "1 item found")
+			items > 1 -> tr("firmament.storage-overlay.found", "$items items found")
+			cards.any { it.inventory != null } -> tr("firmament.storage-overlay.found-name", "Page found")
 			else -> tr("firmament.storage-overlay.found-nothing", "Nothing found").withStyle(ChatFormatting.RED)
 		}
 	}
@@ -485,9 +485,10 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 
 	fun createScissors(context: GuiGraphicsExtractor) {
 		val rect = getScrollPanelInner()
+		// As wide as the pages, or the outline of the last column would lose its right side.
 		context.enableScissorWithoutTranslation(
-			rect.minX.toFloat(), rect.minY.toFloat(),
-			rect.maxX.toFloat(), rect.maxY.toFloat(),
+			minOf(rect.minX, measurements.gridX).toFloat(), rect.minY.toFloat(),
+			maxOf(rect.maxX, measurements.gridX + StorageLayout.gridWidth(measurements.columnCount)).toFloat(), rect.maxY.toFloat(),
 		)
 	}
 
@@ -513,8 +514,11 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		val name =
 			if (card.page == pending) tr("firmament.storage-overlay.opening", "Opening...").string
 			else data.displayName(card.page)
-		if (card.page != renaming)
+		if (card.page != renaming) {
+			// White on the light grey of the window alone is hard to read.
+			context.fill(rect.x, rect.y, rect.maxX, rect.y + 12, 0x70000000)
 			context.text(MC.font, name, rect.x + 6, rect.y + 2, if (open) YELLOW else WHITE, true)
+		}
 		if (hovered && mouseY < rect.y + 12 && card.page != renaming) {
 			val lines = mutableListOf<Component>()
 			if (card.page in data.customNames)
@@ -588,7 +592,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		if (searchBox.value.isEmpty()) return
 		val clear = clearRect()
 		val pointed = clear.contains(mouseX, mouseY)
-		context.text(MC.font, "x", clear.x + 3, clear.y + 3, if (pointed) WHITE else GREY, true)
+		context.text(MC.font, "x", clear.x + 3, clear.y + 3, if (pointed) YELLOW else WHITE, true)
 		val count = countText() ?: return
 		context.text(MC.font, count, clear.maxX + 4, clear.y + 3, WHITE, true)
 	}
