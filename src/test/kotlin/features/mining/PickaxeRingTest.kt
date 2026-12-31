@@ -14,6 +14,11 @@ class PickaxeRingTest {
 	}
 
 	@Test
+	fun `the line about the cooldown is understood`() {
+		assertTrue(PickaxeAbility.pickaxeAbilityCooldownPattern.matcher("Your Pickaxe ability is on cooldown for 45s.").matches())
+	}
+
+	@Test
 	fun `it fills clockwise from the top`() {
 		assertTrue(PickaxeAbility.inRing(12.0, 0.0, 0.3))
 		assertFalse(PickaxeAbility.inRing(0.0, 12.0, 0.3))

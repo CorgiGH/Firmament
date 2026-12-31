@@ -183,7 +183,7 @@ object PickaxeAbility {
 	val abilityUsePattern = Pattern.compile("You used your (?<name>.*) Pickaxe Ability!")
 	val fuelPattern = Pattern.compile("Fuel: .*/(?<maxFuel>$SHORT_NUMBER_FORMAT)")
 	val pickaxeAbilityCooldownPattern =
-		Pattern.compile("Your pickaxe ability is on cooldown for (?<remainingCooldown>$TIME_PATTERN)\\.")
+		Pattern.compile("Your Pickaxe ability is on cooldown for (?<remainingCooldown>$TIME_PATTERN)\\.")
 	val nowAvailable = Pattern.compile("(?<name>[a-zA-Z0-9 ]+) is now available!")
 
 	data class PickaxeAbilityData(

@@ -36,7 +36,7 @@ import moe.nea.firmament.util.useMatch
 object MinesweeperHelper {
     val sandBoxLow = BlockPos(-112, 72, -11)
     val sandBoxHigh = BlockPos(-106, 72, -5)
-    val boardSize = Pair(sandBoxHigh.x - sandBoxLow.x, sandBoxHigh.z - sandBoxLow.z)
+    val boardSize = Pair(sandBoxHigh.x - sandBoxLow.x + 1, sandBoxHigh.z - sandBoxLow.z + 1)
 
     val gameStartMessage = "[NPC] Carnival Pirateman: Good luck, matey!"
     val gameEndMessage = "Fruit Digging"
@@ -103,7 +103,7 @@ object MinesweeperHelper {
         BOMB("Bomb",
              -1,
              "Destroys nearby fruit",
-             15,
+             10,
              "a76a2811d1e176a07b6d0a657b910f134896ce30850f6e80c7c83732d85381ea",
              LegacyFormattingCode.DARK_RED),
         RUM("Rum",

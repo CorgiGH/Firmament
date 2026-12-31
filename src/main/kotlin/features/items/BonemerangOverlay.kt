@@ -68,6 +68,8 @@ object BonemerangOverlay {
 	)
 
 
+	private val tintOverlay by lazy { TintedOverlayTexture().setColor(CommonColors.BLUE) }
+
 	@Subscribe
 	fun onEntityRender(event: EntityRenderTintEvent) {
 		if (!TConfig.bonemerangOverlay || !TConfig.highlightHitEntities) return
@@ -76,10 +78,6 @@ object BonemerangOverlay {
 		val entities = getEntities()
 		if (entities.isEmpty()) return
 		if (event.entity !in entities) return
-
-		val tintOverlay by lazy {
-			TintedOverlayTexture().setColor(CommonColors.BLUE)
-		}
 
 		event.renderState.overlayTexture_firmament = tintOverlay
 	}

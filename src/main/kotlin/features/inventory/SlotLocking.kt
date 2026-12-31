@@ -598,15 +598,16 @@ object SlotLocking {
 		return (screen.width - MC.font.width(text) - 14) / 2 to minOf(below, screen.height - 12)
 	}
 
+	/** Drawn with the slots, so that the text of an item lies on top of it. */
 	@Subscribe
-	fun onRenderHint(event: ScreenRenderPostEvent) {
+	fun onRenderHint(event: HandledScreenForegroundEvent) {
 		val screen = event.screen as? InventoryScreen ?: return
 		val text = hintText() ?: return
 		val (x, y) = hintPlace(screen, text)
 		val width = MC.font.width(text)
-		event.drawContext.fill(x - 4, y - 3, x + width + 18, y + 11, 0xD0000000.toInt())
-		event.drawContext.text(MC.font, text, x, y, 0xFFCCCCCC.toInt(), true)
-		event.drawContext.text(MC.font, "x", x + width + 8, y, -1, true)
+		event.context.fill(x - 4, y - 3, x + width + 18, y + 11, 0xD0000000.toInt())
+		event.context.text(MC.font, text, x, y, 0xFFCCCCCC.toInt(), true)
+		event.context.text(MC.font, "x", x + width + 8, y, -1, true)
 	}
 
 	@Subscribe
