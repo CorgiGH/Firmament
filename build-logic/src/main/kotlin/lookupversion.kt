@@ -14,7 +14,8 @@ inline fun <T> Regex.useMatcher(string: String, block: (MatchResult) -> T): T? {
 }
 
 fun getGitTagInfo(mcVersion: String): String {
-	val str = execString("git", "describe", "--tags", "HEAD")
+	// Other tags are no version numbers
+	val str = execString("git", "describe", "--tags", "--match", "[0-9]*", "HEAD")
 	tag.useMatcher(str) {
 		return it.groupValues[1] + "+mc$mcVersion"
 	}
