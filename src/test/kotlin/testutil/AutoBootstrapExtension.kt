@@ -8,7 +8,8 @@ import moe.nea.firmament.test.FirmTestBootstrap
 
 @AutoService(Extension::class)
 class AutoBootstrapExtension : Extension, BeforeAllCallback {
-	override fun beforeAll(p0: ExtensionContext) {
-		FirmTestBootstrap.bootstrapMinecraft()
+	override fun beforeAll(context: ExtensionContext) {
+		// This class comes from another loader than the tests, and their classes of the game are the ones that count.
+		Class.forName(FirmTestBootstrap::class.java.name, true, context.requiredTestClass.classLoader)
 	}
 }
