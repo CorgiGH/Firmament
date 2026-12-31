@@ -16,7 +16,7 @@ key esc
 island hub mini1A
 wait 300
 key e
-wait 20
+wait 60
 shot 02-list
 
 # --- lines on items

@@ -29,9 +29,9 @@ object TimerInLore {
 	enum class CountdownTypes(
 		val match: String,
 		val label: String, // TODO: convert to a string
-		/** Counts from the end of the countdown above it. */
+		/** Counts from the start that stands above it. */
 		val isRelative: Boolean = false,
-		/** Nothing is running yet, so this always counts from now. */
+		/** Nothing is running yet, so this counts from now if no start stands above it. */
 		val isUpcoming: Boolean = false,
 	) {
 		STARTING("Starting in:", "Starts"),
@@ -60,6 +60,8 @@ object TimerInLore {
 		CADUCOUS_FEEDER("Until ready:", "Ready"),
 		SPECIAL_MAYOR("Time until:", "Happens"),
 		;
+
+		val isStart get() = label == "Starts" || this == SPECIAL_MAYOR
 	}
 
 	val regex =
@@ -146,7 +148,7 @@ object TimerInLore {
 	}
 
 	fun addTimes(lines: MutableList<Component>, itemName: String, now: ZonedDateTime) {
-		var above: Pair<ZonedDateTime, ChronoUnit>? = null
+		var startAbove: Pair<ZonedDateTime, ChronoUnit>? = null
 		// From a copy, because the lines move down while this adds some.
 		for ((index, original) in lines.toList().withIndex()) {
 			val line = original.unformattedString
@@ -154,15 +156,15 @@ object TimerInLore {
 			if (type == CountdownTypes.CALENDARDETAILS && !itemName.startsWith("Day ")) continue
 			val countdown = parse(line) ?: continue
 			var precision = countdown.precision
-			val end = if (type.isRelative) {
-				val (start, startPrecision) = above ?: continue
+			val end = if (type.isRelative || type.isUpcoming && startAbove != null) {
+				val (start, startPrecision) = startAbove ?: continue
 				precision = maxOf(precision, startPrecision)
 				countdown.endsAt(start)
 			} else if (type.isUpcoming) {
 				precision = ChronoUnit.MINUTES
 				countdown.endsAt(now)
 			} else steady(itemName to index, line, countdown, now)
-			above = end to precision
+			startAbove = if (type.isStart) end to precision else null
 			val position = lines.indexOfFirst { it === original } + 1
 			if (lines.getOrNull(position)?.let(::isDateOfOtherMod) == true) continue
 			lines.add(position, describe(type.label, precision, end, now))

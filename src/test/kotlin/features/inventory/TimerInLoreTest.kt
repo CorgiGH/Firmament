@@ -52,6 +52,19 @@ class TimerInLoreTest {
 			listOf("Starts in: 1h 40m", "Starts at 21:00", "Event lasts for 1h!", "Ends around 22:00"),
 			read("Starts in: 1h 40m", "Event lasts for 1h!")
 		)
+		assertEquals(
+			listOf("Starts in: 1h 40m", "Starts at 21:00", "Duration: 20m", "Finishes at 21:20"),
+			read("Starts in: 1h 40m", "Duration: 20m")
+		)
+	}
+
+	@Test
+	fun `what has not begun yet could begin now`() {
+		assertEquals("Finishes at 19:40", timeFor("Duration: 20m"))
+		assertEquals(
+			listOf("Ends in: 1h 40m", "Ends at 21:00", "Event lasts for 1h!"),
+			read("Ends in: 1h 40m", "Event lasts for 1h!")
+		)
 	}
 
 	@Test
