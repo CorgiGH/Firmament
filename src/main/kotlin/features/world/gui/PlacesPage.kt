@@ -373,6 +373,8 @@ object PlacesPage : Page {
 			listOf(
 				goButton(target),
 				RowButton(tr("firmament.places.keep", "Save").string, tr("firmament.places.keep.hint", "Adds it to your places.").string) {
+					// This row goes away, and the second click of a double click would save the next friend's spot.
+					(MC.screen as? UiScreen)?.deletePause?.start()
 					Window.say(TemporaryWaypoints.save(spot))
 				},
 				deleteButton { TemporaryWaypoints.remove(spot) },
