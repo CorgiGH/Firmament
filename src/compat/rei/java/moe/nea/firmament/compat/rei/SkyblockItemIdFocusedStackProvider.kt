@@ -26,11 +26,15 @@ object SkyblockItemIdFocusedStackProvider : FocusedStackProvider {
 		describedAt = TimeMark.now()
 	}
 
+	/** The item whose description is on the screen right now. */
+	fun lastDescribed(): ItemStack? =
+		described.takeIf { !it.isEmpty && describedAt.passedTime() < 300.milliseconds }
+
 	override fun provide(screen: Screen?, mouse: Point?): CompoundEventResult<EntryStack<*>> {
 		if (ItemList.content == ItemList.Content.NONE || screen is DisplayScreen) return CompoundEventResult.pass()
 		val inSlot = (screen as? AccessorHandledScreen)?.focusedSlot_Firmament?.item?.takeUnless { it.isEmpty }
 		// Not everything that the player can point at is in a slot, for example the closed pages of the storage.
-		val item = inSlot ?: described.takeIf { describedAt.passedTime() < 300.milliseconds }
+		val item = inSlot ?: lastDescribed()
 		return when {
 			item == null -> CompoundEventResult.pass()
 			ItemList.content == ItemList.Content.OURS -> CompoundEventResult.interruptTrue(SBItemEntryDefinition.getEntry(item))

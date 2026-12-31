@@ -3,6 +3,7 @@ package moe.nea.firmament.compat.rei
 import com.google.auto.service.AutoService
 import me.shedaniel.math.impl.PointHelper
 import me.shedaniel.rei.api.client.REIRuntime
+import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.gui.widgets.Slot
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import net.minecraft.client.gui.components.events.GuiEventListener
@@ -17,6 +18,8 @@ import moe.nea.firmament.util.compatloader.CompatLoader
 @CompatLoader.RequireMod("roughlyenoughitems")
 class ScreenRegistryHoveredItemStackProvider : HoveredItemStackProvider {
 	override fun provideHoveredItemStack(screen: Screen): ItemStack? {
+		// Nobody can ask the recipe window what the mouse is on, but the description of that is on the screen.
+		if (screen is DisplayScreen) return SkyblockItemIdFocusedStackProvider.lastDescribed()
 		val entryStack = ScreenRegistry.getInstance().getFocusedStack(screen, PointHelper.ofMouse())
 			?: return null
 		return entryStack.value as? ItemStack ?: entryStack.cheatsAs().value
