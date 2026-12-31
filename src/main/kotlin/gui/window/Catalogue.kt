@@ -96,7 +96,8 @@ object Catalogue {
 		Section(
 			"chat", listOf(
 				Row("chat-links.links-enabled"),
-				Row("chat-links.image-enabled", "chat-links.allowed-hosts", others = listOf("aaron-mod")),
+				// Aaron's Mod has this too, but in its version for 26.3 no picture ever shows up.
+				Row("chat-links.image-enabled", "chat-links.allowed-hosts"),
 				Row("copy-chat.copy-chat", others = listOf("aaron-mod", "skyhanni", "chatpatches")),
 				Row("fixes.peek-chat", "fixes.peek-chat-scroll"),
 				Row("auto-completions.warp-complete", others = listOf("skyblocker", "skyhanni")),
