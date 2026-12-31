@@ -206,6 +206,7 @@ object PlaceText {
 		val name: String? = null,
 		val island: String? = null,
 		val color: Int? = null,
+		val lobby: String? = null,
 	)
 
 	@kotlinx.serialization.Serializable
@@ -230,7 +231,11 @@ object PlaceText {
 	private fun own(text: String): Pasted? {
 		val shared = TemplateUtil.maybeDecodeTemplate(SHARE_PREFIX, text, Shared.serializer()) ?: return null
 		val stops = shared.stops.map {
-			it.copy(name = it.name?.let(::nameOrNull), island = it.island?.takeIf(islandInCode::matches))
+			it.copy(
+				name = it.name?.let(::nameOrNull),
+				island = it.island?.takeIf(islandInCode::matches),
+				lobby = it.lobby?.takeIf(lobbyName::matches),
+			)
 		}
 		return Pasted(Kind.OWN, stops, shared.route?.let(::nameOrNull))
 	}
@@ -265,12 +270,13 @@ object PlaceText {
 
 	/** One spot per line: with a name after "|" as sent in chat, or a name before or after the three numbers. */
 	private fun plain(text: String): Pasted? {
-		val stops = text.lineSequence().mapNotNull { line ->
+		val stops = text.lineSequence().mapNotNull { raw ->
+			// Long rows of spaces would keep the patterns busy for minutes
+			val line = raw.replace(Regex("\\s+"), " ")
 			spotIn(line)?.let {
-				return@mapNotNull PastedStop(it.position.x, it.position.y, it.position.z, it.name, it.island)
+				return@mapNotNull PastedStop(it.position.x, it.position.y, it.position.z, it.name, it.island, lobby = it.lobby)
 			}
-			// Long rows of spaces would keep the pattern busy for minutes
-			val match = plainLine.matchEntire(line.replace(Regex("\\s+"), " ")) ?: return@mapNotNull null
+			val match = plainLine.matchEntire(line) ?: return@mapNotNull null
 			val position = position(match, 2) ?: return@mapNotNull null
 			val name = nameOrNull(match.groupValues[1].ifBlank { match.groupValues[5] })
 			PastedStop(position.x, position.y, position.z, name)

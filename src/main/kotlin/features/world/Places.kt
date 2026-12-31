@@ -29,12 +29,17 @@ data class Place(
 	var x: Int,
 	var y: Int,
 	var z: Int,
-	/** Only set where every lobby has another map. */
+	/** Only set where every lobby has another map, and on the own island of a friend. */
 	var lobby: String? = null,
 	var showName: Boolean = true,
 	var savedAt: Long = System.currentTimeMillis(),
 ) {
 	val pos get() = BlockPos(x, y, z)
+
+	fun waypoint() = NavigableWaypoint.Spot(
+		name, pos, Places.skyBlockIsland(island.ifEmpty { Places.island }), color, lobby,
+		needsVisit = lobby != null && island in PlaceText.ownIslands,
+	)
 }
 
 @Serializable
@@ -94,9 +99,12 @@ object Places {
 	/** A spot in a lobby that is not this one, of an island where the map differs. */
 	fun isOldLobby(place: Place) = place.lobby != null && !isHere(place.island, place.lobby)
 
-	/** Spots of other lobbies are worth nothing after a day. */
+	/** Spots of other lobbies are worth nothing after a day. Those on a friend's own island stay: that one keeps its map. */
 	fun forgetOldLobbies(now: Long = System.currentTimeMillis()) {
-		if (data.places.removeIf { isOldLobby(it) && now - it.savedAt > 24 * 60 * 60 * 1000 }) changed()
+		val isAnyGone = data.places.removeIf {
+			it.island in PlaceText.lobbyIslands && isOldLobby(it) && now - it.savedAt > 24 * 60 * 60 * 1000
+		}
+		if (isAnyGone) changed()
 	}
 
 	fun nextId(): Int = (data.places.maxOfOrNull { it.id } ?: 0) + 1

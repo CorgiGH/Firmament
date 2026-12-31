@@ -29,6 +29,7 @@ object TemporaryWaypoints {
 		val name: String?,
 		val pos: BlockPos,
 		val island: String,
+		/** Empty when it is on a friend's own island and nobody knows in which lobby: that is never this one. */
 		val lobby: String?,
 		val needsVisit: Boolean = false,
 		val since: TimeMark = TimeMark.now(),
@@ -71,14 +72,15 @@ object TemporaryWaypoints {
 		val onOwnIsland = found.island in PlaceText.ownIslands
 		// The members of a co-op share one island
 		val sharesIsland = onOwnIsland && chat.channel == PlaceText.Channel.COOP
+		val needsVisit = onOwnIsland && !sharesIsland
 		val spot = FriendSpot(
 			++lastId,
 			chat.name,
 			found.name,
 			BlockPos(found.position.x, found.position.y, found.position.z),
 			found.island ?: Places.island,
-			found.lobby.takeUnless { sharesIsland },
-			needsVisit = onOwnIsland && !sharesIsland,
+			if (needsVisit) found.lobby.orEmpty() else found.lobby.takeUnless { sharesIsland },
+			needsVisit,
 		)
 		offered[spot.id] = spot
 		if (offered.size > 50) offered.remove(offered.keys.first())

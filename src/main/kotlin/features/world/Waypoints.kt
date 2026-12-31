@@ -182,8 +182,8 @@ object Waypoints {
 	private fun export(coleWeight: Boolean, relative: Boolean = false) {
 		val route = RouteRunner.active
 		val stops = route?.stops?.map { PlaceText.PastedStop(it.x, it.y, it.z, island = route.island) }
-			?: Places.data.places.filter { Places.onIsland(it.island) }
-				.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color) }
+			?: Places.data.places.filter { Places.isHere(it.island, it.lobby) }
+				.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color, it.lobby) }
 		if (stops.isEmpty()) return Note.show(tr("firmament.places.nothing-to-copy", "Nothing to copy").string)
 		val origin = if (relative) MC.player?.blockPosition() ?: BlockPos.ZERO else BlockPos.ZERO
 		PlacesPage.copy(

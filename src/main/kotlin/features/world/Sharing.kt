@@ -31,7 +31,11 @@ object Sharing {
 		return Outgoing(name, pos, Places.island, Places.server)
 	}
 
-	fun of(place: Place) = Outgoing(place.name, place.pos, place.island, place.lobby)
+	/** Everybody has a private island and a garden. Only the lobby tells whose is meant. */
+	fun of(place: Place): Outgoing {
+		val own = Places.server.takeIf { place.island in PlaceText.ownIslands && Places.onIsland(place.island) }
+		return Outgoing(place.name, place.pos, place.island, place.lobby ?: own)
+	}
 
 	val inParty get() = PartyUtil.party?.members?.isNotEmpty() == true
 

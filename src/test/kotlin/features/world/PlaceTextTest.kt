@@ -105,15 +105,24 @@ class PlaceTextTest {
 		assertEquals("Gems", pasted.route)
 	}
 
+	/** Such a spot is worth something in that one lobby only. */
+	@Test
+	fun whatIsCopiedKeepsItsLobby() {
+		val stop = PlaceText.PastedStop(1, 2, 3, "Temple", "crystal_hollows", lobby = "mini1A")
+		assertEquals(listOf(stop), PlaceText.paste(PlaceText.share(PlaceText.Shared(listOf(stop))))!!.stops)
+		assertEquals(listOf(stop), PlaceText.paste(PlaceText.message(1, 2, 3, "Temple", "crystal_hollows", "mini1A"))!!.stops)
+	}
+
 	@Test
 	fun ownCodeOfAStranger() {
 		val stops = listOf(
-			PlaceText.PastedStop(1, 2, 3, "a|b\n" + "c".repeat(100), "come to my discord"),
+			PlaceText.PastedStop(1, 2, 3, "a|b\n" + "c".repeat(100), "come to my discord", lobby = "or to my lobby"),
 			PlaceText.PastedStop(4, 5, 6, " ", "an_island_of_2027"),
 		)
 		val pasted = PlaceText.paste(PlaceText.share(PlaceText.Shared(stops, "\tGems")))!!
 		assertEquals("ab " + "c".repeat(37), pasted.stops[0].name)
 		assertNull(pasted.stops[0].island)
+		assertNull(pasted.stops[0].lobby)
 		assertNull(pasted.stops[1].name)
 		assertEquals("an_island_of_2027", pasted.stops[1].island)
 		assertEquals("Gems", pasted.route)
@@ -178,6 +187,10 @@ class PlaceTextTest {
 			assertEquals(
 				listOf(PlaceText.PastedStop(1, 2, 3, "Gold vein")),
 				PlaceText.paste("Gold${spaces}vein:${spaces}1,${spaces}2${spaces}3$spaces")!!.stops,
+			)
+			assertEquals(
+				listOf(PlaceText.PastedStop(1, 2, 3, "a b")),
+				PlaceText.paste("x: 1, y: 2, z: 3 | a${" ".repeat(100_000)}b")!!.stops,
 			)
 		}
 	}

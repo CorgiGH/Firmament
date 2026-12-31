@@ -96,9 +96,11 @@ object PlacesPage : Page {
 			val pasteX = x + width - ui.width(paste) - 12
 			ui.button(paste, pasteX, line, hint = tr("firmament.places.paste.hint", "Adds what you copied: spots or a route.").string) { paste() }
 			val all = tr("firmament.places.copy-all", "Copy all").string
-			if (Places.data.places.isNotEmpty()) {
-				ui.button(all, pasteX - ui.width(all) - 16, line, hint = tr("firmament.places.copy-all.hint", "Copies all your places, to give them to a friend.").string) {
-					val stops = Places.data.places.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color) }
+			// A friend has another island and garden, and old lobbies are worth nothing to anybody.
+			val shared = Places.data.places.filter { it.island !in PlaceText.ownIslands && !Places.isOldLobby(it) }
+			if (shared.isNotEmpty()) {
+				ui.button(all, pasteX - ui.width(all) - 16, line, hint = tr("firmament.places.copy-all.hint", "Copies your places for a friend, without those on your own island and garden.").string) {
+					val stops = shared.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color, it.lobby) }
 					copy(PlaceText.share(PlaceText.Shared(stops)), stops.size)
 				}
 			}
@@ -166,7 +168,7 @@ object PlacesPage : Page {
 			val taken = Places.data.places.filter { it.island == island }.map { it.name }
 			val name = if (stop.name != null) PlaceText.freeName(stop.name, taken)
 			else PlaceText.freeName("Spot", taken, numberFirst = true)
-			Place(Places.nextId(), name, stop.color ?: Places.GREEN, island, stop.x, stop.y, stop.z)
+			Place(Places.nextId(), name, stop.color ?: Places.GREEN, island, stop.x, stop.y, stop.z, stop.lobby)
 				.also { Places.data.places.add(it) }
 		}
 		pasted = null
@@ -246,7 +248,7 @@ object PlacesPage : Page {
 		val label = if (warp) tr("firmament.places.warp", "Warp").string else tr("firmament.places.go", "Go").string
 		val hint = when {
 			warp -> tr("firmament.places.warp.hint", "Warps you there, then shows the way.").string
-			Places.onIsland(island) -> tr("firmament.places.go.hint", "Shows the way with a beam.").string
+			Places.isHere(island, target.lobby) -> tr("firmament.places.go.hint", "Shows the way with a beam.").string
 			else -> tr("firmament.places.go.no-warp", "No warp goes there. The beam shows up once you are on that island.").string
 		}
 		return RowButton(label, hint) { go(target) }
@@ -266,7 +268,7 @@ object PlacesPage : Page {
 		val old = Places.isOldLobby(place)
 		val buttons = buildList {
 			if (!old) {
-				add(goButton(waypoint(place)))
+				add(goButton(place.waypoint()))
 				add(RowButton(tr("firmament.places.send", "Send").string, tr("firmament.places.send.hint", "To your party, or to a friend you pick.").string) {
 					Sharing.send(Sharing.of(place))
 				})
@@ -283,7 +285,7 @@ object PlacesPage : Page {
 			},
 			nameColor = if (old) Theme.OFF else Theme.TEXT,
 			hint = tr("firmament.places.row.hint", "Double click to go there.").string.takeUnless { old },
-			double = if (old) null else ({ go(waypoint(place)) }),
+			double = if (old) null else ({ go(place.waypoint()) }),
 		)
 	}
 
@@ -384,7 +386,7 @@ object PlacesPage : Page {
 				val old = Places.isOldLobby(place)
 				SearchHit(group, if (place.name.startsWith(words, true)) 10 else 11, ROW + 1, { ui, x, y, width ->
 					placeRow(ui, place, x, y, width)
-				}) { if (!old) go(waypoint(place)) }
+				}) { if (!old) go(place.waypoint()) }
 			}
 		val friends = TemporaryWaypoints.spots.filter { matches(it.label) }.map { spot ->
 			SearchHit(group, 12, ROW + 1, { ui, x, y, width -> friendRow(ui, spot, x, y, width) }) { go(spot.waypoint()) }
