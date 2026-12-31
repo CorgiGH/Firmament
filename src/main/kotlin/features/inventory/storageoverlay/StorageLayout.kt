@@ -1,5 +1,7 @@
 package moe.nea.firmament.features.inventory.storageoverlay
 
+import me.shedaniel.math.Rectangle
+
 /** The arithmetic of the storage window, apart from the drawing. */
 object StorageLayout {
 	const val PAGE_WIDTH = 166
@@ -56,4 +58,11 @@ object StorageLayout {
 		top + height > scroll + view -> minOf(top, top + height - view)
 		else -> scroll
 	}
+
+	/**
+	 * Whether all of [other] lies in one of [panels]. Asked for a whole rectangle, `contains` of this library takes the
+	 * width and height for a second point.
+	 */
+	fun covers(panels: List<Rectangle>, other: Rectangle): Boolean =
+		panels.any { it.contains(other.x, other.y) && it.contains(other.maxX, other.maxY) }
 }

@@ -113,7 +113,7 @@ class StorageOverlayCustom(
 		val bounds = getBounds()
 		for (widget in Screens.getWidgets(screen)) {
 			if (overview.isOurs(widget)) continue
-			if (bounds.any { it.contains(Rectangle(widget.x, widget.y, widget.width, widget.height)) })
+			if (StorageLayout.covers(bounds, Rectangle(widget.x, widget.y, widget.width, widget.height)))
 				widget.visible = false
 		}
 	}

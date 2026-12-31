@@ -46,6 +46,18 @@ class StorageAndInventoryTest {
 		assertEquals(100, StorageLayout.scrollToShow(0, 100, 160, 100))
 	}
 
+	/** Skyblocker's "$" stands where the old menu had its corner, its tabs reach into the window from outside. */
+	@Test
+	fun buttonsOfOthersOnTheWindowAreCovered() {
+		val window = listOf(Rectangle(114, 147, 732, 158), Rectangle(388, 302, 184, 91))
+		assertTrue(StorageLayout.covers(window, Rectangle(594, 214, 12, 12)))
+		assertTrue(StorageLayout.covers(window, Rectangle(830, 151, 12, 12)))
+		assertTrue(StorageLayout.covers(window, Rectangle(560, 380, 12, 12)))
+		assertFalse(StorageLayout.covers(window, Rectangle(543, 120, 26, 32)))
+		assertFalse(StorageLayout.covers(window, Rectangle(543, 389, 26, 32)))
+		assertFalse(StorageLayout.covers(window, Rectangle(840, 200, 12, 12)))
+	}
+
 	@Test
 	fun searchNeedsEveryWord() {
 		val texts = sequenceOf("Heroic Hyperion", "Damage: +260")
