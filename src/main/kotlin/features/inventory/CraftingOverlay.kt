@@ -110,10 +110,12 @@ object CraftingOverlay {
 					event.context.nextStratum()
 					event.context.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x908B8B8B.toInt())
 				}
-				val missing = (expected.amount.toInt() - slot.item.count).toString()
+				val missing = expected.amount.toInt() - slot.item.count
 				// The number of what is already there stands at the lower edge.
-				val y = if (slot.item.isEmpty) slot.y + 9 else slot.y
-				event.context.text(MC.font, missing, slot.x + 17 - MC.font.width(missing), y, Theme.TEXT, true)
+				val (text, y, color) =
+					if (slot.item.isEmpty) Triple("$missing", slot.y + 9, Theme.TEXT)
+					else Triple("+$missing", slot.y, Theme.GOLD)
+				event.context.text(MC.font, text, slot.x + 17 - MC.font.width(text), y, color, true)
 			}
 		}
 	}

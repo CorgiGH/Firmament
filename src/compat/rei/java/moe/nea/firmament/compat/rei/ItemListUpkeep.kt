@@ -8,7 +8,6 @@ import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.impl.client.registry.screen.ScreenRegistryImpl
 import kotlin.time.Duration.Companion.seconds
-import net.minecraft.client.gui.screens.ChatScreen
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.LateItemTooltipEvent
 import moe.nea.firmament.events.ScreenChangeEvent
@@ -68,7 +67,8 @@ object ItemListUpkeep {
 	@Subscribe
 	fun tellKeys(event: LateItemTooltipEvent) {
 		if (ItemList.content == ItemList.Content.NONE || ItemList.DConfig.data.lookUps >= ENOUGH) return
-		if (MC.screen is ChatScreen || !REIRuntime.getInstance().isOverlayVisible) return
+		// The keys only work where the list is.
+		if (RoughlyEnoughItemsCoreClient.shouldReturn(MC.screen) || !REIRuntime.getInstance().isOverlayVisible) return
 		if (event.stack.accessor().skyBlockId?.let(RepoManager::getNEUItem) == null) return
 		val keys = ConfigObject.getInstance()
 		val recipes = keys.recipeKeybind.localizedName

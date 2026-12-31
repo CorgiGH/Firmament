@@ -10,7 +10,6 @@ import moe.nea.firmament.features.world.NavigableWaypoint
 import moe.nea.firmament.features.world.NavigationHelper
 import moe.nea.firmament.features.world.asPositionView
 import moe.nea.firmament.repo.RecipeText
-import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.repo.SBItemStack
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.WarpUtil
@@ -52,8 +51,7 @@ object SBShopRecipe : SBRecipePage<NEUNpcShopRecipe>(
 		if (hasPlace(seller)) placeButtons(seller)
 	}
 
-	private fun hasPlace(seller: NEUItem) =
-		!seller.island.isNullOrBlank() && RepoManager.neuRepo.constants.islands != null
+	private fun hasPlace(seller: NEUItem) = !seller.island.isNullOrBlank()
 
 	/** Next to the name of a long island there is no room for more. The button shows the way anyway. */
 	private fun placeOf(seller: NEUItem): Component {
