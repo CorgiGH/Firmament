@@ -111,7 +111,7 @@ object RepoManager {
 	private val updating = Mutex()
 
 	private suspend fun update(force: Boolean = false, branch: String = TConfig.branch) = updating.withLock {
-		itemData = itemData.copy(work = ItemData.Work.Asking, failed = false)
+		itemData = itemData.copy(work = ItemData.Work.Asking, failed = false, offline = false)
 		itemData = try {
 			val repo = "${TConfig.username}/${TConfig.reponame}"
 			val exchanged = RepoDownloadManager.downloadUpdate(force || !itemData.loaded, repo, branch) {
@@ -123,7 +123,7 @@ object RepoManager {
 			throw e
 		} catch (e: Exception) {
 			logger.warn("Could not update the item data", e)
-			itemData.copy(work = null, failed = true)
+			itemData.copy(work = null, failed = true, offline = e.isSilence)
 		}
 	}
 
