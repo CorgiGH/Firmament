@@ -28,7 +28,7 @@ object Sharing {
 		val saved = Places.at(pos)
 		val name = saved?.name ?: PlaceText.areaName(ScoreboardUtil.simplifiedScoreboardLines)
 			?: "My spot"
-		return Outgoing(name, pos, Places.island, Places.lobby)
+		return Outgoing(name, pos, Places.island, Places.server)
 	}
 
 	fun of(place: Place) = Outgoing(place.name, place.pos, place.island, place.lobby)

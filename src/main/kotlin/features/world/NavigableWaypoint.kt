@@ -3,6 +3,7 @@ package moe.nea.firmament.features.world
 import io.github.moulberry.repo.data.NEUItem
 import net.minecraft.core.BlockPos
 import moe.nea.firmament.util.SkyBlockIsland
+import moe.nea.firmament.util.WarpUtil
 import moe.nea.firmament.util.removeColorCodes
 
 abstract class NavigableWaypoint {
@@ -12,6 +13,9 @@ abstract class NavigableWaypoint {
     open val color: Int get() = Places.BLUE
     /** Only set where every lobby has another map. */
     open val lobby: String? get() = null
+    /** On the own island of a friend. A warp would lead to the player's own. */
+    open val needsVisit: Boolean get() = false
+    val canWarp: Boolean get() = !needsVisit && WarpUtil.canWarp(island, position.asPositionView())
 
     data class NPCWaypoint(
         val item: NEUItem,
@@ -31,5 +35,6 @@ abstract class NavigableWaypoint {
         override val island: SkyBlockIsland,
         override val color: Int,
         override val lobby: String? = null,
+        override val needsVisit: Boolean = false,
     ) : NavigableWaypoint()
 }

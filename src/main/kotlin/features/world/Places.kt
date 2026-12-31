@@ -83,15 +83,16 @@ object Places {
 	}
 
 	val island: String get() = SBData.skyblockLocation?.locrawMode ?: ""
-	val lobby: String? get() = SBData.locraw?.server?.takeIf { island in PlaceText.lobbyIslands }
+	val server: String? get() = SBData.locraw?.server
+	val lobby: String? get() = server.takeIf { island in PlaceText.lobbyIslands }
 
 	fun onIsland(island: String) = island.isEmpty() || island == this.island
 
 	/** Whether a spot can be seen right now. */
-	fun isHere(island: String, lobby: String?) = onIsland(island) && (lobby == null || lobby == this.lobby)
+	fun isHere(island: String, lobby: String?) = onIsland(island) && (lobby == null || lobby == server)
 
 	/** A spot in a lobby that is not this one, of an island where the map differs. */
-	fun isOldLobby(place: Place) = place.lobby != null && !(place.island == island && place.lobby == lobby)
+	fun isOldLobby(place: Place) = place.lobby != null && !isHere(place.island, place.lobby)
 
 	/** Spots of other lobbies are worth nothing after a day. */
 	fun forgetOldLobbies(now: Long = System.currentTimeMillis()) {

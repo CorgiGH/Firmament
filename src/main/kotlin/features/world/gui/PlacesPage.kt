@@ -11,7 +11,6 @@ import moe.nea.firmament.features.world.Route
 import moe.nea.firmament.features.world.Sharing
 import moe.nea.firmament.features.world.TemporaryWaypoints
 import moe.nea.firmament.features.world.Waypoints
-import moe.nea.firmament.features.world.asPositionView
 import moe.nea.firmament.gui.window.Kind
 import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
@@ -23,7 +22,6 @@ import moe.nea.firmament.gui.window.WindowScreen
 import moe.nea.firmament.util.ClipboardUtils
 import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.MC
-import moe.nea.firmament.util.WarpUtil
 import moe.nea.firmament.util.tr
 
 object PlacesPage : Page {
@@ -117,7 +115,7 @@ object PlacesPage : Page {
 			NavigationHelper.targetWaypoint = null
 		}
 		val elsewhere = !Places.onIsland(target.island.locrawMode)
-		if (elsewhere && WarpUtil.canWarp(target.island, target.position.asPositionView())) {
+		if (elsewhere && target.canWarp) {
 			val warp = tr("firmament.places.warp", "Warp").string
 			right -= ui.width(warp) + 16
 			ui.button(warp, right, y) {
@@ -244,7 +242,7 @@ object PlacesPage : Page {
 	/** Go when the spot can be seen here, Warp when a warp leads to its island. */
 	fun goButton(target: NavigableWaypoint): RowButton {
 		val island = target.island.locrawMode
-		val warp = !Places.onIsland(island) && WarpUtil.canWarp(target.island, target.position.asPositionView())
+		val warp = !Places.onIsland(island) && target.canWarp
 		val label = if (warp) tr("firmament.places.warp", "Warp").string else tr("firmament.places.go", "Go").string
 		val hint = when {
 			warp -> tr("firmament.places.warp.hint", "Warps you there, then shows the way.").string
@@ -257,8 +255,7 @@ object PlacesPage : Page {
 	fun go(target: NavigableWaypoint) {
 		NavigationHelper.targetWaypoint = target
 		MC.screen = null
-		if (!Places.onIsland(target.island.locrawMode) && WarpUtil.canWarp(target.island, target.position.asPositionView()))
-			NavigationHelper.tryWarpNear()
+		if (!Places.onIsland(target.island.locrawMode) && target.canWarp) NavigationHelper.tryWarpNear()
 	}
 
 	private fun waypoint(place: Place) =
@@ -412,7 +409,7 @@ object PlacesPage : Page {
 						Window.say(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
 					},
 					RowButton(tr("firmament.places.send", "Send").string) {
-						Sharing.send(Sharing.Outgoing("Spot", pos, Places.island, Places.lobby))
+						Sharing.send(Sharing.Outgoing("Spot", pos, Places.island, Places.server))
 					},
 				),
 			)

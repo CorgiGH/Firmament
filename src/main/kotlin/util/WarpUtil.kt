@@ -103,7 +103,7 @@ object WarpUtil {
 				MC.sendChat(tr("firmament.warp.locked", "You have not unlocked /warp $lastAttemptedWarp yet, it is not used from now on."))
 				lastWarpAttempt = TimeMark.farPast()
 			}
-			if (it.unformattedString.startsWith("You may now fast travel to")) {
+			if (it.unformattedString.startsWith("You may now Fast Travel to", ignoreCase = true)) {
 				DConfig.data?.excludedWarps?.clear()
 				DConfig.markDirty()
 			}

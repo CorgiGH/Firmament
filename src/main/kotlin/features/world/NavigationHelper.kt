@@ -124,9 +124,11 @@ object NavigationHelper {
             return "$arrow ${tp.name}  $distance" to tp.color
         }
         val where = PlaceText.islandName(island)
-        val text = if (Places.onIsland(island)) {
+        val text = if (tp.needsVisit) {
+            tr("firmament.places.visit", "${tp.name} is on their own island. Visit them to get there.")
+        } else if (Places.onIsland(island)) {
             tr("firmament.places.other-lobby", "${tp.name} is in another $where lobby. Ask for a party warp.")
-        } else if (WarpUtil.canWarp(tp.island, tp.position.asPositionView())) {
+        } else if (tp.canWarp) {
             tr("firmament.places.other-island", "${tp.name} is in the $where. Press U to warp.")
         } else {
             val portal = nextTeleporter

@@ -21,11 +21,12 @@ object PlaceText {
 		"dark_auction" to "Dark Auction",
 		"farming_1" to "The Farming Islands",
 		"foraging_1" to "The Park",
-		"foraging_2" to "Galatea",
+		"foraging_2" to "Moonglade Marsh",
+		"foraging_3" to "Torrhus Canyon",
 		"combat_1" to "Spider's Den",
 		"combat_3" to "The End",
 		"crimson_isle" to "Crimson Isle",
-		"mining_1" to "Gold Mine",
+		"mining_1" to "Golemforge",
 		"mining_2" to "Deep Caverns",
 		"mining_3" to "Dwarven Mines",
 		"crystal_hollows" to "Crystal Hollows",
@@ -39,14 +40,21 @@ object PlaceText {
 		"rift" to "Rift",
 		"winter" to "Jerry's Workshop",
 		"fishing_1" to "Backwater Bayou",
+		"lotus_atoll" to "Lotus Atoll",
+		"safari" to "Safari",
 		"farming_1" to "The Barn",
 		"farming_1" to "Farming Islands",
 		"foraging_1" to "Park",
+		"foraging_2" to "Galatea",
+		"mining_1" to "Gold Mine",
 		"combat_3" to "End",
 	)
 
 	/** Islands whose map is different in every lobby. */
 	val lobbyIslands = setOf("crystal_hollows", "mineshaft", "dungeon")
+
+	/** Islands that every player has one of. Only the lobby tells whose it is. */
+	val ownIslands = setOf("dynamic", "garden")
 
 	fun islandName(mode: String): String = islandNames.firstOrNull { it.first == mode }?.second ?: mode
 
@@ -95,6 +103,8 @@ object PlaceText {
 		if (colon <= 0) return null
 		var head = line.substring(0, colon)
 		if (head.startsWith("[SBO]") || head.startsWith("[SkyHanni]") || head.startsWith("[NPC]")) return null
+		// "From stash: Ender Pearl" is an item coming back
+		if (head == "From stash") return null
 		val channel = channels.firstOrNull { head.startsWith(it.first) }
 		if (channel != null) head = head.removePrefix(channel.first)
 		else if (head.contains('>')) return null
@@ -127,15 +137,17 @@ object PlaceText {
 				lobby = last
 			}
 		}
-		return Spot(position, cleanName(name).ifEmpty { null }, island, lobby)
+		return Spot(position, nameOrNull(name), island, lobby)
 	}
 
-	fun cleanName(name: String): String = name.replace("|", "").replace(Regex("§.?"), "").trim().take(40).trim()
+	/** A name that can be sent. The server throws out whoever sends a tab or a line break. */
+	fun cleanName(name: String): String = name.replace("|", "").replace(Regex("§.?"), "")
+		.replace(Regex("\\p{Cntrl}"), " ").trim().take(40).trim()
 
 	/** The message that tells somebody where a spot is. Skyblocker reads the same form. */
 	fun message(x: Int, y: Int, z: Int, name: String, island: String, lobby: String?): String {
 		val where = if (island.isEmpty()) ""
-		else " (" + islandName(island) + (if (lobby != null && island in lobbyIslands) " $lobby" else "") + ")"
+		else " (" + islandName(island) + (if (lobby != null && island in lobbyIslands + ownIslands) " $lobby" else "") + ")"
 		return "x: $x, y: $y, z: $z | ${cleanName(name)}$where"
 	}
 
@@ -146,11 +158,20 @@ object PlaceText {
 		return "↑↗→↘↓↙←↖"[eighth].toString()
 	}
 
-	/** The area line of the scoreboard without its picture, for example "Royal Mines". */
+	private val clock = Regex("\\b\\d{1,2}:\\d{2}[ap]m\\b")
+
+	/** The pictures Hypixel puts before the area. The first is of its own resource pack, the last of the Rift. */
+	private const val AREA_SIGNS = "\uE067⏣ф"
+
+	/**
+	 * The area line of the scoreboard without its picture, for example "Royal Mines". It stands under the clock. The
+	 * picture alone does not tell it: goals further down have it too.
+	 */
 	fun areaName(scoreboard: List<String>): String? {
-		val line = scoreboard.firstOrNull { '⏣' in it || 'ф' in it } ?: return null
-		return line.substringAfter('⏣').substringAfter('ф')
-			.filter { it.code < 128 && (it.isLetterOrDigit() || it in " '-.()") }
+		val line = scoreboard.zipWithNext().firstOrNull { (above, _) -> clock.containsMatchIn(above) }?.second
+			?: scoreboard.firstOrNull { line -> line.any { it in AREA_SIGNS } }
+			?: return null
+		return line.filter { it.code < 128 && (it.isLetterOrDigit() || it in " '-.()") }
 			.replace(Regex(" +"), " ").trim().ifEmpty { null }
 	}
 
@@ -203,15 +224,25 @@ object PlaceText {
 			?.takeIf { it.stops.isNotEmpty() }
 	}
 
-	private fun own(text: String): Pasted? =
-		TemplateUtil.maybeDecodeTemplate(SHARE_PREFIX, text, Shared.serializer())
-			?.let { Pasted(Kind.OWN, it.stops, it.route) }
+	private val islandInCode = Regex("[a-z0-9_]{0,20}")
+
+	/** Anybody can write such a code, and its texts may be sent on to others later. */
+	private fun own(text: String): Pasted? {
+		val shared = TemplateUtil.maybeDecodeTemplate(SHARE_PREFIX, text, Shared.serializer()) ?: return null
+		val stops = shared.stops.map {
+			it.copy(name = it.name?.let(::nameOrNull), island = it.island?.takeIf(islandInCode::matches))
+		}
+		return Pasted(Kind.OWN, stops, shared.route?.let(::nameOrNull))
+	}
+
+	private fun nameOrNull(name: String): String? = cleanName(name).ifEmpty { null }
 
 	private fun old(text: String): Pasted? {
 		val data = TemplateUtil.maybeDecodeTemplate(OLD_PREFIX, text, JsonElement.serializer()) as? JsonObject
 			?: return null
 		val stops = stops(data["waypoints"] as? JsonArray ?: return null)
-		val route = data.text("label")?.takeIf { (data["isOrdered"] as? JsonPrimitive)?.contentOrNull == "true" }
+		val route = data.text("label")?.let(::nameOrNull)
+			?.takeIf { (data["isOrdered"] as? JsonPrimitive)?.contentOrNull == "true" }
 		return Pasted(Kind.OLD, stops, route, relative = data.text("isRelativeTo") != null)
 	}
 
@@ -238,10 +269,11 @@ object PlaceText {
 			spotIn(line)?.let {
 				return@mapNotNull PastedStop(it.position.x, it.position.y, it.position.z, it.name, it.island)
 			}
-			val match = plainLine.matchEntire(line) ?: return@mapNotNull null
+			// Long rows of spaces would keep the pattern busy for minutes
+			val match = plainLine.matchEntire(line.replace(Regex("\\s+"), " ")) ?: return@mapNotNull null
 			val position = position(match, 2) ?: return@mapNotNull null
-			val name = cleanName(match.groupValues[1].ifBlank { match.groupValues[5] })
-			PastedStop(position.x, position.y, position.z, name.ifEmpty { null })
+			val name = nameOrNull(match.groupValues[1].ifBlank { match.groupValues[5] })
+			PastedStop(position.x, position.y, position.z, name)
 		}.toList()
 		return Pasted(Kind.PLAIN, stops)
 	}
