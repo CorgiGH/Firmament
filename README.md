@@ -4,100 +4,49 @@ SPDX-FileCopyrightText: 2023 Linnea Gräf <nea@nea.moe>
 SPDX-License-Identifier: CC0-1.0
 -->
 
+# Firmament, changed for two players
 
+This is a changed version of [Firmament](https://github.com/FirmamentMC/Firmament) by Linnea Gräf and contributors. It
+was made in December 2026 from their branch `mc-26.2` (commit c1755d21) and moved to Minecraft 26.3. The people behind the
+original have nothing to do with this version, so please do not ask them for help with it.
 
-<div align="center">
+## Put it in
 
-# Firmament
+1. Install the Fabric Loader for Minecraft 26.3.
+2. Put the one file of this mod into your `mods` folder. Everything it needs lies inside, nothing else has to be installed.
+3. Join SkyBlock. One line in chat names the key that opens the window: U, or none if another mod already uses U.
+   `/firm` opens it too.
 
-![firmament logo](./docs/firmament_logo_256_nobg.webp)
+## What it does
 
-<hr>
+- **One window for everything**: all settings, all keys, a search that finds both, and Undo for what you just changed.
+- **Places**: Shift + U saves the spot you stand on, O sends it to your party or a friend. A click in chat shows the way
+  to a spot somebody sent you. Routes and all people of SkyBlock are in the same window.
+- **Storage**: ender chest and backpacks in one window, with a search through all pages and names for them.
+- **Items**: a list of all SkyBlock items with their recipes, prices, missing enchants, and a clock time for countdowns.
+- **Inventory**: lock slots, link two of them, buttons of your own around it.
+- **Commands** on keys and on a wheel, and small helpers for mining, events and chat.
 
-[![Forum Thread](https://img.shields.io/badge/Forum%20Thread-blue?style=flat-square)](https://hypixel.net/threads/firmament-a-skyblock-mod-for-1-20-1.5446366/)
-[![Discord](https://img.shields.io/discord/1088154030628417616?style=flat-square&logo=discord)](https://discord.gg/64pFP94AWA)
-[![Modrinth](https://img.shields.io/modrinth/dt/IJNUBZ2a?style=flat-square&logo=modrinth)](https://modrinth.com/mod/firmament)
-[![Github Releases](https://img.shields.io/github/downloads/nea89o/Firmament/total?style=flat-square&logo=github)](https://github.com/nea89o/firmament/releases)
+What another of your mods already does starts switched off, and its row in the settings says so.
 
-</div>
+## What it loads from the internet
 
+| What | From where |
+|---|---|
+| Items and recipes | github.com (NotEnoughUpdates-REPO) |
+| Bazaar prices | api.hypixel.net, the part that is open to everybody |
+| Auction prices | api.eliteskyblock.com |
+| Pictures from links in chat | only websites that are allowed in the settings, and only when you point at the link |
 
-## Currently working features
+It sends nothing about you, and it never touches your login. `ServersTest` fails when the code names another server.
 
-- Item List of all SkyBlock Items
-- Recipe Viewer for Crafting Recipes
-- Recipe Viewer for Forge Recipes
-- ... as well as many more custom recipe types.
-- NPC waypoints
-- A storage overview as well as a full storage overlay
-- A crafting overlay when clicking the "Move Item" plus in a crafting recipe
-- Cursor position saver
-- Slot locking
-- Support for custom texture packs (loads item models from `firmskyblock:<skyblock id>` before the vanilla model gets
-  loaded)
-- Fairy soul highlighter
-- One window for everything, with all settings, all keys and a search
-- Everything it shows on the screen can be moved
-- and more (maintaining a feature list properly is a task for the future).
+## Licence
 
-## Installation
+Most of it is licensed under the GPL, version 3 or later, some pictures under Creative Commons licences. The
+[reuse](https://github.com/fsfe/reuse-tool) files name the licence of every file, and `LICENSES` has their texts. The
+source code of a finished file lies inside it as `META-INF/firmament-source.zip`.
 
-Firmament needs the following libraries to work:
+## Build it
 
-- [Fabric API](https://modrinth.com/mod/fabric-api)
-- [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
- 
-As well as (for the item list):
-- 
-- [RoughlyEnoughItems](https://modrinth.com/mod/rei)
-- [Architectury](https://modrinth.com/mod/architectury-api)
-- [Cloth Config](https://modrinth.com/mod/cloth-config)
-
-
-You can download Firmament itself on [Modrinth](https://modrinth.com/mod/firmament) or on
-[GitHub](https://github.com/romangraef/firmament/releases).
-
-### Usage
-
-Press U, or type `/firm`.
-
-### Recommendations
-
-- [DulkirMod-Fabric](https://github.com/inglettronald/DulkirMod-fabric), a versatile SkyBlock mod.
-- [Skyblocker](https://modrinth.com/mod/skyblocker-liap), a very feature rich SkyBlock mod.
-- [Sodium](https://modrinth.com/mod/sodium) and [Lithium](https://modrinth.com/mod/lithium), both excellent performance mods.
-- [ModMenu](https://modrinth.com/mod/modmenu), just to see which mods you have installed, and to configure some of them.
-
-## Infos about the development
-
-### Licensing and contribution policy
-
-Most of this mod is licensed under a GPL-3.0-or-later license. Some resources may also be licensed using creative
-commons licenses. You can use the [reuse](https://github.com/fsfe/reuse-tool) spec to check the concrete licenses for
-each file. See the licenses folder for the concrete license terms of each license.
-
-Whenever you add Content to this repository, you license that Content under those terms as specified by reuse, and you
-agree that you have the right to license that Content under those terms. If you want your Content to be available under
-a different license, or with explicit credit to you, make sure to request so in your pull request, or to provide an
-appropriate reuse `.license` file. (Note that an incompatible deviating license might result in your contribution being
-rejected.)
-
-Contributions are tentatively welcomed. The structure of the mod is probably not really transparent to newcomers, but if
-you are interested, feel free to tackle any [issues](https://github.com/nea89o/Firmament/issues/) or create your own
-features. If you need any help contributing feel free to join the [discord].
-
-### Development
-
-Use Java 21.
-
-Running `./gradlew :build` will create a mod jar in `build/libs`
-
-For a more complete development guide check out the [contributing guide](./CONTRIBUTING.md).
-
-### Affiliation to NEU
-
-This codebase was originally labeled as "NotEnoughUpdates 1.19". While the author is a maintainer to NEU, this project
-is not affiliated with NEU beyond personal connections. There may still be references to NEU due to old names or
-overlapping features and libraries.
-
-[discord]: https://discord.gg/64pFP94AWA
+`./gradlew test assemble` with Java 25 puts the mod into `build/libs`. The scripts in `tools/stage` play it in a hidden
+game and take pictures; `run-all.sh` starts all of them.
