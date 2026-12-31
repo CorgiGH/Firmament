@@ -141,11 +141,11 @@ object Firmament {
 					ScreenRenderPostEvent.publish(ScreenRenderPostEvent(screen, mouseX, mouseY, tickDelta, drawContext))
 				})
 		})
-		Window.add(CommandsPage)
 		ClientInitEvent.publish(ClientInitEvent())
 		Window.add(PlacesPage)
 		Window.add(PeoplePage)
 		Window.add(RoutesPage)
+		Window.add(CommandsPage)
 		ResourceLoader.registerBuiltinPack(
 			identifier("transparent_overlay"),
 			modContainer,

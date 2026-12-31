@@ -243,7 +243,8 @@ object CommandsPage : Page {
 		}
 		val name = key.button.toInputKey().name
 		if (!key.modifiers.isEmpty() || key.button.toInputKey() == InputConstants.UNKNOWN) return null
-		return MC.options.keyMappings.find { !it.isUnbound && it.saveString() == name }
+		// The debug keys only listen together with F3
+		return MC.options.keyMappings.find { !it.isUnbound && it.saveString() == name && !it.name.startsWith("key.debug.") }
 			?.let { Component.translatable(it.name).string }
 	}
 
