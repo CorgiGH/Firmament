@@ -1,0 +1,132 @@
+{
+ "title": "Heart of the Mountain",
+ "rows": 6,
+ "items": [
+  {
+   "slot": 0,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 1",
+   "lore": []
+  },
+  {
+   "slot": 1,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aMining Speed",
+   "lore": []
+  },
+  {
+   "slot": 9,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 2",
+   "lore": []
+  },
+  {
+   "slot": 11,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aMining Speed Boost",
+   "lore": []
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aPrecision Mining",
+   "lore": []
+  },
+  {
+   "slot": 13,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aMining Fortune",
+   "lore": []
+  },
+  {
+   "slot": 14,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aTitanium Insanium",
+   "lore": []
+  },
+  {
+   "slot": 15,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aPickobulus",
+   "lore": []
+  },
+  {
+   "slot": 18,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 3",
+   "lore": []
+  },
+  {
+   "slot": 19,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aLuck of the Cave",
+   "lore": []
+  },
+  {
+   "slot": 21,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aDaily Powder",
+   "lore": []
+  },
+  {
+   "slot": 27,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 4",
+   "lore": []
+  },
+  {
+   "slot": 28,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEfficient Miner",
+   "lore": []
+  },
+  {
+   "slot": 30,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aSeasoned Mineman",
+   "lore": []
+  },
+  {
+   "slot": 36,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 5",
+   "lore": []
+  },
+  {
+   "slot": 37,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aPeak of the Mountain",
+   "lore": []
+  },
+  {
+   "slot": 39,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aFront Loaded",
+   "lore": []
+  },
+  {
+   "slot": 8,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§aScroll up",
+   "lore": []
+  }
+ ]
+}
