@@ -2,7 +2,7 @@
 # play.py commands.script --jar ... --dir commands --seconds 420
 flat
 wait 60
-tab Players|Profile: Lime|SB Level: [120]
+tab Players|Profile: Apple|SB Level: [120]
 board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
 island mining_3 mini12A
 wait 100

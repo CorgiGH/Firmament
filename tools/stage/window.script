@@ -4,7 +4,7 @@
 # A file with nothing but start values is removed, the one before stays as .old: that is how a change back is seen.
 flat
 wait 60
-tab Players|Profile: Lime|SB Level: [120]
+tab Players|Profile: Apple|SB Level: [120]
 board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
 
 # --- the first start: one line in chat, only on SkyBlock

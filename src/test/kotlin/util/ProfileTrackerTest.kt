@@ -19,13 +19,13 @@ class ProfileTrackerTest {
 	@Test
 	fun testTheRealIdIsKeptForItsName() {
 		tracker().apply {
-			hearName(account, "Lime (Co-op)")
+			hearName(account, "Apple (Co-op)")
 			Assertions.assertNull(id)
 			hearRealId(limeId)
 			Assertions.assertEquals(limeId, id)
 		}
 		tracker().apply {
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			Assertions.assertEquals(limeId, id)
 		}
 	}
@@ -34,7 +34,7 @@ class ProfileTrackerTest {
 	fun testTheRealIdMayComeFirst() {
 		tracker().apply {
 			hearRealId(limeId)
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			Assertions.assertEquals(limeId, id)
 		}
 	}
@@ -42,18 +42,18 @@ class ProfileTrackerTest {
 	@Test
 	fun testWithoutTheRealIdItGetsOneOfItsOwn() {
 		val own = tracker().run {
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			stopWaiting()
 			id
 		}
 		Assertions.assertNotNull(own)
 		tracker().apply {
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			Assertions.assertEquals(own, id)
 			hearName(account, "Kiwi")
 			stopWaiting()
 			Assertions.assertNotEquals(own, id)
-			hearName(UUID(1, 2), "Lime")
+			hearName(UUID(1, 2), "Apple")
 			stopWaiting()
 			Assertions.assertNotEquals(own, id, "The profile of another account")
 		}
@@ -62,7 +62,7 @@ class ProfileTrackerTest {
 	@Test
 	fun testTheRealIdReplacesAnIdWithoutFiles() {
 		tracker().apply {
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			stopWaiting()
 			hearRealId(limeId)
 			Assertions.assertEquals(limeId, id)
@@ -72,7 +72,7 @@ class ProfileTrackerTest {
 	@Test
 	fun testAnIdWithFilesNeverChanges() {
 		tracker().apply {
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			stopWaiting()
 			val own = id!!
 			withFiles.add(own)
@@ -85,7 +85,7 @@ class ProfileTrackerTest {
 	@Test
 	fun testAnotherServerMayBeAnotherProfile() {
 		tracker().apply {
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			hearRealId(limeId)
 			changeServer()
 			Assertions.assertFalse(hasName)
@@ -96,7 +96,7 @@ class ProfileTrackerTest {
 			hearRealId(kiwiId)
 			Assertions.assertEquals(kiwiId, id)
 			changeServer()
-			hearName(account, "Lime")
+			hearName(account, "Apple")
 			Assertions.assertEquals(limeId, id)
 			leave()
 			Assertions.assertNull(id)

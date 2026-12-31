@@ -85,7 +85,7 @@ key 5
 
 # --- the profile: from the player list, from chat, and nothing is sent for it
 clear
-tab Players|Profile: Lime|SB Level: [120]
+tab Players|Profile: Apple|SB Level: [120]
 island mining_3 mini12A
 wait 60
 expect nothing
