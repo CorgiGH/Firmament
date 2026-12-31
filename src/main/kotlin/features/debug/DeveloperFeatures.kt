@@ -35,7 +35,7 @@ object DeveloperFeatures {
 			.find { it.resolve("settings.gradle.kts").exists() }
 
 	@Config
-	object TConfig : ManagedConfig("developer", Category.DEV) {
+	object TConfig : ManagedConfig("developer", isForDebugging = true) {
 		val autoRebuildResources by toggle("auto-rebuild") { false }
 	}
 
@@ -93,7 +93,7 @@ object DeveloperFeatures {
 
 	@JvmStatic
 	fun hookOnBeforeResourceReload(client: Minecraft): CompletableFuture<Void> {
-		val reloadFuture = if (TConfig.autoRebuildResources && Firmament.DEBUG && gradleDir != null) {
+		val reloadFuture = if (TConfig.autoRebuildResources && gradleDir != null) {
 			val builder = ProcessBuilder("./gradlew", ":processResources")
 			builder.directory(gradleDir.toFile())
 			builder.inheritIO()

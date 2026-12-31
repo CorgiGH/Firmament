@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component
 import moe.nea.firmament.events.FinalizeResourceManagerEvent
 import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.gui.config.HudMeta
-import moe.nea.firmament.jarvis.JarvisIntegration
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.MoulConfigUtils
 
@@ -41,9 +40,8 @@ abstract class MoulConfigHud(
 				loadFragment()
 			it.context.pose().pushMatrix()
 			hudMeta.applyTransformations(it.context.pose())
-			val pos = hudMeta.getEffectivePosition(JarvisIntegration.jarvis)
 			val renderContextTranslated =
-				renderContext.translated(pos.x(), pos.y(), hudMeta.effectiveWidth, hudMeta.effectiveHeight)
+				renderContext.translated(hudMeta.left, hudMeta.top, hudMeta.effectiveWidth, hudMeta.effectiveHeight)
 					.scaled(hudMeta.scale)
 			fragment!!.root.render(renderContextTranslated)
 			it.context.pose().popMatrix()

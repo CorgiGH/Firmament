@@ -1,7 +1,6 @@
 package moe.nea.firmament.gui.config
 
 import io.github.notenoughupdates.moulconfig.ChromaColour
-import io.github.notenoughupdates.moulconfig.gui.component.ColorSelectComponent
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -12,8 +11,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import moe.nea.firmament.util.data.ManagedConfig
 
-class ColourHandler(val config: ManagedConfig) :
-	ManagedConfig.OptionHandler<ChromaColour> {
+object ColourHandler : ManagedConfig.OptionHandler<ChromaColour> {
 	@Serializable
 	data class ChromaDelegate(
 		@SerialName("h")
@@ -60,24 +58,5 @@ class ColourHandler(val config: ManagedConfig) :
 
 	override fun fromJson(element: JsonElement): ChromaColour {
 		return Json.decodeFromJsonElement(ChromaSerializer, element)
-	}
-
-	override fun emitGuiElements(
-		opt: ManagedOption<ChromaColour>,
-		guiAppender: GuiAppender
-	) {
-		guiAppender.appendLabeledRow(
-			opt.labelText,
-			ColorSelectComponent(
-				0,
-				0,
-				opt.value.toLegacyString(),
-				{
-					opt.value = ChromaColour.forLegacyString(it)
-					config.markDirty()
-				},
-				{ }
-			)
-		)
 	}
 }

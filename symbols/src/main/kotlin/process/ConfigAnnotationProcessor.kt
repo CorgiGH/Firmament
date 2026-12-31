@@ -27,6 +27,7 @@ class ConfigAnnotationProcessor(
 	}
 
 	override fun finish() {
+		if (configs.isEmpty()) return
 		val dependencies = Dependencies(
 			aggregating = true,
 			*configs.map { it.second }.toTypedArray()

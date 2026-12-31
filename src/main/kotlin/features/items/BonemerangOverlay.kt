@@ -6,12 +6,14 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
 import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.TextColor
 import net.minecraft.util.CommonColors
 import net.minecraft.world.phys.AABB
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.EntityRenderTintEvent
 import moe.nea.firmament.events.HudRenderEvent
+import moe.nea.firmament.gui.config.HudSide
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
@@ -26,11 +28,18 @@ object BonemerangOverlay {
 		get() = "bonemerang-overlay"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.ITEMS) {
-		var bonemerangOverlay by toggle("bonemerang-overlay") { false }
-		val bonemerangOverlayHud by position("bonemerang-overlay-hud", 80, 10) { Vector2i() }
-		var highlightHitEntities by toggle("highlight-hit-entities") { false }
+	object TConfig : ManagedConfig(identifier) {
+		val bonemerangOverlay by toggle("bonemerang-overlay") { false }
+
+		/** Starts right under the crosshair. */
+		val bonemerangOverlayHud by position(
+			"bonemerang-overlay-hud", 80, 10, HudSide.MIDDLE, HudSide.MIDDLE,
+			sample = { drawText(it, targets(3)) }
+		) { Vector2i(0, 15) }
+		val highlightHitEntities by toggle("highlight-hit-entities") { false }
 	}
+
+	private fun targets(count: Int): Component = tr("firmament.bonemerang-overlay.targets", "Will hit: $count")
 
 	fun getEntities(): MutableSet<LivingEntity> {
 		val entities = mutableSetOf<LivingEntity>()
@@ -61,7 +70,7 @@ object BonemerangOverlay {
 
 	@Subscribe
 	fun onEntityRender(event: EntityRenderTintEvent) {
-		if (!TConfig.highlightHitEntities) return
+		if (!TConfig.bonemerangOverlay || !TConfig.highlightHitEntities) return
 		if (MC.stackInHand.accessor().skyBlockId !in throwableWeapons) return
 
 		val entities = getEntities()
@@ -80,18 +89,6 @@ object BonemerangOverlay {
 	fun onRenderHud(it: HudRenderEvent) {
 		if (!TConfig.bonemerangOverlay) return
 		if (MC.stackInHand.accessor().skyBlockId !in throwableWeapons) return
-
-		val entities = getEntities()
-
-		it.context.pose().pushMatrix()
-		TConfig.bonemerangOverlayHud.applyTransformations(it.context.pose())
-		it.context.text(
-			MC.font, String.format(
-				tr(
-					"firmament.bonemerang-overlay.bonemerang-overlay.display", "Bonemerang Targets: %s"
-				).string, entities.size
-			), 0, 0, -1, true
-		)
-		it.context.pose().popMatrix()
+		TConfig.bonemerangOverlayHud.drawText(it.context, targets(getEntities().size))
 	}
 }

@@ -1,6 +1,5 @@
 package moe.nea.firmament.gui
 
-import io.github.notenoughupdates.moulconfig.common.MyResourceLocation
 import io.github.notenoughupdates.moulconfig.gui.GuiComponent
 import io.github.notenoughupdates.moulconfig.gui.GuiImmediateContext
 import io.github.notenoughupdates.moulconfig.observer.GetSetter
@@ -105,8 +104,4 @@ class BarComponent(
 
 	}
 
-}
-
-fun Identifier.toMoulConfig(): MyResourceLocation {
-	return MyResourceLocation(this.namespace, this.path)
 }

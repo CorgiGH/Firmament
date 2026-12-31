@@ -3,14 +3,17 @@ package moe.nea.firmament.util.data
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonElement
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.gui.config.storage.ConfigStorageClass
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
 import moe.nea.firmament.util.SBData
 
 sealed class IDataHolder<T> {
+	/**
+	 * Saves this at once. Data that is slow to write and changes often comes with a [future] which is done as soon as it
+	 * is ready to be written. That is saved after a quiet second.
+	 */
 	fun markDirty(future: CompletableFuture<Void?>? = null) {
 		FirmamentConfigLoader.markDirty(this, future)
 	}
@@ -19,68 +22,51 @@ sealed class IDataHolder<T> {
 		require(this.javaClass.getAnnotation(Config::class.java) != null)
 	}
 
-	abstract fun keys(): Collection<T>
-	abstract fun saveTo(key: T): JsonObject
-	abstract fun loadFrom(key: T, jsonObject: JsonObject)
-	abstract fun explicitDefaultLoad()
-	abstract fun clear()
+	/** The name of the file, without its ending. */
+	abstract val name: String
 	abstract val storageClass: ConfigStorageClass
+	abstract fun keys(): Collection<T>
+
+	/** @return null if everything is as it was at the start. Then there is no file. */
+	abstract fun saveTo(key: T): JsonElement?
+
+	/** @param saved null if there is no file */
+	abstract fun loadFrom(key: T, saved: JsonElement?)
 }
 
+/** @return null if [value] is what everybody starts with */
+private fun <T> encodeChanged(serializer: KSerializer<T>, value: T, default: T): JsonElement? =
+	Firmament.json.encodeToJsonElement(serializer, value)
+		.takeIf { it != Firmament.json.encodeToJsonElement(serializer, default) }
+
 open class ProfileKeyedConfig<T>(
-	val prefix: String,
+	override val name: String,
 	val serializer: KSerializer<T>,
 	val default: () -> T & Any,
 ) : IDataHolder<UUID>() {
 
 	override val storageClass: ConfigStorageClass
 		get() = ConfigStorageClass.PROFILE
-	private var _data: MutableMap<UUID, T>? = null
+	private val profiles = mutableMapOf<UUID, T & Any>()
 
 	val data: T & Any
-		get() {
-			val map = _data ?: error("Config $this not loaded — forgot to register?")
-			map[SBData.profileIdOrNil]?.let { return it }
-			val newValue = default()
-			map[SBData.profileIdOrNil] = newValue
-			return newValue
-		}
+		get() = profiles.getOrPut(SBData.profileIdOrNil, default)
 
 	override fun keys(): Collection<UUID> {
-		return _data!!.keys
+		return profiles.keys
 	}
 
-	override fun saveTo(key: UUID): JsonObject {
-		val d = _data!!
-		return buildJsonObject {
-			put(prefix, Firmament.json.encodeToJsonElement(serializer, d[key] ?: return@buildJsonObject))
-		}
+	override fun saveTo(key: UUID): JsonElement? {
+		return encodeChanged(serializer, profiles[key] ?: return null, default())
 	}
 
-	override fun loadFrom(key: UUID, jsonObject: JsonObject) {
-		var map = _data
-		if (map == null) {
-			map = mutableMapOf()
-			_data = map
-		}
-		map[key] =
-			jsonObject[prefix]
-				?.let {
-					Firmament.json.decodeFromJsonElement(serializer, it)
-				} ?: default()
-	}
-
-	override fun explicitDefaultLoad() {
-		_data = mutableMapOf()
-	}
-
-	override fun clear() {
-		_data = null
+	override fun loadFrom(key: UUID, saved: JsonElement?) {
+		profiles[key] = saved?.let { Firmament.json.decodeFromJsonElement(serializer, it) } ?: default()
 	}
 }
 
 abstract class GenericConfig<T>(
-	val prefix: String,
+	override val name: String,
 	val serializer: KSerializer<T>,
 	val default: () -> T,
 ) : IDataHolder<Unit>() {
@@ -93,25 +79,15 @@ abstract class GenericConfig<T>(
 		return listOf(Unit)
 	}
 
-	override fun explicitDefaultLoad() {
-		_data = default()
-	}
-
 	open fun onLoad() {
 	}
 
-	override fun saveTo(key: Unit): JsonObject {
-		return buildJsonObject {
-			put(prefix, Firmament.json.encodeToJsonElement(serializer, data))
-		}
+	override fun saveTo(key: Unit): JsonElement? {
+		return encodeChanged(serializer, data, default())
 	}
 
-	override fun loadFrom(key: Unit, jsonObject: JsonObject) {
-		_data = jsonObject[prefix]?.let { Firmament.json.decodeFromJsonElement(serializer, it) } ?: default()
+	override fun loadFrom(key: Unit, saved: JsonElement?) {
+		_data = saved?.let { Firmament.json.decodeFromJsonElement(serializer, it) } ?: default()
 		onLoad()
-	}
-
-	override fun clear() {
-		_data = null
 	}
 }

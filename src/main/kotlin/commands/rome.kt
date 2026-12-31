@@ -24,9 +24,7 @@ import moe.nea.firmament.features.inventory.storageoverlay.StorageOverlayScreen
 import moe.nea.firmament.features.inventory.storageoverlay.StorageOverviewScreen
 import moe.nea.firmament.features.inventory.storageoverlay.StoragePageSlot
 import moe.nea.firmament.features.mining.MiningBlockInfoUi
-import moe.nea.firmament.gui.config.AllConfigsGui
-import moe.nea.firmament.gui.config.BooleanHandler
-import moe.nea.firmament.gui.config.ManagedOption
+import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.init.MixinPlugin
 import moe.nea.firmament.repo.HypixelStaticData
 import moe.nea.firmament.repo.ItemCache
@@ -43,7 +41,6 @@ import moe.nea.firmament.util.accessors.messages
 import moe.nea.firmament.util.asBazaarStock
 import moe.nea.firmament.util.collections.InstanceList
 import moe.nea.firmament.util.collections.WeakCache
-import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.mc.SNbtFormatter
 import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
@@ -77,60 +74,13 @@ private fun LiteralArgumentBuilder<DefaultSource>.storageNameBranch(
 fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 	thenLiteral("config") {
 		thenExecute {
-			AllConfigsGui.showAllGuis()
+			Window.open("settings")
 		}
-		thenLiteral("toggle") {
-			thenArgument("config", string()) { config ->
-				suggestsList {
-					ManagedConfig.allManagedConfigs.getAll().asSequence().map { it.name }.asIterable()
-				}
-				thenArgument("property", string()) { property ->
-					suggestsList {
-						(ManagedConfig.allManagedConfigs.getAll().find { it.name == this[config] }
-							?: return@suggestsList listOf())
-							.allOptions.entries.asSequence().filter { it.value.handler is BooleanHandler }
-							.map { it.key }
-							.asIterable()
-					}
-					thenExecute {
-						val config = this[config]
-						val property = this[property]
-
-						val configObj = ManagedConfig.allManagedConfigs.getAll().find { it.name == config }
-						if (configObj == null) {
-							source.sendFeedback(
-								Component.translatableEscape(
-									"firmament.command.toggle.no-config-found",
-									config
-								)
-							)
-							return@thenExecute
-						}
-						val propertyObj = configObj.allOptions[property]
-						if (propertyObj == null) {
-							source.sendFeedback(
-								Component.translatableEscape("firmament.command.toggle.no-property-found", property)
-							)
-							return@thenExecute
-						}
-						if (propertyObj.handler !is BooleanHandler) {
-							source.sendFeedback(
-								Component.translatableEscape("firmament.command.toggle.not-a-toggle", property)
-							)
-							return@thenExecute
-						}
-						propertyObj as ManagedOption<Boolean>
-						propertyObj.value = !propertyObj.value
-						configObj.markDirty()
-						source.sendFeedback(
-							Component.translatableEscape(
-								"firmament.command.toggle.toggled", configObj.labelText,
-								propertyObj.labelText,
-								Component.translatable("firmament.toggle.${propertyObj.value}")
-							)
-						)
-					}
-				}
+	}
+	thenLiteral("search") {
+		thenArgument("search", RestArgumentType) { search ->
+			thenExecute {
+				Window.open("settings", search = this[search])
 			}
 		}
 	}
@@ -239,7 +189,7 @@ fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 			}
 		}
 	}
-	thenLiteral(DeveloperFeatures.DEVELOPER_SUBCOMMAND) {
+	if (Firmament.DEBUG) thenLiteral(DeveloperFeatures.DEVELOPER_SUBCOMMAND) {
 		thenLiteral("simulate") {
 			thenArgument("message", RestArgumentType) { message ->
 				thenExecute {
@@ -443,7 +393,7 @@ fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 		}
 	}
 	thenExecute {
-		AllConfigsGui.showAllGuis()
+		Window.open()
 	}
 	CommandEvent.SubCommand.publish(CommandEvent.SubCommand(this@literal, ctx))
 }

@@ -1,6 +1,5 @@
 package moe.nea.firmament.features.items
 
-import io.github.notenoughupdates.moulconfig.ChromaColour
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.core.Holder
 import net.minecraft.tags.BlockTags
@@ -13,8 +12,11 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.Shapes
 import net.minecraft.world.level.BlockGetter
 import moe.nea.firmament.annotations.Subscribe
+import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
+import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.center
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
@@ -30,27 +32,24 @@ object EtherwarpOverlay {
 		get() = "etherwarp-overlay"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.ITEMS) {
-		var etherwarpOverlay by toggle("etherwarp-overlay") { false }
-		var onlyShowWhileSneaking by toggle("only-show-while-sneaking") { true }
-		var cube by toggle("cube") { true }
-		val cubeColour by colour("cube-colour") { ChromaColour.fromStaticRGB(172, 0, 255, 60) }
-		val failureCubeColour by colour("cube-colour-fail") { ChromaColour.fromStaticRGB(255, 0, 172, 60) }
-		val tooCloseCubeColour by colour("cube-colour-tooclose") { ChromaColour.fromStaticRGB(0, 255, 0, 60) }
-		val tooFarCubeColour by colour("cube-colour-toofar") { ChromaColour.fromStaticRGB(255, 255, 0, 60) }
-		var wireframe by toggle("wireframe") { false }
-		var failureText by toggle("failure-text") { false }
+	object TConfig : ManagedConfig(identifier) {
+		val etherwarpOverlay by toggle("etherwarp-overlay") { OtherMods.free("etherwarp-overlay.etherwarp-overlay") }
+		val cube by toggle("cube") { true }
+		val wireframe by toggle("wireframe") { false }
 	}
 
-	enum class EtherwarpResult(val label: Component?, val color: () -> ChromaColour) {
-		SUCCESS(null, TConfig::cubeColour),
-		INTERACTION_BLOCKED(
-			tr("firmament.etherwarp.fail.tooclosetointeractable", "Too close to interactable"),
-			TConfig::tooCloseCubeColour
-		),
-		TOO_DISTANT(tr("firmament.etherwarp.fail.toofar", "Too far away"), TConfig::tooFarCubeColour),
-		OCCUPIED(tr("firmament.etherwarp.fail.occupied", "Occupied"), TConfig::failureCubeColour),
+	enum class EtherwarpResult(val label: Component?) {
+		SUCCESS(null),
+		INTERACTION_BLOCKED(tr("firmament.etherwarp.fail.tooclosetointeractable", "Too close to a block you can click")),
+		TOO_DISTANT(tr("firmament.etherwarp.fail.toofar", "Too far away")),
+		OCCUPIED(tr("firmament.etherwarp.fail.occupied", "No room there")),
+		;
+
+		val color get() = if (this == SUCCESS) 0x3CAC00FF else 0x5AFF0000
 	}
+
+	/** Why the block the player looks at right now does not work. */
+	private var problem: Component? = null
 
 	val interactionBlocked = Checker(
 		setOf(
@@ -176,12 +175,13 @@ object EtherwarpOverlay {
 
 	@Subscribe
 	fun renderEtherwarpOverlay(event: WorldRenderLastEvent) {
+		problem = null
 		if (!TConfig.etherwarpOverlay) return
 		val player = MC.player ?: return
-		if (TConfig.onlyShowWhileSneaking && !player.isShiftKeyDown) return
-
-		val heldItem = MC.stackInHand
-		if (!heldItem.accessor().extraAttributes.contains("ethermerge") && heldItem.accessor().skyBlockId != SkyBlockItems.ETHERWARP_CONDUIT) return
+		val heldItem = MC.stackInHand.accessor()
+		val warpsWhileSneaking = heldItem.extraAttributes.contains("ethermerge") && player.isShiftKeyDown
+		if (!warpsWhileSneaking && heldItem.skyBlockId != SkyBlockItems.ETHERWARP_CONDUIT) return
+		val range = 57 + heldItem.extraAttributes.getIntOr("tuned_transmission", 0)
 
 		val world = player.level()
 		val start = player.eyePosition
@@ -198,7 +198,7 @@ object EtherwarpOverlay {
 				EtherwarpResult.OCCUPIED
 			else if (!isEtherwarpTransparent(world, blockPos.above(2)))
 				EtherwarpResult.OCCUPIED
-			else if (start.distanceToSqr(hitResult.accuratePos ?: blockPos.center()) > 61 * 61)
+			else if (start.distanceToSqr(hitResult.accuratePos ?: blockPos.center()) > range * range)
 				EtherwarpResult.TOO_DISTANT
 			else if ((MC.instance.hitResult as? BlockHitResult)
 					?.takeIf { it.type == HitResult.Type.BLOCK }
@@ -209,18 +209,20 @@ object EtherwarpOverlay {
 			else
 				EtherwarpResult.SUCCESS
 		}
+		problem = success.label
 		RenderInWorldContext.renderInWorld(event) {
-			if (TConfig.cube)
-				block(
-					blockPos,
-					success.color().getEffectiveColourRGB()
-				)
+			if (TConfig.cube) block(blockPos, success.color)
 			if (TConfig.wireframe) wireframeCube(blockPos, 10f)
-			if (TConfig.failureText && success.label != null) {
-				withFacingThePlayer(blockPos.center()) {
-					text(success.label)
-				}
-			}
 		}
+	}
+
+	@Subscribe
+	fun showProblem(event: HudRenderEvent) {
+		val text = problem ?: return
+		val width = MC.font.width(text)
+		val left = (event.context.guiWidth() - width) / 2
+		val top = event.context.guiHeight() / 2 + 12
+		event.context.fill(left - 2, top - 2, left + width + 2, top + 9, 0xA0000000.toInt())
+		event.context.text(MC.font, text, left, top, Theme.BAD, false)
 	}
 }

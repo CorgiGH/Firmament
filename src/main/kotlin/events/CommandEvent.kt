@@ -5,10 +5,12 @@ package moe.nea.firmament.events
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.tree.LiteralCommandNode
 import net.minecraft.commands.CommandBuildContext
+import moe.nea.firmament.Firmament
 import moe.nea.firmament.commands.CaseInsensitiveLiteralCommandNode
 import moe.nea.firmament.commands.DefaultSource
 import moe.nea.firmament.commands.literal
 import moe.nea.firmament.commands.thenLiteral
+import moe.nea.firmament.features.debug.DeveloperFeatures
 
 data class CommandEvent(
     val dispatcher: CommandDispatcher<DefaultSource>,
@@ -28,6 +30,7 @@ data class CommandEvent(
         companion object : FirmamentEventBus<SubCommand>()
 
         fun subcommand(name: String, block: CaseInsensitiveLiteralCommandNode.Builder<DefaultSource>.() -> Unit) {
+            if (name == DeveloperFeatures.DEVELOPER_SUBCOMMAND && !Firmament.DEBUG) return
             builder.thenLiteral(name, block)
         }
     }

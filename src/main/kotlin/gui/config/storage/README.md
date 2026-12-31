@@ -51,7 +51,9 @@ and turns it into a single merged json object:
 }
 ```
 
-As with any stage of the implementation, any unparsable files shall be copied over to a backup spot and discarded.
+Each file is written completely or not at all, as soon as something in it changed. The version from before that change
+stays next to it as `file-1.json.old`. A file that cannot be read is renamed to `file-1.json.broken-${time}`, and the old
+version takes its place. The other files are not affected.
 
 Nota bene: Folders are wholesale ignored.
 
@@ -61,8 +63,10 @@ Firmament stores all configs and data in the root config folder `./config/firmam
 
 - Any config data is stored as an [`FLSJF`](#firstlevelsplitjsonfolder) in the root config folder
 - Any generic storage data is stored as an [`FLSJF`](#firstlevelsplitjsonfolder) in `${rootConfigFolder}/storage/`.
-- Any profile specific storage data is stored as an [`FLSJF`](#firstlevelsplitjsonfolder) for each profile in `${rootConfigFolder}/profileStorage/${profileUuid}/`.
-- Any backup data is stored in `${rootConfigFolder}/backups/${launchId}/${loadId}/${fileName}`.
-  - Where `launchId` is `${currentLaunchTimestamp}-${random()}` to avoid collisions.
-  - Where `loadId` depends on which stage of the config load we are doing (`merge`/`upgrade`/etc.) and what type of config we are loading (`profileSpecific`/`config`/etc.).
-  - And where `fileName` may be a relative filename of where this data was originally found or some internal descriptor for the merged data stage we are on.
+- Any profile specific storage data is stored as an [`FLSJF`](#firstlevelsplitjsonfolder) for each profile in `${rootConfigFolder}/profiles/${profileUuid}/`.
+
+Only what the player chose is written. Everything else follows the start values, which may be different with every
+version and with every set of installed mods. A file with nothing in it is deleted.
+
+Configs of the original Firmament (config version 1000 and before) contain every value. `OriginalSettings` removes the
+ones that nobody touched, once, before the `ConfigFixEvent` for version 1001 is published.
