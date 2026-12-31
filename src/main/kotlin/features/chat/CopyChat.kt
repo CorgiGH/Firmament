@@ -7,10 +7,16 @@ import net.minecraft.client.renderer.state.gui.GuiTextRenderState
 import net.minecraft.network.chat.Component
 import net.minecraft.util.ARGB
 import net.minecraft.util.FormattedCharSequence
+import moe.nea.firmament.gui.window.Note
+import moe.nea.firmament.mixins.accessor.AccessorChatHud
+import moe.nea.firmament.util.ClipboardUtils
+import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.MC.font
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.reconstitute
+import moe.nea.firmament.util.removeColorCodes
+import moe.nea.firmament.util.tr
 
 
 object CopyChat {
@@ -20,6 +26,14 @@ object CopyChat {
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.CHAT) {
 		val copyChat by toggle("copy-chat") { false }
+	}
+
+	/** Copies the whole message that the line under the mouse belongs to. */
+	fun copy(line: FormattedCharSequence) {
+		val message = (MC.inGameHud.chat as AccessorChatHud).visibleMessages_firmament
+			.find { it.content() === line }?.parent()?.content()?.string
+		ClipboardUtils.setTextContent((message ?: orderedTextToString(line)).removeColorCodes())
+		Note.show(tr("firmament.chat.copied", "Copied").string)
 	}
 
 	class HoveredTextLineCollector(val testX: Int, val testY: Int) : ActiveTextCollector {

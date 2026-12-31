@@ -7,7 +7,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.impl.command.client.ClientCommandInternals
 import net.minecraft.commands.CommandBuildContext
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket
-import net.minecraft.network.chat.Component
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.commands.DefaultSource
 import moe.nea.firmament.commands.RestArgumentType
@@ -15,12 +14,12 @@ import moe.nea.firmament.commands.get
 import moe.nea.firmament.commands.thenArgument
 import moe.nea.firmament.commands.thenExecute
 import moe.nea.firmament.events.CommandEvent
+import moe.nea.firmament.features.chat.AutoCompletions.redirectToServer
 import moe.nea.firmament.gui.config.ManagedOption
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
-import moe.nea.firmament.util.grey
 import moe.nea.firmament.util.tr
 
 object QuickCommands {
@@ -59,20 +58,7 @@ object QuickCommands {
 	}
 
 
-	fun removePartialPrefix(text: String, prefix: String): String? {
-		var lf: String? = null
-		for (i in 1..prefix.length) {
-			if (text.startsWith(prefix.substring(0, i))) {
-				lf = text.substring(i)
-			}
-		}
-		return lf
-	}
-
 	var lastReceivedTreePacket: ClientboundCommandsPacket? = null
-
-	val kuudraLevelNames = listOf("NORMAL", "HOT", "BURNING", "FIERY", "INFERNAL")
-	val dungeonLevelNames = listOf("ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN")
 
 	@Subscribe
 	fun registerDh(event: CommandEvent) {
@@ -82,90 +68,54 @@ object QuickCommands {
 				MC.sendCommand("warp dhub")
 			}
 		}
-		event.register("dn") {
-			thenExecute {
-				MC.sendChat(tr("firmament.quickwarp.deez-nutz", "Warping to... Deez Nuts!").grey())
-				MC.sendCommand("warp dhub")
-			}
-		}
 	}
 
 	@Subscribe
-	fun registerJoin(it: CommandEvent) {
+	fun registerJoin(event: CommandEvent) {
 		if (!TConfig.enableJoin) return
-		it.register("join") {
-			thenArgument("what", RestArgumentType) { what ->
+		event.register("join") {
+			thenArgument("what", RestArgumentType) { argument ->
 				thenExecute {
-					val what = this[what]
-					if (!SBData.isOnSkyblock) {
-						MC.sendCommand("join $what")
-						return@thenExecute
-					}
-					val joinName = getNameForFloor(what.replace(" ", "").lowercase())
-					if (joinName == null) {
-						source.sendFeedback(Component.translatableEscape("firmament.quick-commands.join.unknown", what))
-					} else {
-						source.sendFeedback(
-							Component.translatableEscape(
-								"firmament.quick-commands.join.success",
-								joinName
-							)
-						)
-						MC.sendCommand("joininstance $joinName")
-					}
+					if (!SBData.isOnSkyblock) redirectToServer()
+					join(this[argument])
 				}
 			}
 			thenExecute {
-				source.sendFeedback(Component.translatable("firmament.quick-commands.join.explain"))
+				if (!SBData.isOnSkyblock) redirectToServer()
+				source.sendFeedback(
+					tr(
+						"firmament.quick-commands.join.explain",
+						"Type the floor behind it: /join f7 (Floor 7), /join m3 (Master Mode 3) or /join k5 (Infernal Kuudra)."
+					)
+				)
 			}
 		}
 	}
 
-	fun CommandContext<DefaultSource>.getNameForFloor(w: String): String? {
-		val kuudraLevel = removePartialPrefix(w, "kuudratier") ?: removePartialPrefix(w, "tier")
-		if (kuudraLevel != null) {
-			val l = kuudraLevel.toIntOrNull()?.let { it - 1 } ?: kuudraLevelNames.indexOfFirst {
-				it.startsWith(
-					kuudraLevel,
-					true
-				)
+	private fun CommandContext<DefaultSource>.join(what: String) {
+		when (val target = JoinTarget.parse(what)) {
+			is JoinTarget.Instance -> {
+				source.sendFeedback(tr("firmament.quick-commands.join.success", "Going to ${target.name}..."))
+				MC.sendCommand("joininstance ${target.id}")
 			}
-			if (l !in kuudraLevelNames.indices) {
-				source.sendFeedback(
-					Component.translatableEscape(
-						"firmament.quick-commands.join.unknown-kuudra",
-						kuudraLevel
-					)
+
+			is JoinTarget.NoFloor -> source.sendError(
+				tr(
+					"firmament.quick-commands.join.unknown-catacombs",
+					"There is no Floor ${target.floor}. Floors go from f1 to f7 and from m1 to m7."
 				)
-				return null
-			}
-			return "KUUDRA_${kuudraLevelNames[l]}"
+			)
+
+			is JoinTarget.NoKuudra -> source.sendError(
+				tr(
+					"firmament.quick-commands.join.unknown-kuudra",
+					"There is no Kuudra tier ${target.tier}. Kuudra goes from k1 to k5."
+				)
+			)
+
+			JoinTarget.Unknown -> source.sendError(
+				tr("firmament.quick-commands.join.unknown", "I do not know '$what'. Try /join f7, /join m3 or /join k5.")
+			)
 		}
-		val masterLevel = removePartialPrefix(w, "master")
-		val normalLevel =
-			removePartialPrefix(w, "floor") ?: removePartialPrefix(w, "catacombs") ?: removePartialPrefix(w, "dungeons")
-		val dungeonLevel = masterLevel ?: normalLevel
-		if (dungeonLevel != null) {
-			val l = dungeonLevel.toIntOrNull()?.let { it - 1 } ?: dungeonLevelNames.indexOfFirst {
-				it.startsWith(
-					dungeonLevel,
-					true
-				)
-			}
-			if (masterLevel == null && (l == -1 || null != removePartialPrefix(w, "entrance"))) {
-				return "CATACOMBS_ENTRANCE"
-			}
-			if (l !in dungeonLevelNames.indices) {
-				source.sendFeedback(
-					Component.translatableEscape(
-						"firmament.quick-commands.join.unknown-catacombs",
-						kuudraLevel ?: "null"
-					)
-				)
-				return null
-			}
-			return "${if (masterLevel != null) "MASTER_" else ""}CATACOMBS_FLOOR_${dungeonLevelNames[l]}"
-		}
-		return null
 	}
 }

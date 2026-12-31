@@ -2,14 +2,11 @@ package moe.nea.firmament.mixins;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import moe.nea.firmament.features.chat.CopyChat;
-import moe.nea.firmament.util.ClipboardUtils;
 import moe.nea.firmament.util.MC;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,9 +23,7 @@ public class CopyChatPatch {
 		chatHud.captureClickableText(collector,
 			MC.INSTANCE.getWindow().getGuiScaledHeight(), MC.INSTANCE.getInstance().gui.hud.getGuiTicks(), ChatComponent.DisplayMode.FOREGROUND);
 		if (collector.getResult() == null) return;
-		String text = CopyChat.INSTANCE.orderedTextToString(collector.getResult());
-		ClipboardUtils.INSTANCE.setTextContent(text);
-		chatHud.addClientSystemMessage(Component.literal("Copied: ").append(text).withStyle(ChatFormatting.GRAY));
+		CopyChat.INSTANCE.copy(collector.getResult());
 		cir.setReturnValue(true);
 		cir.cancel();
 	}
