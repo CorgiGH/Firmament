@@ -67,7 +67,9 @@ object WarpUtil {
 	fun teleportToNearestWarp(island: SkyBlockIsland, pos: Position) {
 		val command = warpFor(island, pos)
 		if (command == null) {
-			Note.show(tr("firmament.warp.none", "No warp goes there").string, bad = true)
+			val why = if (RepoManager.itemData.loaded) tr("firmament.warp.none", "No warp goes there")
+			else tr("firmament.warp.none-yet", "The list of warps is still missing")
+			Note.show(why.string, bad = true)
 			return
 		}
 		val nearestWarp = findNearestWarp(island, pos)
