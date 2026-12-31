@@ -264,6 +264,13 @@ dependencies {
 	implementation(libs.repoparser)
 	shadowMe(libs.repoparser)
 
+	// One file is enough for playing. Fabric takes a newer version of any of these if it is installed.
+	include(libs.fabric.api)
+	include(libs.fabric.kotlin)
+	include(libs.rei.fabric)
+	include(libs.architectury.fabric)
+	include(libs.cloth.config.fabric)
+
 	// Dev environment preinstalled mods
 	runtimeOnly(libs.devauth)
 	runtimeOnly(libs.modmenu)
@@ -412,7 +419,17 @@ fun ShadowJar.configureDuplicateStrategy() {
 	failOnDuplicateEntries = true
 }
 
+/** The licence asks for it: whoever gets the mod gets its source too. */
+val sourceArchive by tasks.registering(Exec::class) {
+	val archive = layout.buildDirectory.file("firmament-source.zip")
+	outputs.file(archive)
+	outputs.upToDateWhen { false }
+	onlyIf { file(".git").exists() }
+	commandLine("git", "archive", "--format=zip", "--output=${archive.get().asFile}", "HEAD", ".", ":!web")
+}
+
 mergedSourceSetsJar.configure {
+	from(sourceArchive) { into("META-INF") }
 	from(zipTree(tasks.jar.flatMap { it.archiveFile }))
 	badjar()
 	archiveClassifier.set("merged-source-sets")

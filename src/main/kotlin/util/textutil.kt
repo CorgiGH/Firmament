@@ -182,6 +182,11 @@ fun MutableComponent.clickCommand(command: String): MutableComponent {
 	}
 }
 
+/** Words in chat that do something when they are clicked. */
+fun MutableComponent.link(target: ClickEvent): MutableComponent = withStyle {
+	it.withColor(ChatFormatting.AQUA).withUnderlined(true).withClickEvent(target)
+}
+
 fun MutableComponent.prepend(text: Component): MutableComponent {
 	siblings.addFirst(text)
 	return this

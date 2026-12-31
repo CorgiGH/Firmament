@@ -1,0 +1,488 @@
+{
+ "items": [
+  {
+   "slot": 0,
+   "stack": {
+    "id": "minecraft:diamond",
+    "count": 64,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Enchanted Diamond",
+        "color": "green"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "UNCOMMON",
+         "color": "green",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "ENCHANTED_DIAMOND"
+     }
+    }
+   }
+  },
+  {
+   "slot": 1,
+   "stack": {
+    "id": "minecraft:iron_sword",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Heroic Hyperion",
+        "color": "gold"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Damage: ",
+         "color": "gray"
+        },
+        {
+         "text": "+260",
+         "color": "red"
+        }
+       ],
+       "italic": false
+      },
+      "",
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "LEGENDARY DUNGEON SWORD",
+         "color": "gold",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "HYPERION",
+      "uuid": "0c246991-82b4-45dc-9dd1-000000000001",
+      "enchantments": {
+       "looting": 4,
+       "ultimate_wise": 5,
+       "smite": 7
+      }
+     }
+    }
+   }
+  },
+  {
+   "slot": 2,
+   "stack": {
+    "id": "minecraft:diamond_pickaxe",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Titanium Pickaxe",
+        "color": "blue"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Mining Speed: ",
+         "color": "gray"
+        },
+        {
+         "text": "+310",
+         "color": "green"
+        }
+       ],
+       "italic": false
+      },
+      "",
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "RARE PICKAXE",
+         "color": "blue",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "TITANIUM_PICKAXE",
+      "uuid": "0c246991-82b4-45dc-9dd1-000000000001"
+     }
+    }
+   }
+  },
+  {
+   "slot": 3,
+   "stack": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Enchanted Book",
+        "color": "blue"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Sharpness VI",
+         "color": "blue"
+        }
+       ],
+       "italic": false
+      },
+      "",
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "RARE",
+         "color": "blue",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "ENCHANTED_BOOK",
+      "enchantments": {
+       "sharpness": 6
+      }
+     }
+    }
+   }
+  },
+  {
+   "slot": 4,
+   "stack": {
+    "id": "minecraft:nether_star",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "SkyBlock Menu ",
+        "color": "green"
+       },
+       {
+        "text": "(Click)",
+        "color": "gray"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "View all of your SkyBlock progress.",
+         "color": "gray"
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "SKYBLOCK_MENU"
+     }
+    }
+   }
+  },
+  {
+   "slot": 5,
+   "stack": {
+    "id": "minecraft:bone",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "[Lvl 100] ",
+        "color": "gray"
+       },
+       {
+        "text": "Enderman",
+        "color": "gold"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Combat Pet",
+         "color": "dark_gray"
+        }
+       ],
+       "italic": false
+      },
+      "",
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "LEGENDARY",
+         "color": "gold",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "PET",
+      "petInfo": "{\"type\": \"ENDERMAN\", \"active\": false, \"exp\": 25353230.0, \"tier\": \"LEGENDARY\"}"
+     }
+    }
+   }
+  },
+  {
+   "slot": 6,
+   "stack": {
+    "id": "minecraft:coal",
+    "count": 3,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Enchanted Coal",
+        "color": "green"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "UNCOMMON",
+         "color": "green",
+         "bold": true
+        }
+       ],
+       "italic": false
+      },
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Bazaar Buy Price: ",
+         "color": "gold"
+        },
+        {
+         "text": "1,234 Coins",
+         "color": "yellow"
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "ENCHANTED_COAL"
+     }
+    }
+   }
+  },
+  {
+   "slot": 7,
+   "stack": {
+    "id": "minecraft:cobblestone",
+    "count": 12,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Cobblestone",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "COMMON",
+         "color": "white",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "COBBLESTONE"
+     }
+    }
+   }
+  },
+  {
+   "slot": 8,
+   "stack": {
+    "id": "minecraft:stick",
+    "count": 1,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Not a Real Item",
+        "color": "green"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "UNCOMMON",
+         "color": "green",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "NOT_A_REAL_ITEM"
+     }
+    }
+   }
+  },
+  {
+   "slot": 9,
+   "stack": {
+    "id": "minecraft:oak_planks",
+    "count": 20,
+    "components": {
+     "minecraft:custom_name": {
+      "text": "",
+      "extra": [
+       {
+        "text": "Oak Wood Planks",
+        "color": "white"
+       }
+      ],
+      "italic": false
+     },
+     "minecraft:lore": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "COMMON",
+         "color": "white",
+         "bold": true
+        }
+       ],
+       "italic": false
+      }
+     ],
+     "minecraft:tooltip_display": {
+      "hidden_components": [
+       "minecraft:attribute_modifiers"
+      ]
+     },
+     "minecraft:custom_data": {
+      "id": "OAK_LOG"
+     }
+    }
+   }
+  }
+ ]
+}

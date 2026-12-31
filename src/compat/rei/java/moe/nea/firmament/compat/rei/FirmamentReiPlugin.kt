@@ -1,6 +1,6 @@
 package moe.nea.firmament.compat.rei
 
-import io.github.moulberry.repo.data.NEUCraftingRecipe
+import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry
@@ -9,146 +9,118 @@ import me.shedaniel.rei.api.client.registry.entry.EntryRegistry
 import me.shedaniel.rei.api.client.registry.screen.ExclusionZones
 import me.shedaniel.rei.api.client.registry.screen.OverlayDecider
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
-import me.shedaniel.rei.api.client.registry.transfer.TransferHandler
 import me.shedaniel.rei.api.client.registry.transfer.TransferHandlerRegistry
-import me.shedaniel.rei.api.common.entry.EntryStack
-import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.inventory.ContainerScreen
-import net.minecraft.client.gui.screens.inventory.MenuAccess
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.world.item.ItemStack
+import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionResult
-import net.minecraft.resources.Identifier
-import moe.nea.firmament.compat.rei.recipes.GenericREIRecipeCategory
+import net.minecraft.world.item.ItemStack
+import moe.nea.firmament.Firmament
+import moe.nea.firmament.compat.rei.recipes.SBCraftingRecipe
+import moe.nea.firmament.compat.rei.recipes.SBDisplay
+import moe.nea.firmament.compat.rei.recipes.SBEssenceRecipe
+import moe.nea.firmament.compat.rei.recipes.SBForgeRecipe
 import moe.nea.firmament.compat.rei.recipes.SBKatRecipe
+import moe.nea.firmament.compat.rei.recipes.SBLookUpPage
 import moe.nea.firmament.compat.rei.recipes.SBMobDropRecipe
-import moe.nea.firmament.compat.rei.recipes.SBRecipe
+import moe.nea.firmament.compat.rei.recipes.SBPage
 import moe.nea.firmament.compat.rei.recipes.SBReforgeRecipe
 import moe.nea.firmament.compat.rei.recipes.SBShopRecipe
 import moe.nea.firmament.events.HandledScreenPushREIEvent
-import moe.nea.firmament.features.inventory.CraftingOverlay
 import moe.nea.firmament.features.inventory.storageoverlay.StorageOverlayScreen
-import moe.nea.firmament.repo.ExpensiveItemCacheApi
+import moe.nea.firmament.repo.ItemList
+import moe.nea.firmament.repo.ItemListChoice
+import moe.nea.firmament.repo.ItemOrder
 import moe.nea.firmament.repo.RepoManager
-import moe.nea.firmament.repo.SBItemStack
-import moe.nea.firmament.repo.recipes.SBCraftingRecipeRenderer
-import moe.nea.firmament.repo.recipes.SBEssenceUpgradeRecipeRenderer
-import moe.nea.firmament.repo.recipes.SBForgeRecipeRenderer
-import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SkyblockId
-import moe.nea.firmament.util.guessRecipeId
-import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.skyblockId
-import moe.nea.firmament.util.unformattedString
-
 
 class FirmamentReiPlugin : REIClientPlugin {
-
 	companion object {
-		@RequiresComponents
-		@ExpensiveItemCacheApi
-		fun EntryStack<SBItemStack>.asItemEntry(): EntryStack<ItemStack> {
-			return EntryStack.of(VanillaEntryTypes.ITEM, value.asImmutableItemStack().upgrade())
+		val SKYBLOCK_ITEM_TYPE_ID = Firmament.identifier("skyblockitems")
+
+		/** The list of the normal game has more than a thousand items without a name of their own, one of SkyBlock hardly any. */
+		private const val NORMAL_ITEMS = 100
+
+		/** REI puts a button next to every page and cannot be talked out of it. Here nobody sees it. */
+		private val NOWHERE = Rectangle(-20, -20, 10, 10)
+	}
+
+	/** After everybody else, to see what they have put into the list. */
+	override fun getPriority(): Double = 100.0
+
+	/** In the order of the tabs: first where to get an item, then what can be done with it. */
+	private val pages: List<SBPage<*>>
+		get() = when (ItemList.content) {
+			ItemList.Content.NONE -> listOf()
+			ItemList.Content.OTHER_MOD -> listOf(SBMobDropRecipe, SBEssenceRecipe, SBReforgeRecipe)
+			ItemList.Content.OURS -> listOf(
+				SBCraftingRecipe,
+				SBForgeRecipe,
+				SBShopRecipe,
+				SBMobDropRecipe,
+				SBKatRecipe,
+				SBEssenceRecipe,
+				SBReforgeRecipe,
+				SBLookUpPage,
+			)
 		}
 
-		val SKYBLOCK_ITEM_TYPE_ID = Identifier.fromNamespaceAndPath("firmament", "skyblockitems")
+	/** The first thing to be filled. The pages follow what is decided here. */
+	override fun registerEntries(registry: EntryRegistry) {
+		val wanted = ItemList.wanted()
+		ItemList.source = wanted
+		if (wanted != null) ItemList.filledByOtherMod = registry.entryStacks
+			.filter { (it.value as? ItemStack)?.has(DataComponents.CUSTOM_NAME) == false }
+			.limit(NORMAL_ITEMS.toLong())
+			.count() < NORMAL_ITEMS
+		ItemList.content = when {
+			wanted == null || !RepoManager.itemData.loaded -> ItemList.Content.NONE
+			wanted.choice == ItemListChoice.AUTOMATIC && ItemList.filledByOtherMod == true -> ItemList.Content.OTHER_MOD
+			else -> ItemList.Content.OURS
+		}
+		if (ItemList.content != ItemList.Content.OURS) return
+		registry.removeEntryIf { true }
+		registry.addEntries(
+			ItemOrder.sort(RepoManager.neuRepo.items.items.values).map { SBItemEntryDefinition.getEntry(it.skyblockId) }
+		)
 	}
 
-	@OptIn(ExpensiveItemCacheApi::class)
-	override fun registerTransferHandlers(registry: TransferHandlerRegistry) {
-		if (!RepoManager.shouldLoadREI()) return
-		registry.register(TransferHandler { context ->
-			val screen = context.containerScreen
-			val display = context.display
-			if (display !is SBRecipe) return@TransferHandler TransferHandler.Result.createNotApplicable()
-			val recipe = display.neuRecipe
-			if (recipe !is NEUCraftingRecipe) return@TransferHandler TransferHandler.Result.createNotApplicable()
-			val neuItem = RepoManager.getNEUItem(SkyblockId(recipe.output.itemId))
-				?: error("Could not find neu item ${recipe.output.itemId} which is used in a recipe output")
-			val useSuperCraft = context.isStackedCrafting || RepoManager.TConfig.alwaysSuperCraft
-			if (neuItem.isVanilla && useSuperCraft) return@TransferHandler TransferHandler.Result.createFailed(
-				Component.translatable(
-					"firmament.recipe.novanilla"
-				)
+	override fun registerCollapsibleEntries(registry: CollapsibleEntryRegistry) {
+		if (ItemList.content != ItemList.Content.OURS || ItemList.source?.groups != true) return
+		RepoManager.neuRepo.constants.parents?.parents?.forEach { (parent, children) ->
+			val name = RepoManager.getNEUItem(SkyblockId(parent))?.let { ItemOrder.splitLevel(ItemOrder.nameOf(it)).first }
+			registry.group(
+				Firmament.identifier(SkyblockId(parent).identifier.path),
+				Component.literal(name ?: parent),
+				(children + parent).map { SBItemEntryDefinition.getEntry(SkyblockId(it)) }
 			)
-			var shouldReturn = true
-			if (context.isActuallyCrafting && !useSuperCraft) {
-				val craftingScreen = (screen as? ContainerScreen)
-					?.takeIf { it.title?.string == CraftingOverlay.CRAFTING_SCREEN_NAME }
-				if (craftingScreen == null) {
-					MC.sendCommand("craft")
-					shouldReturn = false
-				}
-				CraftingOverlay.setOverlay(craftingScreen, recipe)
-			}
-			if (context.isActuallyCrafting && useSuperCraft) {
-				shouldReturn = false
-				MC.sendCommand("viewrecipe ${neuItem.guessRecipeId()}")
-			}
-			return@TransferHandler TransferHandler.Result.createSuccessful().blocksFurtherHandling(shouldReturn)
-		})
+		}
 	}
-
-
-	val generics = listOf<GenericREIRecipeCategory<*>>(
-		// Order matters: The order in here is the order in which they show up in REI
-		GenericREIRecipeCategory(SBCraftingRecipeRenderer),
-		GenericREIRecipeCategory(SBForgeRecipeRenderer),
-		GenericREIRecipeCategory(SBEssenceUpgradeRecipeRenderer),
-	)
 
 	override fun registerCategories(registry: CategoryRegistry) {
-		if (!RepoManager.shouldLoadREI()) return
+		pages.forEach { register(registry, it) }
+	}
 
-		registry.add(generics)
-		registry.add(SBMobDropRecipe.Category)
-		registry.add(SBKatRecipe.Category)
-		registry.add(SBReforgeRecipe.Category)
-		registry.add(SBShopRecipe.Category)
+	private fun <T : Any> register(registry: CategoryRegistry, page: SBPage<T>) = registry.add(page) {
+		if (page != SBCraftingRecipe) it.setPlusButtonArea { NOWHERE }
+	}
+
+	override fun registerDisplays(registry: DisplayRegistry) {
+		pages.forEach { register(registry, it) }
+	}
+
+	private fun <T : Any> register(registry: DisplayRegistry, page: SBPage<T>) =
+		registry.registerDisplayGenerator<SBDisplay<T>>(page.categoryIdentifier, page)
+
+	override fun registerTransferHandlers(registry: TransferHandlerRegistry) {
+		registry.register(CraftingButton)
 	}
 
 	override fun registerExclusionZones(zones: ExclusionZones) {
 		zones.register(AbstractContainerScreen::class.java) { HandledScreenPushREIEvent.publish(HandledScreenPushREIEvent(it)).rectangles }
 		zones.register(StorageOverlayScreen::class.java) { it.getBounds() }
-	}
-
-	override fun registerDisplays(registry: DisplayRegistry) {
-		if (!RepoManager.shouldLoadREI()) return
-
-		generics.forEach {
-			it.registerDynamicGenerator(registry)
-		}
-		registry.registerDisplayGenerator(
-			SBReforgeRecipe.catIdentifier,
-			SBReforgeRecipe.DynamicGenerator
-		)
-		registry.registerDisplayGenerator(
-			SBMobDropRecipe.Category.categoryIdentifier,
-			SkyblockMobDropRecipeDynamicGenerator
-		)
-		registry.registerDisplayGenerator(
-			SBShopRecipe.Category.categoryIdentifier,
-			SkyblockShopRecipeDynamicGenerator
-		)
-		registry.registerDisplayGenerator(
-			SBKatRecipe.Category.categoryIdentifier,
-			SkyblockKatRecipeDynamicGenerator
-		)
-	}
-
-	override fun registerCollapsibleEntries(registry: CollapsibleEntryRegistry) {
-		if (!RepoManager.shouldLoadREI()) return
-
-		if (!RepoManager.TConfig.disableItemGroups)
-			RepoManager.neuRepo.constants.parents.parents
-				.forEach { (parent, children) ->
-					registry.group(
-						SkyblockId(parent).identifier,
-						Component.literal(RepoManager.getNEUItem(SkyblockId(parent))?.displayName ?: parent),
-						(children + parent).map { SBItemEntryDefinition.getEntry(SkyblockId(it)) })
-				}
 	}
 
 	override fun registerScreens(registry: ScreenRegistry) {
@@ -162,14 +134,5 @@ class FirmamentReiPlugin : REIClientPlugin {
 			}
 		})
 		registry.registerFocusedStack(SkyblockItemIdFocusedStackProvider)
-	}
-
-	override fun registerEntries(registry: EntryRegistry) {
-		if (!RepoManager.shouldLoadREI()) return
-
-		registry.removeEntryIf { true }
-		RepoManager.neuRepo.items?.items?.values?.forEach { neuItem ->
-			registry.addEntry(SBItemEntryDefinition.getEntry(neuItem.skyblockId))
-		}
 	}
 }

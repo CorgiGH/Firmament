@@ -19,6 +19,8 @@ architectury = "22.1.9"
 modmenu = "21.0.3"
 # Update from https://maven.architectury.dev/me/shedaniel/RoughlyEnoughItems-fabric/ (but is typically late)
 rei = "26.3.824"
+# Update from https://maven.shedaniel.me/me/shedaniel/cloth/cloth-config-fabric/ (REI says which one it needs)
+cloth_config = "26.3.159"
 reidev = "33d8900cd6621816680634fcbae2dd07f1cffbd3"
 
 # Update from https://maven.architectury.dev/dev/architectury/loom/dev.architectury.loom.gradle.plugin/
@@ -92,6 +94,7 @@ architectury = { module = "dev.architectury:architectury", version.ref = "archit
 
 rei_api = { module = "me.shedaniel:RoughlyEnoughItems-api", version.ref = "rei" }
 rei_fabric = { module = "me.shedaniel:RoughlyEnoughItems-fabric", version.ref = "rei" }
+cloth_config_fabric = { module = "me.shedaniel.cloth:cloth-config-fabric", version.ref = "cloth_config" }
 
 rei_dev_api = { module = "com.github.shedaniel.roughlyenoughitems:RoughlyEnoughItems-api", version.ref = "reidev" }
 rei_dev_fabric = { module = "com.github.shedaniel.roughlyenoughitems:RoughlyEnoughItems-fabric", version.ref = "reidev" }

@@ -23,19 +23,15 @@ import moe.nea.firmament.features.inventory.storageoverlay.StoragePageSlot
 import moe.nea.firmament.features.mining.MiningBlockInfoUi
 import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.init.MixinPlugin
-import moe.nea.firmament.repo.HypixelStaticData
 import moe.nea.firmament.repo.ItemCache
 import moe.nea.firmament.repo.RepoDownloadManager
 import moe.nea.firmament.repo.RepoManager
-import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.FirmFormatters.debugPath
 import moe.nea.firmament.util.FirmFormatters.formatBool
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.ScreenUtil
-import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.accessors.messages
-import moe.nea.firmament.util.asBazaarStock
 import moe.nea.firmament.util.collections.InstanceList
 import moe.nea.firmament.util.collections.WeakCache
 import moe.nea.firmament.util.mc.SNbtFormatter
@@ -95,78 +91,6 @@ fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 	thenLiteral("storagename") {
 		storageNameBranch("enderchest", 9) { StoragePageSlot.ofEnderChestPage(it) }
 		storageNameBranch("backpack", 18) { StoragePageSlot.ofBackPackPage(it) }
-	}
-	thenLiteral("repo") {
-		thenLiteral("checkpr") {
-			thenArgument("prnum", IntegerArgumentType.integer(1)) { prnum ->
-				thenExecute {
-					val prnum = this[prnum]
-					source.sendFeedback(tr("firmament.repo.reload.pr", "Temporarily reloading repo from PR #${prnum}."))
-					RepoManager.downloadOverridenBranch("refs/pull/$prnum/head")
-				}
-			}
-		}
-		thenLiteral("reload") {
-			thenLiteral("fetch") {
-				thenExecute {
-					source.sendFeedback(Component.translatable("firmament.repo.reload.network")) // TODO better reporting
-					RepoManager.launchAsyncUpdate()
-				}
-			}
-			thenExecute {
-				source.sendFeedback(Component.translatable("firmament.repo.reload.disk"))
-				Firmament.coroutineScope.launch { RepoManager.reload() }
-			}
-		}
-	}
-	thenLiteral("price") {
-		thenArgument("item", string()) { item ->
-			suggestsList { RepoManager.neuRepo.items.items.keys }
-			thenExecute {
-				val itemName = SkyblockId(get(item))
-				source.sendFeedback(Component.translatableEscape("firmament.price", itemName.neuItem))
-				val bazaarData = HypixelStaticData.bazaarData[itemName.asBazaarStock]
-				if (bazaarData != null) {
-					source.sendFeedback(Component.translatable("firmament.price.bazaar"))
-					source.sendFeedback(
-						Component.translatableEscape("firmament.price.bazaar.productid", bazaarData.productId.bazaarId)
-					)
-					source.sendFeedback(
-						Component.translatableEscape(
-							"firmament.price.bazaar.buy.price",
-							FirmFormatters.formatCommas(bazaarData.quickStatus.buyPrice, 1)
-						)
-					)
-					source.sendFeedback(
-						Component.translatableEscape(
-							"firmament.price.bazaar.buy.order",
-							bazaarData.quickStatus.buyOrders
-						)
-					)
-					source.sendFeedback(
-						Component.translatableEscape(
-							"firmament.price.bazaar.sell.price",
-							FirmFormatters.formatCommas(bazaarData.quickStatus.sellPrice, 1)
-						)
-					)
-					source.sendFeedback(
-						Component.translatableEscape(
-							"firmament.price.bazaar.sell.order",
-							bazaarData.quickStatus.sellOrders
-						)
-					)
-				}
-				val lowestBin = HypixelStaticData.lowestBin[itemName]
-				if (lowestBin != null) {
-					source.sendFeedback(
-						Component.translatableEscape(
-							"firmament.price.lowestbin",
-							FirmFormatters.formatCommas(lowestBin, 1)
-						)
-					)
-				}
-			}
-		}
 	}
 	if (Firmament.DEBUG) thenLiteral(DeveloperFeatures.DEVELOPER_SUBCOMMAND) {
 		thenLiteral("simulate") {

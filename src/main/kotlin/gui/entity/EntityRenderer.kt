@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.entity.EntitySpawnRequest
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.level.Level
@@ -25,7 +26,8 @@ import moe.nea.firmament.util.render.enableScissorWithTranslation
 object EntityRenderer {
 	val fakeWorld: Level get() = MC.lastWorld!!
 	private fun <T : Entity> t(entityType: EntityType<T>): () -> T {
-		return { entityType.create(fakeWorld, EntitySpawnReason.LOAD)!! }
+		// Only for looking at, so it does not matter whether monsters are allowed in this world.
+		return { entityType.create(fakeWorld, EntitySpawnRequest(EntitySpawnReason.LOAD, true))!! }
 	}
 
 	val entityIds: Map<String, () -> LivingEntity> = mapOf(
@@ -122,6 +124,8 @@ object EntityRenderer {
 			return null
 		}
 		var entity = ErrorUtil.catch("") { entityType() }.or { return null }
+		// The game only gives a number to those that live in a world, and draws nobody without one.
+		entity.id = Int.MIN_VALUE
 		for (modifierJson in modifiers) {
 			val modifier = ErrorUtil.notNullOr(
 				modifierJson["type"]?.asString?.let(entityModifiers::get),
@@ -163,9 +167,10 @@ object EntityRenderer {
 	) {
 		var bottomOffset = 0.0
 		var currentEntity = entity
-		val maxSize = entity.iterate { it.firstPassenger as? LivingEntity }
-			.map { it.bbHeight }
-			.sum()
+		val all = entity.iterate { it.firstPassenger as? LivingEntity }
+		val maxSize = all.map { it.bbHeight }.sum()
+		// A dragon is wider than it is high.
+		val scale = minOf(minOf(2F / maxSize, 1F) * entityScale, width / all.maxOf { it.bbWidth })
 		while (true) {
 			currentEntity.tickCount = MC.player?.tickCount ?: 0
 			drawEntity(
@@ -174,7 +179,7 @@ object EntityRenderer {
 				posY,
 				(posX + width).toInt(),
 				(posY + height).toInt(),
-				minOf(2F / maxSize, 1F) * entityScale,
+				scale,
 				-bottomOffset,
 				mouseX,
 				mouseY,

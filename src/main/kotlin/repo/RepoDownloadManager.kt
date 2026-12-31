@@ -1,129 +1,158 @@
 package moe.nea.firmament.repo
 
+import io.github.moulberry.repo.NEURepository
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.OutputStream
+import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
-import java.util.zip.ZipInputStream
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.Dispatchers.IO
+import java.time.LocalDate
+import java.time.ZoneId
+import org.apache.commons.compress.archivers.zip.ZipFile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
-import kotlin.io.path.createDirectories
+import kotlin.io.path.createParentDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
-import kotlin.io.path.inputStream
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.isDirectory
+import kotlin.io.path.moveTo
 import kotlin.io.path.outputStream
 import kotlin.io.path.readText
+import kotlin.io.path.useDirectoryEntries
 import kotlin.io.path.writeText
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.Firmament.logger
-import moe.nea.firmament.repo.RepoDownloadManager.latestSavedVersionHash
-import moe.nea.firmament.util.iterate
 import moe.nea.firmament.util.net.HttpUtil
 
+object RepoDownloadManager : RepoDownloader(Firmament.DATA_DIR)
 
-object RepoDownloadManager {
+/** Keeps the item data in [folder] and exchanges it for newer data once that is complete. */
+open class RepoDownloader(
+	private val folder: Path,
+	private val api: String = "https://api.github.com",
+	private val site: String = "https://github.com",
+	/** With fewer items than this something is wrong with the data. */
+	private val fewestItems: Int = 5_000,
+	/** For how long a connection may be silent. */
+	private val patience: Duration = 30.seconds,
+) {
+	val repoSavedLocation: Path = folder.resolve("repo-extracted")
+	private val versionFile = folder.resolve("loaded-repo-sha.txt")
+	private val incoming = folder.resolve("repo-new")
+	private val outgoing = folder.resolve("repo-old")
 
-	val repoSavedLocation = Firmament.DATA_DIR.resolve("repo-extracted")
-	val repoMetadataLocation = Firmament.DATA_DIR.resolve("loaded-repo-sha.txt")
-
-	private fun loadSavedVersionHash(): String? =
-		if (repoSavedLocation.exists()) {
-			if (repoMetadataLocation.exists()) {
-				try {
-					repoMetadataLocation.readText().trim()
-				} catch (e: IOException) {
-					null
-				}
-			} else {
-				null
-			}
-		} else null
-
-	private fun saveVersionHash(versionHash: String) {
-		latestSavedVersionHash = versionHash
-		repoMetadataLocation.writeText(versionHash)
-	}
-
-	var latestSavedVersionHash: String? = loadSavedVersionHash()
+	/** The version of the data on the disk. */
+	var latestSavedVersionHash: String? = runCatching { versionFile.readText().trim() }.getOrNull()
 		private set
 
+	/** The day on which the data on the disk was fetched. */
+	fun fetchedOn(): LocalDate? = runCatching {
+		LocalDate.ofInstant(versionFile.getLastModifiedTime().toInstant(), ZoneId.systemDefault())
+	}.getOrNull()
+
+	/** Whether the data on the disk can be used. */
+	fun hasData(): Boolean {
+		// The game was closed while the old data made room for the new one.
+		if (!repoSavedLocation.exists() && outgoing.exists()) outgoing.moveTo(repoSavedLocation)
+		return isComplete(repoSavedLocation)
+	}
+
+	private fun isComplete(data: Path): Boolean {
+		val items = data.resolve("items")
+		return items.isDirectory() && items.useDirectoryEntries { it.count() } >= fewestItems
+	}
+
 	@Serializable
-	private class GithubCommitsResponse(val sha: String)
-
-	private suspend fun requestLatestGithubSha(branchOverride: String?): String? {
-		if (RepoManager.TConfig.branch == "prerelease") {
-			RepoManager.TConfig.branch = "master"
-		}
-		val response =
-			HttpUtil.request("https://api.github.com/repos/${RepoManager.TConfig.username}/${RepoManager.TConfig.reponame}/commits/${branchOverride ?: RepoManager.TConfig.branch}")
-				.forJson<GithubCommitsResponse>()
-				.await()
-		return response.sha
-	}
-
-	private suspend fun downloadGithubArchive(url: String): Path = withContext(IO) {
-		val response = HttpUtil.request(url)
-		val targetFile = Files.createTempFile("firmament-repo", ".zip")
-		Files.newOutputStream(targetFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE)
-			.use { outputStream ->
-				response.forInputStream().await().use { inputStream ->
-					inputStream.copyTo(outputStream)
-				}
-			}
-		targetFile
-	}
+	private class Commit(val sha: String)
 
 	/**
-	 * Downloads the latest repository from github, setting [latestSavedVersionHash].
-	 * @return true, if an update was performed, false, otherwise (no update needed, or wasn't able to complete update)
+	 * Exchanges the data on the disk if there is something newer, or in any case with [force]. When anything goes wrong
+	 * this is an exception, and the old data stays.
+	 * @return whether there is other data on the disk now
 	 */
-	suspend fun downloadUpdate(force: Boolean, branch: String? = null): Boolean =
-		withContext(CoroutineName("Repo Update Check")) {
-			val latestSha = requestLatestGithubSha(branch)
-			if (latestSha == null) {
-				logger.warn("Could not request github API to retrieve latest REPO sha.")
-				return@withContext false
+	suspend fun downloadUpdate(
+		force: Boolean, repo: String, branch: String, progress: (ItemData.Work) -> Unit = {},
+	): Boolean = withContext(Dispatchers.IO) {
+		val answer = ByteArrayOutputStream()
+		fetch("$api/repos/$repo/commits/$branch", answer)
+		val newest = Firmament.json.decodeFromString<Commit>(answer.toString(Charsets.UTF_8)).sha
+		if (newest == latestSavedVersionHash && !force) return@withContext false
+		logger.info("Exchanging item data $latestSavedVersionHash for $newest")
+		val zip = Files.createTempFile("firmament-items", ".zip")
+		try {
+			progress(ItemData.Work.Downloading(0))
+			zip.outputStream().use { file ->
+				fetch("$site/$repo/archive/$newest.zip", file) { progress(ItemData.Work.Downloading(it)) }
 			}
-			val currentSha = loadSavedVersionHash()
-			if (latestSha != currentSha || force) {
-				val requestUrl =
-					"https://github.com/${RepoManager.TConfig.username}/${RepoManager.TConfig.reponame}/archive/$latestSha.zip"
-				logger.info("Planning to upgrade repository from $currentSha to $latestSha from $requestUrl")
-				val zipFile = downloadGithubArchive(requestUrl)
-				logger.info("Download repository zip file to $zipFile. Deleting old repository")
-				withContext(IO) { repoSavedLocation.toFile().deleteRecursively() }
-				logger.info("Extracting new repository")
-				withContext(IO) { extractNewRepository(zipFile) }
-				logger.info("Repository loaded on disk.")
-				saveVersionHash(latestSha)
-				return@withContext true
-			} else {
-				logger.debug("Repository on latest sha $currentSha. Not performing update")
-				return@withContext false
-			}
+			unpack(zip) { progress(ItemData.Work.Unpacking(it)) }
+			if (!isComplete(incoming)) throw IOException("The new item data is not complete")
+			// Reading it once shows whether this version of the mod understands it.
+			NEURepository.of(incoming).reload()
+			exchange()
+		} finally {
+			zip.deleteIfExists()
+			incoming.toFile().deleteRecursively()
 		}
+		latestSavedVersionHash = newest
+		versionFile.writeText(newest)
+		true
+	}
 
-	private fun extractNewRepository(zipFile: Path) {
-		repoSavedLocation.createDirectories()
-		ZipInputStream(zipFile.inputStream()).use { cis ->
+	/** Anything but a plain yes is an exception, and so is a connection that goes silent. */
+	private suspend fun fetch(url: String, target: OutputStream, progress: (Long) -> Unit = {}) {
+		val request = HttpUtil.request(url)
+		request.request.timeout(patience.toJavaDuration())
+		val response = request.execute(HttpResponse.BodyHandlers.ofInputStream()).await()
+		response.body().use { body ->
+			if (response.statusCode() != 200) throw IOException("$url answered with ${response.statusCode()}")
+			val buffer = ByteArray(1 shl 16)
+			var total = 0L
 			while (true) {
-				val entry = cis.nextEntry ?: break
-				if (entry.isDirectory) continue
-				val extractedLocation =
-					repoSavedLocation.resolve(
-						entry.name.substringAfter('/', missingDelimiterValue = "")
-					)
-				if (repoSavedLocation !in extractedLocation.iterate { it.parent }) {
-					logger.error("Firmament detected an invalid zip file. This is a potential security risk, please report this in the Firmament discord.")
-					throw RuntimeException("Firmament detected an invalid zip file. This is a potential security risk, please report this in the Firmament discord.")
-				}
-				extractedLocation.parent.createDirectories()
-				extractedLocation.outputStream().use { cis.copyTo(it) }
+				val count = withTimeoutOrNull(patience) { runInterruptible { body.read(buffer) } }
+					?: throw IOException("$url went silent after $total bytes")
+				if (count < 0) break
+				target.write(buffer, 0, count)
+				total += count
+				progress(total)
 			}
 		}
 	}
 
+	private fun unpack(zip: Path, progress: (Int) -> Unit) {
+		incoming.toFile().deleteRecursively()
+		val root = incoming.toAbsolutePath().normalize()
+		ZipFile.builder().setPath(zip).get().use { archive ->
+			val files = archive.entries.toList().filter { !it.isDirectory }
+			for ((index, file) in files.withIndex()) {
+				if (file.isUnixSymlink) throw IOException("${file.name} is a link and not a file")
+				// Everything lies in one folder that is named after the version. What counts is where a file ends up.
+				val target = root.resolve(file.name.substringAfter('/')).normalize()
+				if (!target.startsWith(root)) throw IOException("${file.name} does not belong to the item data")
+				target.createParentDirectories()
+				archive.getInputStream(file).use { Files.copy(it, target) }
+				progress(100 * index / files.size)
+			}
+		}
+	}
 
+	private fun exchange() {
+		outgoing.toFile().deleteRecursively()
+		if (repoSavedLocation.exists()) repoSavedLocation.moveTo(outgoing)
+		try {
+			incoming.moveTo(repoSavedLocation)
+		} catch (e: IOException) {
+			if (outgoing.exists()) outgoing.moveTo(repoSavedLocation)
+			throw e
+		}
+		outgoing.toFile().deleteRecursively()
+	}
 }

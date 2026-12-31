@@ -20,7 +20,7 @@ public class PatchLegacyTexturePathsIntoArmorLayers {
 
 	@Inject(method = "getTextureLocation", at = @At("HEAD"), cancellable = true)
 	private void replaceWith1201TextureIfExists(EquipmentClientInfo.LayerType layerType, CallbackInfoReturnable<Identifier> cir) {
-		if (!CustomSkyBlockTextures.TConfig.INSTANCE.getEnableLegacyMinecraftCompat())
+		if (!CustomSkyBlockTextures.TConfig.INSTANCE.getEnabled())
 			return;
 		var resourceManager = MC.INSTANCE.getResourceManager();
 		// legacy format: "assets/{identifier.namespace}/textures/models/armor/{identifier.path}_layer_{isLegs ? 2 : 1}{suffix}.png"

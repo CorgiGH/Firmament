@@ -71,6 +71,5 @@ private constructor(
 		get() = RepoManager.miningData.customMiningAreas[this]?.isSpecialMining ?: false
 
 	val userFriendlyName
-		get() = RepoManager.neuRepo.constants.islands.areaNames
-			.getOrDefault(locrawMode, locrawMode)
+		get() = RepoManager.neuRepo.constants.islands?.areaNames?.get(locrawMode) ?: locrawMode
 }

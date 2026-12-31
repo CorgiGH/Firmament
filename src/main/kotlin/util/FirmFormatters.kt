@@ -10,7 +10,9 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import net.minecraft.network.chat.Component
 import net.minecraft.core.BlockPos
@@ -41,6 +43,24 @@ object FirmFormatters {
 		shortIf(double, 1_000.0, "k") { return it }
 		shortIf(double, 1.0, "") { return it }
 		return double.toString()
+	}
+
+	/** For places with hardly any room: 800, 1.3K, 83K or 2M. */
+	fun formatShortest(number: Double): String = shortFormat(number).uppercase().replace(".0", "")
+
+	/** Coins the way Hypixel writes them: 1,250 in full, everything from 100,000 up as 124K, 1.2M or 3.4B. */
+	fun formatPrice(price: Double): String = when {
+		price < 99.95 -> oneDecimal(price, "")
+		price < 99_999.5 -> formatCommas(price.roundToLong())
+		price < 999_500 -> "${(price / 1_000).roundToLong()}K"
+		price < 999_950_000 -> oneDecimal(price / 1_000_000, "M")
+		else -> oneDecimal(price / 1_000_000_000, "B")
+	}
+
+	private fun oneDecimal(value: Double, unit: String): String {
+		val tenths = (value * 10).roundToLong()
+		val decimal = if (tenths % 10 == 0L) "" else ".${tenths % 10}"
+		return formatCommas(tenths / 10) + decimal + unit
 	}
 
 	fun formatCommas(int: Int, segments: Int = 3): String = formatCommas(int.toLong(), segments)
@@ -95,7 +115,7 @@ object FirmFormatters {
 				sb.append(milliTime).append("ms")
 			} else if (duration.absoluteValue < 5.seconds && deciseconds != 0) {
 				sb.append(seconds).append('.').append(deciseconds.digitToChar()).append("s")
-			} else {
+			} else if (seconds > 0 || duration.absoluteValue < 1.minutes) {
 				sb.append(seconds).append("s")
 			}
 			Unit

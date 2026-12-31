@@ -6,71 +6,62 @@ import io.github.moulberry.repo.data.NEUItem
 import io.github.moulberry.repo.data.NEURecipe
 import io.github.moulberry.repo.data.Rarity
 import java.nio.file.Path
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import net.minecraft.client.Minecraft
-import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket
-import net.minecraft.world.item.crafting.SelectableRecipe
-import net.minecraft.util.StringRepresentable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.minutes
+import net.minecraft.network.chat.Component
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.Firmament.logger
 import moe.nea.firmament.events.ReloadRegistrationEvent
+import moe.nea.firmament.gui.config.ManagedOption
 import moe.nea.firmament.util.ErrorUtil
-import moe.nea.firmament.util.MC
-import moe.nea.firmament.util.MinecraftDispatcher
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.TestUtil
+import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
-import moe.nea.firmament.util.tr
 
 object RepoManager {
 	@Config
-	object TConfig : ManagedConfig("repo", Category.META) {
-		var username by string("username") { "NotEnoughUpdates" }
-		var reponame by string("reponame") { "NotEnoughUpdates-REPO" }
-		var branch by string("branch") { "master" }
-		val autoUpdate by toggle("autoUpdate") { true }
-		val reset by button("reset") {
+	object TConfig : ManagedConfig("repo", Category.ITEMS) {
+		val itemList by choice("item-list") { ItemListChoice.AUTOMATIC }
+		val itemGroups by toggle("item-groups") { true }
+		val redownload by button("redownload") { launchUpdate() }
+
+		var username by debugOnly(string("username") { "NotEnoughUpdates" })
+		var reponame by debugOnly(string("reponame") { "NotEnoughUpdates-REPO" })
+		var branch by debugOnly(string("branch") { "master" })
+		val reset by debugOnly(button("reset") {
 			username = "NotEnoughUpdates"
 			reponame = "NotEnoughUpdates-REPO"
 			branch = "master"
 			markDirty()
+		})
+		val reload by debugOnly(button("reload") {
+			Firmament.coroutineScope.launch(Dispatchers.IO) { reloadSync() }
+		})
+
+		override fun liveText(option: ManagedOption<*>, kind: String): Component? = when (option.propertyName to kind) {
+			"item-list" to "description" -> Component.literal(ItemList.sentence)
+			"redownload" to "description" -> Component.literal(itemData.sentence)
+			"redownload" to "button" -> Component.literal(itemData.button)
+			else -> null
 		}
-		val enableREI by toggle("enable-rei") { true }
-		val disableItemGroups by toggle("disable-item-groups") { true }
-		val reload by button("reload") {
-			markDirty()
-			Firmament.coroutineScope.launch {
-				RepoManager.reload()
-			}
-		}
-		val redownload by button("redownload") {
-			markDirty()
-			RepoManager.launchAsyncUpdate(true)
-		}
-		val alwaysSuperCraft by toggle("enable-super-craft") { true }
-		var warnForMissingItemListMod by toggle("warn-for-missing-item-list-mod") { true }
-		val perfectRenders by choice("perfect-renders") { PerfectRender.RENDER }
 	}
 
-	enum class PerfectRender(val label: String) : StringRepresentable {
-		NOTHING("nothing"),
-		RENDER("render"),
-		RENDER_AND_TEXT("text"),
-		;
+	/** Where the item data stands. */
+	@Volatile
+	var itemData = ItemData()
+		private set
 
-		fun rendersPerfectText() = this == RENDER_AND_TEXT
-		fun rendersPerfectVisuals() = this == RENDER || this == RENDER_AND_TEXT
-
-		override fun getSerializedName(): String = label
-	}
-
-	val currentDownloadedSha by RepoDownloadManager::latestSavedVersionHash
-
-	var recentlyFailedToUpdateItemList = false
+	/** Goes up whenever other data has been read. */
+	@Volatile
+	var dataVersion = 0
+		private set
 
 	val essenceRecipeProvider = EssenceRecipeProvider()
 	val recipeCache = BetterRepoRecipeCache(essenceRecipeProvider, ReforgeStore)
@@ -93,15 +84,6 @@ object RepoManager {
 			registerReloadListener(enchantedBookCache)
 			registerReloadListener(enchantData)
 			ReloadRegistrationEvent.publish(ReloadRegistrationEvent(this))
-			registerReloadListener {
-				if (TestUtil.isInTest) return@registerReloadListener
-				Firmament.coroutineScope.launch(MinecraftDispatcher) {
-					if (!trySendClientboundUpdateRecipesPacket()) {
-						logger.warn("Failed to issue a ClientboundUpdateRecipesPacket (to reload REI). This may lead to an outdated item list.")
-						recentlyFailedToUpdateItemList = true
-					}
-				}
-			}
 		}
 	}
 
@@ -113,45 +95,49 @@ object RepoManager {
 	fun getRecipesFor(skyblockId: SkyblockId): Set<NEURecipe> = recipeCache.recipes[skyblockId] ?: setOf()
 	fun getUsagesFor(skyblockId: SkyblockId): Set<NEURecipe> = recipeCache.usages[skyblockId] ?: setOf()
 
-	private fun trySendClientboundUpdateRecipesPacket(): Boolean {
-		return Minecraft.getInstance().level != null && Minecraft.getInstance().connection?.handleUpdateRecipes(
-			ClientboundUpdateRecipesPacket(mutableMapOf(), SelectableRecipe.SingleInputSet.empty())
-		) != null
-	}
-
-	init {
-		ClientTickEvents.START_LEVEL_TICK.register(ClientTickEvents.StartLevelTick {
-			if (recentlyFailedToUpdateItemList && trySendClientboundUpdateRecipesPacket())
-				recentlyFailedToUpdateItemList = false
-		})
-	}
-
 	fun getNEUItem(skyblockId: SkyblockId): NEUItem? = neuRepo.items.getItemBySkyblockId(skyblockId.neuItem)
 
-	fun downloadOverridenBranch(branch: String) {
-		Firmament.coroutineScope.launch {
-			RepoDownloadManager.downloadUpdate(true, branch)
-			reload()
+	/** Looks for newer data in the background, or fetches it again in any case with [force]. */
+	fun launchUpdate(force: Boolean = false, branch: String = TConfig.branch) {
+		if (itemData.work != null) return
+		Firmament.coroutineScope.launch(Dispatchers.IO) { update(force, branch) }
+	}
+
+	private val updating = Mutex()
+
+	private suspend fun update(force: Boolean = false, branch: String = TConfig.branch) = updating.withLock {
+		itemData = itemData.copy(work = ItemData.Work.Asking, failed = false)
+		itemData = try {
+			val repo = "${TConfig.username}/${TConfig.reponame}"
+			val exchanged = RepoDownloadManager.downloadUpdate(force || !itemData.loaded, repo, branch) {
+				itemData = itemData.copy(work = it)
+			}
+			if (exchanged) reloadSync()
+			itemData.copy(work = null, checkedAt = TimeMark.now(), failed = !itemData.loaded)
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			logger.warn("Could not update the item data", e)
+			itemData.copy(work = null, failed = true)
 		}
 	}
 
-	fun launchAsyncUpdate(force: Boolean = false) {
-		Firmament.coroutineScope.launch {
-			RepoDownloadManager.downloadUpdate(force)
-			reload()
+	/** What is on the disk comes first, then the look for something newer, until that has worked once. */
+	private suspend fun start() {
+		if (RepoDownloadManager.hasData()) reloadSync()
+		update()
+		var pause = 1.minutes
+		while (itemData.failed) {
+			delay(pause)
+			// The player may have pressed the button in the meantime.
+			if (itemData.failed) update()
+			pause = if (pause < 5.minutes) 5.minutes else 15.minutes
 		}
 	}
 
 	fun reloadForTest(from: Path) {
 		neuRepo = makeNEURepository(from)
 		reloadSync()
-	}
-
-
-	suspend fun reload() {
-		withContext(Dispatchers.IO) {
-			reloadSync()
-		}
 	}
 
 	fun reloadSync() {
@@ -161,13 +147,9 @@ object RepoManager {
 			logger.info("Repo reload completed.")
 		} catch (exc: NEURepositoryException) {
 			ErrorUtil.softError("Failed to reload repository", exc)
-			MC.sendChat(
-				tr(
-					"firmament.repo.reloadfail",
-					"Failed to reload repository. This will result in some mod features not working."
-				)
-			)
 		}
+		itemData = itemData.copy(loaded = !neuRepo.items.items.isNullOrEmpty(), from = RepoDownloadManager.fetchedOn())
+		dataVersion++
 	}
 
 	private var wasInitialized = false
@@ -179,13 +161,7 @@ object RepoManager {
 			return
 		}
 		neuRepo = makeNEURepository(RepoDownloadManager.repoSavedLocation)
-		if (TConfig.autoUpdate) {
-			launchAsyncUpdate()
-		} else {
-			Firmament.coroutineScope.launch {
-				reload()
-			}
-		}
+		Firmament.coroutineScope.launch(Dispatchers.IO) { start() }
 	}
 
 	init {
@@ -212,6 +188,4 @@ object RepoManager {
 	fun getRepoRef(): String {
 		return "${TConfig.username}/${TConfig.reponame}#${TConfig.branch}"
 	}
-
-	fun shouldLoadREI(): Boolean = TConfig.enableREI
 }

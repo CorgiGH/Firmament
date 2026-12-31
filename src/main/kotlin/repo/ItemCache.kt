@@ -45,12 +45,12 @@ import moe.nea.firmament.util.LegacyTagParser
 import moe.nea.firmament.util.MinecraftDispatcher
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.TestUtil
+import moe.nea.firmament.util.darkGrey
 import moe.nea.firmament.util.directLiteralStringContent
 import moe.nea.firmament.util.mc.DataComponentAccessor
 import moe.nea.firmament.util.mc.DataComponentMutator
 import moe.nea.firmament.util.mc.FirmamentDataComponentTypes
 import moe.nea.firmament.util.mc.LazyItemStack
-import moe.nea.firmament.util.mc.appendLore
 import moe.nea.firmament.util.mc.displayNameAccordingToNbt
 import moe.nea.firmament.util.mc.loadItemFromNbt
 import moe.nea.firmament.util.mc.loreAccordingToNbt
@@ -58,6 +58,8 @@ import moe.nea.firmament.util.mc.modifyLore
 import moe.nea.firmament.util.mc.setCustomName
 import moe.nea.firmament.util.mc.setSkullOwner
 import moe.nea.firmament.util.skyblockId
+import moe.nea.firmament.util.titleCase
+import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.transformEachRecursively
 
 object ItemCache : IReloadable {
@@ -101,19 +103,15 @@ object ItemCache : IReloadable {
 		return this
 	}
 
+	/** Stands in for an item that this version of the game cannot show. Its name and text are still right. */
 	fun brokenItemStack(neuItem: NEUItem?, idHint: SkyblockId? = null): LazyItemStack {
-		return LazyItemStack.build(Items.PAINTING) {
-			setCustomName(Component.literal(neuItem?.displayName ?: idHint?.neuItem ?: "null"))
-			appendLore(
-				listOf(
-					Component.translatableEscape(
-						"firmament.repo.brokenitem",
-						(neuItem?.skyblockItemId ?: idHint ?: "null")
-					)
-				)
-			)
+		val id = neuItem?.skyblockItemId ?: idHint?.neuItem ?: "null"
+		return LazyItemStack.build(Items.PAPER) {
+			displayNameAccordingToNbt = neuItem?.let { un189Lore(it.displayName) } ?: Component.literal(titleCase(id))
+			loreAccordingToNbt = neuItem?.lore.orEmpty().map { un189Lore(it) } +
+				tr("firmament.repo.brokenitem", "No picture for this item yet").darkGrey()
 			set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().apply {
-				put("ID", StringTag.valueOf(neuItem?.skyblockItemId ?: idHint?.neuItem ?: "null"))
+				put("ID", StringTag.valueOf(id))
 			}))
 			set(FirmamentDataComponentTypes.IS_BROKEN, true)
 		}
@@ -191,7 +189,7 @@ object ItemCache : IReloadable {
 			itemInstance.displayNameAccordingToNbt = un189Lore(displayName)
 			return itemInstance.finish()
 		} catch (e: Exception) {
-			e.printStackTrace()
+			logger.error("No picture for $skyblockItemId", e)
 			return brokenItemStack(this)
 		}
 	}

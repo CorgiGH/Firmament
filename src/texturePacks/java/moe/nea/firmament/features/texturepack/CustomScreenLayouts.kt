@@ -234,7 +234,7 @@ object CustomScreenLayouts : SimplePreparableReloadListener<List<CustomScreenLay
 
 	@Subscribe
 	fun onScreenOpen(event: ScreenChangeEvent) {
-		if (!CustomSkyBlockTextures.TConfig.allowLayoutChanges) {
+		if (!CustomSkyBlockTextures.TConfig.enabled) {
 			activeScreenOverride = null
 			return
 		}
