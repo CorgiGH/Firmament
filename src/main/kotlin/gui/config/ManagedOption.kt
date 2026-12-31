@@ -1,10 +1,9 @@
 package moe.nea.firmament.gui.config
 
-import io.github.notenoughupdates.moulconfig.observer.GetSetter
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import moe.nea.firmament.util.ErrorUtil
 import moe.nea.firmament.util.data.ManagedConfig
@@ -14,27 +13,48 @@ class ManagedOption<T : Any>(
 	val propertyName: String,
 	val default: () -> T,
 	val handler: ManagedConfig.OptionHandler<T>
-) : ReadWriteProperty<Any?, T>, GetSetter<T> {
-	override fun set(newValue: T) {
-		this.value = newValue
-	}
-
-	override fun get(): T {
-		return this.value
-	}
-
-	val rawLabelText = "firmament.config.${element.name}.${propertyName}"
+) : ReadWriteProperty<Any?, T> {
+	/** "group.option", the way it is written in the [moe.nea.firmament.gui.window.Catalogue]. */
+	val id = "${element.name}.$propertyName"
+	val rawLabelText = "firmament.config.$id"
 	val labelText: Component = Component.translatable(rawLabelText)
-	val descriptionTranslationKey = "firmament.config.${element.name}.${propertyName}.description"
-	val labelDescription: Component = Component.translatable(descriptionTranslationKey)
 
-	var _actualValue: T? = null
+	/** One short sentence, for the options whose name does not say it all. */
+	val description: Component? get() = extraText("description")
+
+	/** More words under which the search finds this. */
+	val searchWords: String get() = extraText("search")?.string.orEmpty()
+
+	/** What stands on the button of a [ClickHandler]. */
+	val buttonText: Component get() = extraText("button") ?: labelText
+
+	/** What stands in the text field of a [StringHandler] while it is empty. */
+	val hint: Component? get() = extraText("hint")
+
+	private fun extraText(kind: String): Component? {
+		val key = "$rawLabelText.$kind"
+		return element.liveText(this, kind) ?: Component.translatable(key).takeIf { Language.getInstance().has(key) }
+	}
+
+	private var currentValue: T? = null
+
+	/** Whether the player picked this value. Only those are saved, everything else follows [default]. */
+	var isChosen = false
+		private set
+
 	var value: T
-		get() = _actualValue ?: error("Lateinit variable not initialized")
+		get() = currentValue ?: default()
 		set(value) {
-			_actualValue = value
+			currentValue = value
+			isChosen = value != default()
+			element.markDirty()
 			element.onChange(this)
 		}
+
+	/** Back to the start value. */
+	fun reset() {
+		value = default()
+	}
 
 	override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
 		this.value = value
@@ -44,26 +64,20 @@ class ManagedOption<T : Any>(
 		return value
 	}
 
-	fun load(root: JsonElement) {
-		if (root is JsonObject && root.containsKey(propertyName)) {
-			try {
-				value = handler.fromJson(root[propertyName]!!)
-				return
-			} catch (e: Exception) {
-				ErrorUtil.logError(
-					"Exception during loading of config file ${element.name}. This will reset this config.",
-					e
-				)
-			}
+	/** @param saved null if nothing is saved for this option */
+	fun load(saved: JsonElement?) {
+		val chosen = try {
+			saved?.let(handler::fromJson)
+		} catch (e: Exception) {
+			ErrorUtil.logError("Could not read the saved value of $id. It goes back to its start value.", e)
+			null
 		}
-		value = default()
+		isChosen = chosen != null
+		currentValue = chosen ?: default()
+		element.onChange(this)
 	}
 
 	fun toJson(): JsonElement? {
-		return handler.toJson(value)
-	}
-
-	fun appendToGui(guiapp: GuiAppender) {
-		handler.emitGuiElements(this, guiapp)
+		return if (isChosen) handler.toJson(value) else null
 	}
 }

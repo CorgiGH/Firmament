@@ -12,7 +12,7 @@ import moe.nea.firmament.util.data.ManagedConfig
 
 object HideComposterNoises {
 	@Config
-	object TConfig : ManagedConfig("composter", Category.GARDEN) {
+	object TConfig : ManagedConfig("composter") {
 		val hideComposterNoises by toggle("no-more-noises") { false }
 	}
 

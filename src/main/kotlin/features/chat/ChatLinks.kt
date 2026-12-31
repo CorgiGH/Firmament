@@ -24,7 +24,6 @@ import moe.nea.firmament.Firmament
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ModifyChatEvent
 import moe.nea.firmament.events.ScreenRenderPostEvent
-import moe.nea.firmament.jarvis.JarvisIntegration
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
@@ -119,7 +118,7 @@ object ChatLinks {
 		val image = imageFuture.getCompleted() ?: return
 		it.drawContext.pose().pushMatrix()
 		val pos = TConfig.position
-		pos.applyTransformations(JarvisIntegration.jarvis, it.drawContext.pose())
+		pos.applyTransformations(it.drawContext.pose())
 		val scale = min(1F, min((9 * 20F) / image.height, (16 * 20F) / image.width))
 		it.drawContext.pose().scale(scale, scale)
 		it.drawContext.drawTexture(

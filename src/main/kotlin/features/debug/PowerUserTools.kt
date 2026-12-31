@@ -52,7 +52,7 @@ object PowerUserTools {
 		get() = "power-user"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.DEV) {
+	object TConfig : ManagedConfig(identifier, isForDebugging = true) {
 		val showItemIds by toggle("show-item-id") { false }
 		val copyItemId by keyBindingWithDefaultUnbound("copy-item-id")
 		val copyTexturePackId by keyBindingWithDefaultUnbound("copy-texture-pack-id")

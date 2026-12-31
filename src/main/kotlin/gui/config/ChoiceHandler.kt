@@ -1,14 +1,9 @@
 package moe.nea.firmament.gui.config
 
-import io.github.notenoughupdates.moulconfig.gui.HorizontalAlign
-import io.github.notenoughupdates.moulconfig.gui.VerticalAlign
-import io.github.notenoughupdates.moulconfig.gui.component.AlignComponent
-import io.github.notenoughupdates.moulconfig.gui.component.RowComponent
-import io.github.notenoughupdates.moulconfig.gui.component.TextComponent
 import kotlinx.serialization.json.JsonElement
 import kotlin.jvm.optionals.getOrNull
+import net.minecraft.network.chat.Component
 import net.minecraft.util.StringRepresentable
-import moe.nea.firmament.gui.CheckboxComponent
 import moe.nea.firmament.util.ErrorUtil
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.json.KJsonOps
@@ -21,7 +16,10 @@ class ChoiceHandler<E>(
 		@Suppress("UNCHECKED_CAST", "PLATFORM_CLASS_MAPPED_TO_KOTLIN")
 		(universe as java.util.List<*>).toArray(arrayOfNulls<Enum<E>>(0)) as Array<E>
 	}
-	val renderer = EnumRenderer.default<E>()
+
+	fun getName(option: ManagedOption<E>, value: E): Component {
+		return Component.translatable(option.rawLabelText + ".choice." + value.name.lowercase())
+	}
 
 	override fun toJson(element: E): JsonElement? {
 		return codec.encodeStart(KJsonOps.INSTANCE, element)
@@ -35,15 +33,5 @@ class ChoiceHandler<E>(
 			.result()
 			.get()
 			.first
-	}
-
-	override fun emitGuiElements(opt: ManagedOption<E>, guiAppender: GuiAppender) {
-		guiAppender.appendFullRow(TextComponent(opt.labelText.string))
-		for (e in universe) {
-			guiAppender.appendFullRow(RowComponent(
-				AlignComponent(CheckboxComponent(opt, e), { HorizontalAlign.LEFT }, { VerticalAlign.CENTER }),
-				TextComponent(renderer.getName(opt, e).string)
-			))
-		}
 	}
 }

@@ -73,10 +73,6 @@ hypixelmodapi_fabric = "1.0.3+build.1+mc26.1"
 # Update from https://github.com/shedaniel/fabric-asm or https://maven.shedaniel.me/me/shedaniel/mm/
 manninghamMills = "2.4.1"
 
-# Update from https://docs.isxander.dev/yet-another-config-lib/installing-yacl
-# Nvm, they just don't update docs: https://modrinth.com/mod/yacl/versions?l=fabric
-yacl = "3.9.7+26.3-fabric"
-
 # Update from https://maven.shedaniel.me/me/shedaniel/cloth/basic-math/
 basicMath = "0.6.1"
 
@@ -123,7 +119,6 @@ femalegender = { module = "maven.modrinth:female-gender", version.ref = "femaleg
 iris = { module = "maven.modrinth:iris", version.ref = "iris" }
 jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 noChatRestrictions = { module = "maven.modrinth:no-chat-restrictions", version.ref = "noChatRestrictions" }
-yacl = { module = "dev.isxander:yet-another-config-lib", version.ref = "yacl" }
 basicMath = { module = "me.shedaniel.cloth:basic-math", version.ref = "basicMath" }
 classTransform-mixinsTranslator = { module = "net.lenni0451.classtransform:mixinstranslator", version.ref = "classtransform" }
 classTransform-core = { module = "net.lenni0451.classtransform:core", version.ref = "classtransform" }

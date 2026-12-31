@@ -121,6 +121,7 @@ object Firmament {
 			ClientStartedEvent.publish(ClientStartedEvent())
 		})
 		ClientLifecycleEvents.CLIENT_STOPPING.register(ClientLifecycleEvents.ClientStopping {
+			FirmamentConfigLoader.saveAll()
 			logger.info("Shutting down Firmament coroutines")
 			globalJob.cancel()
 		})

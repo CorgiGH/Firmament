@@ -36,9 +36,8 @@ SPDX-License-Identifier: CC0-1.0
 - Support for custom texture packs (loads item models from `firmskyblock:<skyblock id>` before the vanilla model gets
   loaded)
 - Fairy soul highlighter
-- A hud editor powered by [Jarvis](https://github.com/romangraef/jarvis)
-- Basic Config Gui (/firm config). Still needs improvement, but for the basics it's enough. You can also
-  use `/jarvis options` to search through all config options
+- One window for everything, with all settings, all keys and a search
+- Everything it shows on the screen can be moved
 - and more (maintaining a feature list properly is a task for the future).
 
 ## Installation
@@ -60,7 +59,7 @@ You can download Firmament itself on [Modrinth](https://modrinth.com/mod/firmame
 
 ### Usage
 
-Everything is configurable via either `/firm config`, or via `/jarvis options`.
+Press U, or type `/firm`.
 
 ### Recommendations
 

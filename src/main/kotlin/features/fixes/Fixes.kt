@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.WorldKeyboardEvent
+import moe.nea.firmament.gui.config.HudSide
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
@@ -18,13 +19,16 @@ object Fixes {
 		get() = "fixes"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.MISC) { // TODO: split this config
-		val fixUnsignedPlayerSkins by toggle("player-skins") { true }
+	object TConfig : ManagedConfig(identifier) { // TODO: split this config
 		var autoSprint by toggle("auto-sprint") { false }
 		val autoSprintKeyBinding by keyBindingWithDefaultUnbound("auto-sprint-keybinding")
 		val autoSprintUnderWater by toggle("auto-sprint-underwater") { true }
-		var autoSprintHudToggle by toggle("auto-sprint-hud-toggle") { true }
-		val autoSprintHud by position("auto-sprint-hud", 80, 10) { Vector2i() }
+		val autoSprintHudToggle by toggle("auto-sprint-hud-toggle") { true }
+		val autoSprintHud by position(
+			"auto-sprint-hud", 80, 10, HudSide.END, HudSide.END,
+			enabled = { autoSprintHudToggle && autoSprintKeyBinding.isBound },
+			sample = { drawText(it, sprintState(isOn = true)) }
+		) { Vector2i(4, 50) }
 		val peekChat by keyBindingWithDefaultUnbound("peek-chat")
 		val peekChatScroll by toggle("peek-chat-scroll") { false }
 		val hidePotionEffects by toggle("hide-mob-effects") { false }
@@ -53,26 +57,17 @@ object Fixes {
 		cir.returnValue = true
 	}
 
+	private fun sprintState(isOn: Boolean): Component = when {
+		!isOn -> tr("firmament.fixes.auto-sprint.off", "Sprint: off")
+		!TConfig.autoSprintUnderWater && MC.player?.isInWater == true ->
+			tr("firmament.fixes.auto-sprint.under-water", "Sprint: not in water")
+		else -> tr("firmament.fixes.auto-sprint.on", "Sprint: on")
+	}
+
 	@Subscribe
 	fun onRenderHud(it: HudRenderEvent) {
 		if (!TConfig.autoSprintKeyBinding.isBound || !TConfig.autoSprintHudToggle) return
-		it.context.pose().pushMatrix()
-		TConfig.autoSprintHud.applyTransformations(it.context.pose())
-		it.context.text(
-			MC.font, (
-				if (MC.player?.isSprinting == true) {
-					Component.translatable("firmament.fixes.auto-sprint.sprinting")
-				} else if (TConfig.autoSprint) {
-					if (!TConfig.autoSprintUnderWater && MC.player?.isInWater == true)
-						tr("firmament.fixes.auto-sprint.under-water", "In Water")
-					else
-						Component.translatable("firmament.fixes.auto-sprint.on")
-				} else {
-					Component.translatable("firmament.fixes.auto-sprint.not-sprinting")
-				}
-				), 0, 0, -1, true
-		)
-		it.context.pose().popMatrix()
+		TConfig.autoSprintHud.drawText(it.context, sprintState(TConfig.autoSprint))
 	}
 
 	@Subscribe

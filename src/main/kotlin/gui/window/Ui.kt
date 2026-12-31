@@ -131,14 +131,22 @@ class Ui internal constructor(
 		changed: (String) -> Unit = {},
 	) {
 		val seen = Hit(hint.ifEmpty { key }, x, y, width, height).within(clip) ?: return
-		val field = screen.field(key, value, hint, max)
+		val field = screen.field(key, value, hint, max, width - 8)
 		field.changed = changed
 		field.done = done
 		field.box.setRectangle(width - 8, 9, x + 4, y + (height - 8) / 2)
-		if (!field.box.isFocused && field.box.value != value) field.box.value = value
+		if (!field.box.isFocused) {
+			if (field.box.value != value) field.box.value = value
+			// Of a text that is too long the beginning says more than the end.
+			field.box.moveCursorToStart(false)
+		}
 		screen.areas.add(UiScreen.Area(seen, field = field))
 		fill(x, y, width, height, Theme.PANEL or 0xFF000000.toInt())
 		outline(x, y, width, height, if (field.box.isFocused) Theme.GOLD else Theme.LINE)
+		if (field.box.value.isEmpty()) {
+			val cursor = if (field.box.isFocused) 7 else 0
+			text(hint, x + 4 + cursor, y + (height - 8) / 2, Theme.OFF, width - 8 - cursor)
+		}
 		field.box.extractRenderState(graphics, mouseX, mouseY, partial)
 	}
 

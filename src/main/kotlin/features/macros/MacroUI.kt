@@ -8,7 +8,6 @@ import io.github.notenoughupdates.moulconfig.xml.Bind
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.commands.thenExecute
 import moe.nea.firmament.events.CommandEvent
-import moe.nea.firmament.gui.config.AllConfigsGui.toObservableList
 import moe.nea.firmament.gui.config.KeyBindingStateManager
 import moe.nea.firmament.keybindings.SavedKeyBinding
 import moe.nea.firmament.util.MC
@@ -93,7 +92,7 @@ class MacroUI {
 		val commands = commands.mapTo(ObservableList(mutableListOf())) { Command(it.command, this) }
 
 		@field:Bind("editableCommands")
-		val editableCommands = this.commands.toObservableList()
+		val editableCommands = ObservableList(this.commands)
 
 		@Bind
 		fun addOption() {
@@ -255,7 +254,7 @@ class MacroUI {
 		fun commandR() = StructuredText.of(command)
 
 		@field:Bind("combo")
-		val combo = action.keySequence.map { KeyBindingEditor(it, this) }.toObservableList()
+		val combo = ObservableList(action.keySequence.map { KeyBindingEditor(it, this) })
 
 		@Bind
 		fun formattedCombo() =

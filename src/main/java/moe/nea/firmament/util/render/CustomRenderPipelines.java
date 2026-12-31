@@ -45,14 +45,6 @@ public class CustomRenderPipelines {
 		.withVertexBinding(0, CustomVertexFormats.POSITION_TEX_COLOR_RADIUS)
 		.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 		.build();
-	public static final RenderPipeline PARALLAX_CAPE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
-		.withLocation(Firmament.identifier("parallax_cape"))
-		.withFragmentShader(Firmament.identifier("cape/parallax"))
-		.withBindGroupLayout(BindGroupLayouts.SAMPLER1)
-		.withBindGroupLayout(CustomBindGroupLayouts.SAMPLER3)
-		.withBindGroupLayout(CustomBindGroupLayouts.ANIMATION_DATA)
-		.withColorTargetState(ColorTargetState.DEFAULT)
-		.build();
 	public static final RenderPipeline OMNIPRESENT_LINES = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
 		.withLocation(Firmament.identifier("omnipresent_lines"))
 		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))

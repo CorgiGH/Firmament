@@ -1,6 +1,5 @@
 package moe.nea.firmament.features.items
 
-import io.github.notenoughupdates.moulconfig.ChromaColour
 import java.util.LinkedList
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
@@ -24,11 +23,12 @@ object BlockZapperOverlay {
 		get() = "block-zapper-overlay"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.ITEMS) {
-		var blockZapperOverlay by toggle("block-zapper-overlay") { false }
-		val color by colour("color") { ChromaColour.fromStaticRGB(160, 0, 0, 60) }
-		var undoKey by keyBindingWithDefaultUnbound("undo-key")
+	object TConfig : ManagedConfig(identifier) {
+		val blockZapperOverlay by toggle("block-zapper-overlay") { false }
+		val undoKey by keyBindingWithDefaultUnbound("undo-key")
 	}
+
+	private const val COLOR = 0x3CA00000
 
 	val bannedZapper: List<Block> = listOf<Block>(
 		Blocks.WHEAT,
@@ -121,10 +121,10 @@ object BlockZapperOverlay {
 			RenderInWorldContext.renderInWorld(event) {
 				if (MC.player?.isShiftKeyDown ?: false) {
 					zapperBlocks.forEach {
-						block(it, TConfig.color.getEffectiveColourRGB())
+						block(it, COLOR)
 					}
 				} else {
-					sharedVoxelSurface(zapperBlocks, TConfig.color.getEffectiveColourRGB())
+					sharedVoxelSurface(zapperBlocks, COLOR)
 				}
 			}
 		}

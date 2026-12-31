@@ -1,0 +1,6 @@
+{"items":[
+{"slot":0,"id":"minecraft:diamond_shovel","name":"§5Heroic Aspect of the Void","data":{"id":"ASPECT_OF_THE_VOID","ethermerge":1,"tuned_transmission":2}},
+{"slot":1,"id":"minecraft:bone","name":"§6Withered Bonemerang","data":{"id":"BONE_BOOMERANG"}},
+{"slot":2,"id":"minecraft:flint","name":"§5Block Zapper","data":{"id":"BLOCK_ZAPPER"}},
+{"slot":3,"id":"minecraft:player_head","name":"§5Etherwarp Conduit","data":{"id":"ETHERWARP_CONDUIT"}}
+]}

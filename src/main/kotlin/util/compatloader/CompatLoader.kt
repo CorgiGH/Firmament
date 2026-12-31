@@ -9,7 +9,7 @@ import moe.nea.firmament.Firmament
 open class CompatLoader<T : Any>(val kClass: Class<T>) {
 	constructor(kClass: KClass<T>) : this(kClass.java)
 
-	val loader: ServiceLoader<T> = ServiceLoader.load(kClass)
+	val loader: ServiceLoader<T> = ServiceLoader.load(kClass, kClass.classLoader)
 	val allValidInstances by lazy {
 		loader.reload()
 		loader.stream()

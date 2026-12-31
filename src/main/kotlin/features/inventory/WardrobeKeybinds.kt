@@ -61,7 +61,7 @@ object WardrobeKeybinds {
 
 		val slot =
 			slotKeybindsWithSlot
-				.find { event.matches(it.second.get()) }
+				.find { event.matches(it.second.value) }
 				?.first ?: return
 
 		event.cancel()

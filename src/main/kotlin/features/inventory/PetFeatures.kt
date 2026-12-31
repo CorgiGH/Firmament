@@ -13,7 +13,6 @@ import moe.nea.firmament.events.ProcessChatEvent
 import moe.nea.firmament.events.ProfileSwitchEvent
 import moe.nea.firmament.events.SlotClickEvent
 import moe.nea.firmament.events.SlotRenderEvents
-import moe.nea.firmament.jarvis.JarvisIntegration
 import moe.nea.firmament.repo.ExpLadders
 import moe.nea.firmament.repo.ExpensiveItemCacheApi
 import moe.nea.firmament.repo.ItemCache.asItemStack
@@ -222,7 +221,7 @@ object PetFeatures {
 		if (pet == null && tabPet == null && tempTabPet == null && tempChatPet == null) {
 			// No data on current pet
 			it.context.pose().pushMatrix()
-			TConfig.petOverlayHud.applyTransformations(JarvisIntegration.jarvis, it.context.pose())
+			TConfig.petOverlayHud.applyTransformations(it.context.pose())
 			val lines = mutableListOf<Component>()
 			lines.add(Component.literal("" + ChatFormatting.WHITE + "Unknown Pet"))
 			lines.add(Component.literal("Open Pets Menu To Fix"))
@@ -336,7 +335,7 @@ object PetFeatures {
 		// Render HUD
 
 		it.context.pose().pushMatrix()
-		TConfig.petOverlayHud.applyTransformations(JarvisIntegration.jarvis, it.context.pose())
+		TConfig.petOverlayHud.applyTransformations(it.context.pose())
 
 		renderLinesAndBackground(it, lines)
 
