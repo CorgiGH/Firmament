@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import moe.nea.firmament.features.inventory.CraftingOverlay
 import moe.nea.firmament.features.inventory.JunkHighlighter
 import moe.nea.firmament.features.inventory.SlotLocking
 import moe.nea.firmament.features.inventory.SlotLocking.Tap
@@ -101,5 +102,16 @@ class StorageAndInventoryTest {
 		val first = InventoryButton(0, -20, false, false)
 		val second = InventoryButtonTemplates.place(first.copy(), listOf(first), gui)!!
 		assertTrue(InventoryButtonTemplates.fits(second, listOf(first), gui))
+	}
+
+	@Test
+	fun lineOfTheCraftingHelpLeavesSlotsAndButtonsFree() {
+		val chest = (0..<54).map { 8 + it % 9 * 18 to 18 + it / 9 * 18 }
+		assertEquals(176, CraftingOverlay.lineEnd(176, chest))
+		// The crafting window of Skyblocker: grid, result and three slots for quick crafting.
+		assertEquals(152, CraftingOverlay.lineEnd(176, listOf(-20 to -20, 30 to 17, 124 to 35, 152 to 8, 152 to 26, 152 to 44)))
+		assertEquals(160, CraftingOverlay.lineEnd(176, chest + (160 to 4)))
+		// Beside or above the window nothing is in the way.
+		assertEquals(176, CraftingOverlay.lineEnd(176, chest + listOf(-122 to 0, 180 to 4, 100 to -20)))
 	}
 }

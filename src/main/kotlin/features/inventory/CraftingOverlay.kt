@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes
 import io.github.moulberry.repo.data.NEUCraftingRecipe
 import io.github.moulberry.repo.data.NEUIngredient
 import me.shedaniel.math.Rectangle
+import net.fabricmc.fabric.api.client.screen.v1.Screens
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import net.minecraft.client.gui.screens.Screen
@@ -133,17 +134,28 @@ object CraftingOverlay {
 		event.context.setTooltipForNextFrame(MC.font, text, event.mouseX, event.mouseY)
 	}
 
-	private fun title(screen: AbstractContainerScreen<*>, recipe: NEUCraftingRecipe): Pair<String, Int> =
-		if (isReady(screen, recipe)) tr("firmament.crafting-help.ready", "Ready. Take it out on the right.").string to Theme.ON
-		else {
-			val name = RepoManager.getNEUItem(recipe.output.skyblockId)?.let(ItemOrder::nameOf) ?: recipe.output.itemId
-			tr("firmament.crafting-help.making", "Making: $name").string to Theme.TEXT
-		}
+	private fun title(screen: AbstractContainerScreen<*>, recipe: NEUCraftingRecipe, room: Int): Pair<String, Int> {
+		if (isReady(screen, recipe)) return tr("firmament.crafting-help.ready", "Ready. Take it out.").string to Theme.ON
+		val name = RepoManager.getNEUItem(recipe.output.skyblockId)?.let(ItemOrder::nameOf) ?: recipe.output.itemId
+		val making = tr("firmament.crafting-help.making", "Making: $name").string
+		// Of a long name the end says more than the word before it.
+		return (if (MC.font.width(making) <= room) making else name) to Theme.TEXT
+	}
 
-	/** The line above the window. */
+	/** How far the line may reach: up to the first slot or button beside the title. Skyblocker puts some there. */
+	fun lineEnd(windowWidth: Int, slotsAndButtons: List<Pair<Int, Int>>): Int =
+		slotsAndButtons.filter { (x, y) -> x in windowWidth / 2..<windowWidth && y in 0..<16 }.minOfOrNull { it.first } ?: windowWidth
+
+	/**
+	 * The line lies over the title. Above the window stand the player's own buttons and the tabs of Skyblocker,
+	 * and a click on the x would press them.
+	 */
 	private fun titleBar(screen: AbstractContainerScreen<*>): Rectangle {
 		val window = screen as AccessorHandledScreen
-		return Rectangle(window.x_Firmament, maxOf(window.y_Firmament - 14, 0), window.backgroundWidth_Firmament, 13)
+		val x = window.x_Firmament
+		val y = window.y_Firmament
+		val beside = screen.menu.slots.map { it.x to it.y } + Screens.getWidgets(screen).map { it.x - x to it.y - y }
+		return Rectangle(x + 4, y + 4, lineEnd(window.backgroundWidth_Firmament, beside) - 8, 12)
 	}
 
 	private fun closeButton(bar: Rectangle) = Rectangle(bar.maxX - CLOSE - 2, bar.y + 2, CLOSE, CLOSE)
@@ -157,10 +169,12 @@ object CraftingOverlay {
 		val graphics = event.drawContext
 		val bar = titleBar(screen)
 		val close = closeButton(bar)
-		val (text, color) = title(screen, recipe)
+		val room = close.x - bar.x - 8
+		val (text, color) = title(screen, recipe, room)
+		val shown = if (MC.font.width(text) <= room) text else MC.font.plainSubstrByWidth(text, room - MC.font.width("…")).trimEnd() + "…"
 		graphics.nextStratum()
-		graphics.fill(bar.x, bar.y, bar.maxX, bar.maxY, Theme.PANEL)
-		graphics.text(MC.font, MC.font.plainSubstrByWidth(text, close.x - bar.x - 8), bar.x + 4, bar.y + 3, color, false)
+		graphics.fill(bar.x, bar.y, bar.maxX, bar.maxY, Theme.PANEL or 0xFF000000.toInt())
+		graphics.text(MC.font, shown, bar.x + 4, bar.y + 2, color, false)
 		val pointed = close.contains(event.mouseX, event.mouseY)
 		graphics.text(MC.font, "x", close.x + 2, close.y, if (pointed) Theme.TEXT else Theme.SOFT, false)
 		if (pointed) graphics.requestCursor(CursorTypes.POINTING_HAND)

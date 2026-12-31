@@ -128,8 +128,10 @@ key esc
 wait 5
 menu menus/items-craft-empty.json
 wait 10
-click 562 154
+clear
+click 557 169
 wait 3
+expect nothing
 shot 22-help-is-over
 key esc
 wait 5
