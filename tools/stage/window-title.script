@@ -3,3 +3,76 @@
 title
 wait 100
 shot 01-title
+# the button of Mod Menu, our mod in its list, its settings
+click 516 265
+wait 40
+expect screen ModsScreen
+click 125 124
+wait 20
+shot 02-mods
+hit "Configure..."
+wait 40
+expect screen WindowScreen
+shot 03-settings
+labels
+
+# --- a setting without a world
+type "sprint"
+wait 40
+shot 04-search
+key enter
+wait 40
+expect file config/firmament/fixes.json "auto-sprint":true
+key ctrl down
+key z
+key ctrl up
+wait 40
+expect file config/firmament/fixes.json.old "auto-sprint":true
+key esc
+wait 20
+
+# --- every page opens without a world
+hit "Places"
+wait 40
+shot 05-places
+hit "People"
+wait 40
+shot 06-people
+hit "Routes"
+wait 40
+shot 07-routes
+hit "Commands"
+wait 40
+shot 08-commands
+hit "Keys"
+wait 40
+shot 09-keys
+hit "Move"
+wait 40
+shot 10-move
+expect screen MoveScreen
+hit "Done"
+wait 40
+expect screen WindowScreen
+hit "About"
+wait 40
+shot 11-about
+expect screen WindowScreen
+
+# --- back to the list of mods
+key esc
+wait 40
+expect screen ModsScreen
+hit "Done"
+wait 40
+hit "Options..."
+wait 20
+hit "Controls..."
+wait 20
+hit "Key Binds..."
+wait 20
+mouse 50% 50%
+wheel -200
+wait 40
+shot 12-key-binds
+expect label Firmament
