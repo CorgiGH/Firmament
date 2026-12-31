@@ -29,6 +29,7 @@ object TemporaryWaypoints {
 		val name: String?,
 		val pos: BlockPos,
 		val island: String,
+		/** Empty when it is on a friend's own island and nobody knows in which lobby: that is never this one. */
 		val lobby: String?,
 		val needsVisit: Boolean = false,
 		val since: TimeMark = TimeMark.now(),
@@ -71,14 +72,15 @@ object TemporaryWaypoints {
 		val onOwnIsland = found.island in PlaceText.ownIslands
 		// The members of a co-op share one island
 		val sharesIsland = onOwnIsland && chat.channel == PlaceText.Channel.COOP
+		val needsVisit = onOwnIsland && !sharesIsland
 		val spot = FriendSpot(
 			++lastId,
 			chat.name,
 			found.name,
 			BlockPos(found.position.x, found.position.y, found.position.z),
 			found.island ?: Places.island,
-			found.lobby.takeUnless { sharesIsland },
-			needsVisit = onOwnIsland && !sharesIsland,
+			if (needsVisit) found.lobby.orEmpty() else found.lobby.takeUnless { sharesIsland },
+			needsVisit,
 		)
 		offered[spot.id] = spot
 		if (offered.size > 50) offered.remove(offered.keys.first())
@@ -106,7 +108,25 @@ object TemporaryWaypoints {
 
 	fun offered(id: Int): FriendSpot? = offered[id]
 
-	fun save(spot: FriendSpot): Place {
+	/** The place at this spot, if the player has saved it. */
+	fun savedAs(spot: FriendSpot): Place? =
+		Places.data.places.find { it.pos == spot.pos && it.island == spot.island && it.lobby == spot.lobby }
+
+	/**
+	 * Turns a spot into a place. Whatever friends have sent for that block goes away, and the way that led there leads to
+	 * the place from now on. Returns what to tell the player.
+	 */
+	fun save(spot: FriendSpot): String {
+		val known = savedAs(spot)
+		val place = known ?: add(spot)
+		val sent = spots.filter { it.pos == spot.pos && it.island == spot.island && it.lobby == spot.lobby }
+		spots.removeAll(sent)
+		if ((sent + spot).any { it.waypoint() == NavigationHelper.targetWaypoint })
+			NavigationHelper.targetWaypoint = place.waypoint()
+		return Places.savedText(place, isNew = known == null)
+	}
+
+	private fun add(spot: FriendSpot): Place {
 		val name = spot.name ?: "${spot.sender}'s spot"
 		val taken = Places.data.places.filter { it.island == spot.island }.map { it.name }
 		return Places.add(PlaceText.freeName(name, taken), Places.YELLOW, spot.pos, spot.island, spot.lobby)

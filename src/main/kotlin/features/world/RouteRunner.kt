@@ -12,6 +12,7 @@ import moe.nea.firmament.events.WorldRenderLastEvent
 import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.gui.window.WindowScreen
+import moe.nea.firmament.keybindings.WindowKey
 import moe.nea.firmament.util.CommonSoundEffects
 import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.MC
@@ -111,11 +112,13 @@ object RouteRunner {
 	}
 
 	fun topLine(): Pair<String, Int>? {
-		recording?.let {
-			return tr(
-				"firmament.places.route.recording",
-				"New route: ${it.stops.size} stops. ${Places.TConfig.saveKey} adds a stop here, U finishes."
-			).string to Places.GREEN
+		recording?.let { route ->
+			return listOfNotNull(
+				tr("firmament.places.route.recording", "New route: ${route.stops.size} stops."),
+				Places.TConfig.saveKey.named { tr("firmament.places.route.recording.add", "$it adds a stop here.") },
+				WindowKey.key.named { tr("firmament.places.route.recording.finish", "$it finishes.") }
+					?: tr("firmament.places.route.recording.finish-no-key", "Open the window to finish."),
+			).joinToString(" ") { it.string } to Places.GREEN
 		}
 		val route = active ?: return null
 		if (!Places.onIsland(route.island)) {

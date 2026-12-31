@@ -59,13 +59,13 @@ object Waypoints {
 
 	private fun save(pos: BlockPos) {
 		Places.at(pos)?.let {
-			Note.show(tr("firmament.places.already", "Already saved as '${it.name}'").string)
+			Note.show(Places.savedText(it, isNew = false))
 			return
 		}
 		val place = Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
 		CommonSoundEffects.playDing()
 		val saved = tr("firmament.places.saved", "Saved '${place.name}' (${pos.x} ${pos.y} ${pos.z}).").string
-		Note.show(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
+		Note.show(Places.savedText(place, isNew = true))
 		MC.sendChat(
 			Component.literal(saved).append(" ")
 				.append(TemporaryWaypoints.chatButton("[Rename]", "/firm spot rename ${place.id}", "Give it your own name"))
@@ -80,10 +80,12 @@ object Waypoints {
 	fun onRenderPlaces(event: WorldRenderLastEvent) {
 		val visible = Places.data.places.filter { Places.isHere(it.island, it.lobby) }
 		if (visible.isEmpty()) return
+		// A friend may send a spot that is a place already. Two names on one block could not be read.
+		val named = TemporaryWaypoints.spots.filter { Places.isHere(it.island, it.lobby) }.map { it.pos }
 		RenderInWorldContext.renderInWorld(event) {
 			for (place in visible) {
 				outline(place.pos, place.color or (0xFF shl 24))
-				if (!place.showName) continue
+				if (!place.showName || place.pos in named) continue
 				withFacingThePlayer(place.pos.center().add(0.0, 1.2, 0.0)) {
 					waypoint(place.pos, Component.literal(place.name).withColor(place.color))
 				}
@@ -125,8 +127,7 @@ object Waypoints {
 			action("go") { id -> TemporaryWaypoints.offered(id)?.let(::goToFriend) ?: gone() }
 			action("keep") { id ->
 				val spot = TemporaryWaypoints.offered(id) ?: return@action gone()
-				val place = TemporaryWaypoints.save(spot)
-				Note.show(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
+				Note.show(TemporaryWaypoints.save(spot))
 			}
 			action("rename") { id ->
 				val place = Places.byId(id) ?: return@action gone()
@@ -173,6 +174,10 @@ object Waypoints {
 	private fun gone() = Note.show(tr("firmament.places.gone", "That spot is not there any more").string, bad = true)
 
 	fun goToFriend(spot: TemporaryWaypoints.FriendSpot) {
+		TemporaryWaypoints.savedAs(spot)?.let {
+			NavigationHelper.targetWaypoint = it.waypoint()
+			return
+		}
 		val fresh = spot.copy(since = TimeMark.now())
 		TemporaryWaypoints.show(fresh)
 		NavigationHelper.targetWaypoint = fresh.waypoint()
@@ -182,8 +187,8 @@ object Waypoints {
 	private fun export(coleWeight: Boolean, relative: Boolean = false) {
 		val route = RouteRunner.active
 		val stops = route?.stops?.map { PlaceText.PastedStop(it.x, it.y, it.z, island = route.island) }
-			?: Places.data.places.filter { Places.onIsland(it.island) }
-				.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color) }
+			?: Places.data.places.filter { Places.isHere(it.island, it.lobby) }
+				.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color, it.lobby) }
 		if (stops.isEmpty()) return Note.show(tr("firmament.places.nothing-to-copy", "Nothing to copy").string)
 		val origin = if (relative) MC.player?.blockPosition() ?: BlockPos.ZERO else BlockPos.ZERO
 		PlacesPage.copy(

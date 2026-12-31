@@ -6,6 +6,7 @@ import moe.nea.firmament.features.world.Places
 import moe.nea.firmament.features.world.Route
 import moe.nea.firmament.features.world.RouteRunner
 import moe.nea.firmament.features.world.asPositionView
+import moe.nea.firmament.features.world.named
 import moe.nea.firmament.gui.window.Kind
 import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
@@ -23,7 +24,8 @@ object RoutesPage : Page {
 	override val icon = "routes"
 	override val needsSkyBlock = true
 
-	private var editing: Int? = null
+	/** The route whose row is open for typing, as it was called before. */
+	private var editing: Route? = null
 
 	override fun hint(): String = tr("firmament.routes.hint", "A route leads you from stop to stop.").string
 
@@ -31,10 +33,17 @@ object RoutesPage : Page {
 		editing = null
 	}
 
+	private fun isEdited(route: Route) = editing?.id == route.id
+
+	/** What the search goes by. With its new name an open row would vanish while the player is still at it. */
+	private fun listed(route: Route): Route = editing?.takeIf { it.id == route.id } ?: route
+
 	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
 		val new = tr("firmament.routes.new", "New route").string
-		val newWidth = ui.width(new) + 12
-		ui.button(new, x, y, newWidth, kind = Kind.MAIN, hint = tr("firmament.routes.new.hint", "Walk it and press ${Places.TConfig.saveKey} at every stop.").string) {
+		val saveKey = Places.TConfig.saveKey
+		val howTo = saveKey.named { tr("firmament.routes.new.hint", "Walk it and press $it at every stop.") }
+			?: tr("firmament.routes.new.no-key", "First pick a key for saving a spot under Keys. It sets the stops.")
+		ui.button(new, x, y, enabled = saveKey.isBound, kind = Kind.MAIN, hint = howTo.string) {
 			MC.screen = null
 			RouteRunner.record()
 		}
@@ -47,16 +56,12 @@ object RoutesPage : Page {
 			var line = start
 			val routes = Places.data.routes
 			if (routes.isEmpty()) {
-				line += inner.wrapped(
-					tr("firmament.routes.empty", "No routes yet. Press New route and set the stops with ${Places.TConfig.saveKey}, or paste one.").string,
-					x, line + 6, w,
-				) + 6
+				val text = saveKey.named { tr("firmament.routes.empty", "No routes yet. Press New route and set the stops with $it, or paste one.") }
+					?: tr("firmament.routes.empty.no-key", "No routes yet. Paste one, or first pick a key for saving a spot under Keys. It sets the stops of a new route.")
+				line += inner.wrapped(text.string, x, line + 6, w) + 6
 			}
 			// This island first
-			for (route in routes.sortedBy { !Places.onIsland(it.island) }) {
-				line += row(inner, route, x, line, w)
-				if (editing == route.id) line += stops(inner, route, x, line, w)
-			}
+			for (route in routes.sortedBy { !Places.onIsland(it.island) }) line += routeRow(inner, route, x, line, w)
 			line - start
 		}
 	}
@@ -70,18 +75,24 @@ object RoutesPage : Page {
 		if (!Places.onIsland(route.island) && WarpUtil.canWarp(island, pos)) WarpUtil.teleportToNearestWarp(island, pos)
 	}
 
-	private fun row(ui: Ui, route: Route, x: Int, y: Int, width: Int): Int {
-		if (editing == route.id) {
-			val done = tr("firmament.places.done", "Done").string
-			val doneWidth = ui.width(done) + 12
-			ui.fill(x, y, width, 22, Theme.ROW_POINTED)
-			ui.field("route-name-${route.id}", route.name, x + 4, y + 4, width - doneWidth - 12, max = 40) {
-				if (PlaceText.cleanName(it).isNotEmpty()) route.name = PlaceText.cleanName(it)
-				Places.DConfig.markDirty()
-			}
-			ui.button(done, x + width - doneWidth - 4, y + 4, doneWidth) { editing = null }
-			return 23
-		}
+	private fun routeRow(ui: Ui, route: Route, x: Int, y: Int, width: Int): Int {
+		if (!isEdited(route)) return row(route).draw(ui, x, y, width)
+		val done = tr("firmament.places.done", "Done").string
+		val doneWidth = ui.width(done) + 12
+		ui.fill(x, y, width, EDIT_ROW, Theme.ROW_POINTED)
+		ui.field("route-name-${route.id}", route.name, x + 4, y + 4, width - doneWidth - 12, max = 40, done = {
+			route.name = PlaceText.cleanName(it).ifEmpty { route.name }
+			Places.DConfig.markDirty()
+		})
+		ui.button(done, x + width - doneWidth - 4, y + 4, doneWidth) { editing = null }
+		stops(ui, route, x, y + EDIT_ROW + 1, width)
+		return height(route, width)
+	}
+
+	private fun height(route: Route, width: Int): Int =
+		if (isEdited(route)) EDIT_ROW + 1 + route.stops.size * (ROW + 1) else row(route).height(width)
+
+	private fun row(route: Route): ListRow {
 		val running = RouteRunner.active === route
 		val here = Places.onIsland(route.island)
 		val where = PlaceText.islandName(route.island)
@@ -94,8 +105,8 @@ object RoutesPage : Page {
 		) { start(route) }
 		val detail = tr("firmament.routes.detail", "${route.stops.size} stops").string +
 			if (route.island.isEmpty()) "" else "   $where"
-		return ui.listRow(
-			route.name, x, y, width, route.name, detail,
+		return ListRow(
+			route.name, route.name, detail,
 			listOf(
 				start,
 				RowButton(tr("firmament.routes.copy", "Copy").string, tr("firmament.routes.copy.hint", "To give it to a friend.").string) {
@@ -104,7 +115,7 @@ object RoutesPage : Page {
 				},
 				RowButton(tr("firmament.places.edit", "Edit").string) {
 					Places.changed()
-					editing = route.id
+					editing = route.copy()
 				},
 				PlacesPage.deleteButton { delete(route) },
 			),
@@ -124,7 +135,7 @@ object RoutesPage : Page {
 		}
 	}
 
-	private fun stops(ui: Ui, route: Route, x: Int, y: Int, width: Int): Int {
+	private fun stops(ui: Ui, route: Route, x: Int, y: Int, width: Int) {
 		var line = y
 		fun move(from: Int, to: Int) {
 			if (to !in route.stops.indices) return
@@ -132,9 +143,8 @@ object RoutesPage : Page {
 			Places.DConfig.markDirty()
 		}
 		route.stops.forEachIndexed { at, stop ->
-			line += ui.listRow(
-				"${route.name} stop ${at + 1}", x + 10, line, width - 10,
-				"${at + 1}", "${stop.x} ${stop.y} ${stop.z}",
+			line += ListRow(
+				"${route.name} stop ${at + 1}", "${at + 1}", "${stop.x} ${stop.y} ${stop.z}",
 				listOf(
 					RowButton("↑", tr("firmament.routes.up", "Earlier").string, enabled = at > 0) { move(at, at - 1) },
 					RowButton("↓", tr("firmament.routes.down", "Later").string, enabled = at < route.stops.lastIndex) { move(at, at + 1) },
@@ -147,15 +157,16 @@ object RoutesPage : Page {
 						}
 					},
 				),
-			)
+			).draw(ui, x + 10, line, width - 10)
 		}
-		return line - y
 	}
 
 	override fun search(words: String): List<SearchHit> {
 		if (PlaceText.typedPosition(words) != null) return emptyList()
-		return Places.data.routes.filter { it.name.contains(words, ignoreCase = true) }.map { route ->
-			SearchHit(title, 20, ROW + 1, { ui, x, y, width -> row(ui, route, x, y, width) }) { start(route) }
+		return Places.data.routes.filter { listed(it).name.contains(words, ignoreCase = true) }.map { route ->
+			SearchHit(title, 20, { height(route, it) }, { ui, x, y, width -> routeRow(ui, route, x, y, width) }) { start(route) }
 		}
 	}
+
+	private const val EDIT_ROW = 22
 }

@@ -7,6 +7,7 @@ import kotlinx.serialization.serializer
 import kotlin.io.path.copyTo
 import kotlin.io.path.exists
 import net.minecraft.core.BlockPos
+import net.minecraft.network.chat.Component
 import moe.nea.firmament.util.center
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
 import moe.nea.firmament.keybindings.InputModifiers
@@ -18,6 +19,7 @@ import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.DataHolder
 import moe.nea.firmament.util.data.ManagedConfig
+import moe.nea.firmament.util.tr
 
 @Serializable
 data class Place(
@@ -29,12 +31,17 @@ data class Place(
 	var x: Int,
 	var y: Int,
 	var z: Int,
-	/** Only set where every lobby has another map. */
+	/** Only set where every lobby has another map, and on the own island of a friend. */
 	var lobby: String? = null,
 	var showName: Boolean = true,
 	var savedAt: Long = System.currentTimeMillis(),
 ) {
 	val pos get() = BlockPos(x, y, z)
+
+	fun waypoint() = NavigableWaypoint.Spot(
+		name, pos, Places.skyBlockIsland(island.ifEmpty { Places.island }), color, lobby,
+		needsVisit = lobby != null && island in PlaceText.ownIslands,
+	)
 }
 
 @Serializable
@@ -94,9 +101,12 @@ object Places {
 	/** A spot in a lobby that is not this one, of an island where the map differs. */
 	fun isOldLobby(place: Place) = place.lobby != null && !isHere(place.island, place.lobby)
 
-	/** Spots of other lobbies are worth nothing after a day. */
+	/** Spots of other lobbies are worth nothing after a day. Those on a friend's own island stay: that one keeps its map. */
 	fun forgetOldLobbies(now: Long = System.currentTimeMillis()) {
-		if (data.places.removeIf { isOldLobby(it) && now - it.savedAt > 24 * 60 * 60 * 1000 }) changed()
+		val isAnyGone = data.places.removeIf {
+			it.island in PlaceText.lobbyIslands && isOldLobby(it) && now - it.savedAt > 24 * 60 * 60 * 1000
+		}
+		if (isAnyGone) changed()
 	}
 
 	fun nextId(): Int = (data.places.maxOfOrNull { it.id } ?: 0) + 1
@@ -105,6 +115,11 @@ object Places {
 	fun byId(id: Int): Place? = data.places.find { it.id == id }
 
 	fun at(pos: BlockPos): Place? = data.places.find { it.pos == pos && isHere(it.island, it.lobby) }
+
+	/** What to say after somebody pressed Save. [isNew] is false when the spot was one of the places before. */
+	fun savedText(place: Place, isNew: Boolean): String =
+		if (isNew) tr("firmament.places.saved-short", "Saved '${place.name}'").string
+		else tr("firmament.places.already", "Already saved as '${place.name}'").string
 
 	/** The name a new spot at the player gets: the area of the scoreboard. */
 	fun suggestName(): String {
@@ -125,3 +140,6 @@ object Places {
 
 	fun skyBlockIsland(island: String) = SkyBlockIsland.forMode(island)
 }
+
+/** A text that names this key, or null while the player has none. Then other words are needed. */
+inline fun SavedKeyBinding.named(text: (key: String) -> Component): Component? = if (isBound) text(toString()) else null

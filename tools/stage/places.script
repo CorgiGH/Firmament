@@ -30,6 +30,10 @@ wait 5
 click 80 495
 wait 40
 expect file config/firmament/storage/places.json Fallen star
+# once more: it is there already, and the friend's spot is gone
+click 80 495
+wait 20
+expect file config/firmament/storage/places.json !Fallen star 2
 key esc
 wait 5
 say From §b[MVP+] Buddy§f: x: 40, y: 101, z: 0 | Gold vein (Dwarven Mines)
@@ -106,6 +110,25 @@ wait 10
 type "royal"
 wait 10
 shot 11-search-places
+# with its new name the search would not find it any more: the open row stays until Done
+hit "Edit" left 0
+wait 10
+type "Titan"
+wait 15
+type " spot"
+wait 15
+key tab
+wait 10
+type "21"
+wait 10
+shot 31-renamed-in-search
+key enter
+wait 40
+expect file config/firmament/storage/places.json "name":"Titan spot"
+expect file config/firmament/storage/places.json "x":21
+hit "Done"
+wait 10
+expect label !Titan spot
 key esc
 key esc
 wait 5
@@ -164,8 +187,15 @@ wait 60
 run firm spot go 4
 wait 20
 shot 20-other-island
-run firm places
+# the line says to press U, then Warp: so U opens Places, even if the settings were open last
+run firm config
 wait 10
+key esc
+wait 5
+key u
+wait 10
+expect label Warp
+expect label Copy all
 shot 21-places-in-hub
 key esc
 wait 5

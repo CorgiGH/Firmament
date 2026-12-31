@@ -11,6 +11,7 @@ import moe.nea.firmament.features.world.Route
 import moe.nea.firmament.features.world.Sharing
 import moe.nea.firmament.features.world.TemporaryWaypoints
 import moe.nea.firmament.features.world.Waypoints
+import moe.nea.firmament.features.world.named
 import moe.nea.firmament.gui.window.Kind
 import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
@@ -30,19 +31,25 @@ object PlacesPage : Page {
 	override val icon = "places"
 	override val needsSkyBlock = true
 
-	private var editing: Int? = null
+	/** The place whose row is open for typing, as it was before. */
+	private var editing: Place? = null
 	private var focusName = false
 	private var pasted: PlaceText.Pasted? = null
 
-	override fun hint(): String = tr(
-		"firmament.places.hint",
-		"${Places.TConfig.saveKey} saves the spot you stand on. ${Places.TConfig.sendKey} sends it.",
-	).string
+	override fun hint(): String {
+		val save = Places.TConfig.saveKey.named { tr("firmament.places.hint.save", "$it saves the spot you stand on.") }
+		val send = Places.TConfig.sendKey.named {
+			if (save != null) tr("firmament.places.hint.send", "$it sends it.")
+			else tr("firmament.places.hint.send-only", "$it sends the spot you stand on.")
+		}
+		return listOfNotNull(save, send).joinToString(" ") { it.string }
+			.ifEmpty { tr("firmament.places.hint.no-keys", "Under Keys you can pick keys for saving and sending your spot.").string }
+	}
 
 	/** Opens the row of [place] for typing, with the cursor in its name. */
 	fun edit(place: Place) {
 		Places.changed()
-		editing = place.id
+		editing = place.copy()
 		focusName = true
 	}
 
@@ -50,6 +57,14 @@ object PlacesPage : Page {
 		editing = null
 		pasted = null
 	}
+
+	private fun isEdited(place: Place) = editing?.id == place.id
+
+	/**
+	 * What the lists and the search go by. With its new name or numbers an open row would move away from under the
+	 * cursor, and what is typed next would land in the search field.
+	 */
+	private fun listed(place: Place): Place = editing?.takeIf { it.id == place.id } ?: place
 
 	/** Reads what was copied and asks what to do with it. */
 	fun paste(relative: Boolean = false) {
@@ -64,7 +79,7 @@ object PlacesPage : Page {
 		ClipboardUtils.setTextContent(text)
 		val said = tr(
 			"firmament.places.copied",
-			"Copied $stops stops. Paste it to your friend in Discord. Your friend presses U, then Paste.",
+			"Copied $stops stops. Paste it in Discord. Your friend opens Places and presses Paste.",
 		).string
 		Window.say(said)
 		if (MC.screen == null) MC.sendChat(Component.literal(said))
@@ -96,9 +111,11 @@ object PlacesPage : Page {
 			val pasteX = x + width - ui.width(paste) - 12
 			ui.button(paste, pasteX, line, hint = tr("firmament.places.paste.hint", "Adds what you copied: spots or a route.").string) { paste() }
 			val all = tr("firmament.places.copy-all", "Copy all").string
-			if (Places.data.places.isNotEmpty()) {
-				ui.button(all, pasteX - ui.width(all) - 16, line, hint = tr("firmament.places.copy-all.hint", "Copies all your places, to give them to a friend.").string) {
-					val stops = Places.data.places.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color) }
+			// A friend has another island and garden, and old lobbies are worth nothing to anybody.
+			val shared = Places.data.places.filter { it.island !in PlaceText.ownIslands && !Places.isOldLobby(it) }
+			if (shared.isNotEmpty()) {
+				ui.button(all, pasteX - ui.width(all) - 16, line, hint = tr("firmament.places.copy-all.hint", "Copies your places for a friend, without those on your own island and garden.").string) {
+					val stops = shared.map { PlaceText.PastedStop(it.x, it.y, it.z, it.name, it.island, it.color, it.lobby) }
 					copy(PlaceText.share(PlaceText.Shared(stops)), stops.size)
 				}
 			}
@@ -114,8 +131,7 @@ object PlacesPage : Page {
 		ui.button(stop, right, y, hint = tr("firmament.places.stop.hint", "Takes the beam and the line away.").string) {
 			NavigationHelper.targetWaypoint = null
 		}
-		val elsewhere = !Places.onIsland(target.island.locrawMode)
-		if (elsewhere && target.canWarp) {
+		if (NavigationHelper.startsWithWarp) {
 			val warp = tr("firmament.places.warp", "Warp").string
 			right -= ui.width(warp) + 16
 			ui.button(warp, right, y) {
@@ -166,7 +182,7 @@ object PlacesPage : Page {
 			val taken = Places.data.places.filter { it.island == island }.map { it.name }
 			val name = if (stop.name != null) PlaceText.freeName(stop.name, taken)
 			else PlaceText.freeName("Spot", taken, numberFirst = true)
-			Place(Places.nextId(), name, stop.color ?: Places.GREEN, island, stop.x, stop.y, stop.z)
+			Place(Places.nextId(), name, stop.color ?: Places.GREEN, island, stop.x, stop.y, stop.z, stop.lobby)
 				.also { Places.data.places.add(it) }
 		}
 		pasted = null
@@ -196,16 +212,15 @@ object PlacesPage : Page {
 	private fun list(ui: Ui, x: Int, y: Int, width: Int): Int {
 		var line = y
 		val all = Places.data.places
-		val here = all.filter { Places.isHere(it.island, it.lobby) }.sortedBy { Places.distance(it.pos) ?: 0.0 }
+		val here = all.filter { Places.isHere(it.island, it.lobby) }.sortedBy { Places.distance(listed(it).pos) ?: 0.0 }
 		val old = all.filter(Places::isOldLobby)
 		val elsewhere = all.filter { it !in here && it !in old }
-			.sortedWith(compareBy<Place> { PlaceText.islandName(it.island) }.thenBy { it.name })
+			.sortedWith(compareBy<Place> { PlaceText.islandName(it.island) }.thenBy { listed(it).name })
 		val spots = TemporaryWaypoints.spots.toList()
 		if (all.isEmpty() && spots.isEmpty()) {
-			return ui.wrapped(
-				tr("firmament.places.empty", "Nothing saved yet. Stand on a good spot and press ${Places.TConfig.saveKey}.").string,
-				x, line + 6, width,
-			) + 6
+			val text = Places.TConfig.saveKey.named { tr("firmament.places.empty", "Nothing saved yet. Stand on a good spot and press $it.") }
+				?: tr("firmament.places.empty.no-key", "Nothing saved yet. Stand on a good spot and press Save this spot.")
+			return ui.wrapped(text.string, x, line + 6, width) + 6
 		}
 		if (here.isNotEmpty()) {
 			val where = if (Places.island.isEmpty()) "" else ": " + PlaceText.islandName(Places.island)
@@ -214,7 +229,7 @@ object PlacesPage : Page {
 		}
 		if (spots.isNotEmpty()) {
 			line += ui.heading(tr("firmament.places.from-friends", "From friends").string, x, line, width)
-			spots.forEach { line += friendRow(ui, it, x, line, width) }
+			spots.forEach { line += row(it).draw(ui, x, line, width) }
 		}
 		if (elsewhere.isNotEmpty()) {
 			line += ui.heading(tr("firmament.places.elsewhere", "Other islands").string, x, line, width)
@@ -246,7 +261,7 @@ object PlacesPage : Page {
 		val label = if (warp) tr("firmament.places.warp", "Warp").string else tr("firmament.places.go", "Go").string
 		val hint = when {
 			warp -> tr("firmament.places.warp.hint", "Warps you there, then shows the way.").string
-			Places.onIsland(island) -> tr("firmament.places.go.hint", "Shows the way with a beam.").string
+			Places.isHere(island, target.lobby) -> tr("firmament.places.go.hint", "Shows the way with a beam.").string
 			else -> tr("firmament.places.go.no-warp", "No warp goes there. The beam shows up once you are on that island.").string
 		}
 		return RowButton(label, hint) { go(target) }
@@ -258,15 +273,14 @@ object PlacesPage : Page {
 		if (!Places.onIsland(target.island.locrawMode) && target.canWarp) NavigationHelper.tryWarpNear()
 	}
 
-	private fun waypoint(place: Place) =
-		NavigableWaypoint.Spot(place.name, place.pos, Places.skyBlockIsland(place.island.ifEmpty { Places.island }), place.color, place.lobby)
+	private fun placeRow(ui: Ui, place: Place, x: Int, y: Int, width: Int): Int =
+		if (isEdited(place)) editRow(ui, place, x, y, width) else row(place).draw(ui, x, y, width)
 
-	private fun placeRow(ui: Ui, place: Place, x: Int, y: Int, width: Int): Int {
-		if (editing == place.id) return editRow(ui, place, x, y, width)
+	private fun row(place: Place): ListRow {
 		val old = Places.isOldLobby(place)
 		val buttons = buildList {
 			if (!old) {
-				add(goButton(waypoint(place)))
+				add(goButton(place.waypoint()))
 				add(RowButton(tr("firmament.places.send", "Send").string, tr("firmament.places.send.hint", "To your party, or to a friend you pick.").string) {
 					Sharing.send(Sharing.of(place))
 				})
@@ -274,8 +288,8 @@ object PlacesPage : Page {
 			add(RowButton(tr("firmament.places.edit", "Edit").string) { edit(place) })
 			add(deleteButton { delete(place) })
 		}
-		return ui.listRow(
-			place.name, x, y, width, place.name, detail(place.x, place.y, place.z, place.island, place.lobby), buttons,
+		return ListRow(
+			place.name, place.name, detail(place.x, place.y, place.z, place.island, place.lobby), buttons,
 			color = place.color,
 			colorClick = {
 				Places.changed()
@@ -283,7 +297,7 @@ object PlacesPage : Page {
 			},
 			nameColor = if (old) Theme.OFF else Theme.TEXT,
 			hint = tr("firmament.places.row.hint", "Double click to go there.").string.takeUnless { old },
-			double = if (old) null else ({ go(waypoint(place)) }),
+			double = if (old) null else ({ go(place.waypoint()) }),
 		)
 	}
 
@@ -302,22 +316,27 @@ object PlacesPage : Page {
 	}
 
 	private fun editRow(ui: Ui, place: Place, x: Int, y: Int, width: Int): Int {
-		val height = 40
-		ui.fill(x, y, width, height, Theme.ROW_POINTED)
+		ui.fill(x, y, width, EDIT_ROW, Theme.ROW_POINTED)
 		val done = tr("firmament.places.done", "Done").string
-		val doneWidth = ui.width(done) + 12
+		val doneX = x + width - ui.width(done) - 16
+		val label = tr("firmament.places.show-name", "Show the name").string
+		val switchX = doneX - Ui.SWITCH_WIDTH - 6
+		val labelX = switchX - ui.width(label) - 4
 		val nameKey = "place-name-${place.id}"
-		ui.field(nameKey, place.name, x + 4, y + 4, width - doneWidth - 12, max = 40, done = {
-			if (it.isBlank()) place.name = Places.suggestName()
-		}) {
-			if (PlaceText.cleanName(it).isNotEmpty()) place.name = PlaceText.cleanName(it)
+		ui.field(nameKey, place.name, x + 4, y + 4, labelX - x - 10, max = 40, done = {
+			place.name = PlaceText.cleanName(it).ifEmpty { place.name }
 			Places.DConfig.markDirty()
-		}
+		})
 		if (focusName) {
 			(MC.screen as? UiScreen)?.edit(nameKey)
 			focusName = false
 		}
-		ui.button(done, x + width - doneWidth - 4, y + 4, doneWidth) { editing = null }
+		ui.text(label, labelX, y + 8, Theme.SOFT)
+		ui.switch(place.showName, switchX, y + 5, label) {
+			place.showName = !place.showName
+			Places.DConfig.markDirty()
+		}
+		ui.button(done, doneX, y + 4) { editing = null }
 		var left = x + 4
 		for (color in Places.colors) {
 			ui.area("Color $color of ${place.name}", left, y + 24, 11, 11) {
@@ -335,36 +354,26 @@ object PlacesPage : Page {
 			Triple("z", place.z) { place.z = it },
 		)) {
 			ui.text(axis, left, y + 26, Theme.SOFT)
-			ui.field("place-$axis-${place.id}", value.toString(), left + 8, y + 22, 42, max = 7) { typed ->
-				typed.toIntOrNull()?.let {
+			ui.field("place-$axis-${place.id}", value.toString(), left + 8, y + 22, 42, max = 7, done = { typed ->
+				typed.trim().toIntOrNull()?.let {
 					set(it)
 					Places.DConfig.markDirty()
 				}
-			}
+			})
 			left += 53
 		}
-		val label = tr("firmament.places.show-name", "Name").string
-		if (left + ui.width(label) + 32 <= x + width) {
-			ui.text(label, left + 2, y + 26, Theme.SOFT)
-			ui.switch(place.showName, left + ui.width(label) + 6, y + 24, label) {
-				place.showName = !place.showName
-				Places.DConfig.markDirty()
-			}
-		}
-		return height + 1
+		return EDIT_ROW + 1
 	}
 
-	private fun friendRow(ui: Ui, spot: TemporaryWaypoints.FriendSpot, x: Int, y: Int, width: Int): Int {
+	private fun row(spot: TemporaryWaypoints.FriendSpot): ListRow {
 		val target = spot.waypoint()
-		return ui.listRow(
-			spot.label, x, y, width, spot.label,
+		return ListRow(
+			spot.label, spot.label,
 			detail(spot.pos.x, spot.pos.y, spot.pos.z, spot.island, spot.lobby),
 			listOf(
 				goButton(target),
 				RowButton(tr("firmament.places.keep", "Save").string, tr("firmament.places.keep.hint", "Adds it to your places.").string) {
-					val place = TemporaryWaypoints.save(spot)
-					TemporaryWaypoints.remove(spot)
-					Window.say(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
+					Window.say(TemporaryWaypoints.save(spot))
 				},
 				deleteButton { TemporaryWaypoints.remove(spot) },
 			),
@@ -379,15 +388,16 @@ object PlacesPage : Page {
 		if (typed != null) return listOf(typedHit(typed))
 		val wanted = words.lowercase().split(' ').filter { it.isNotEmpty() }
 		fun matches(text: String) = wanted.all { it in text.lowercase() }
-		val places = Places.data.places.filter { matches(it.name + " " + PlaceText.islandName(it.island)) }
+		val places = Places.data.places.filter { matches(listed(it).name + " " + PlaceText.islandName(it.island)) }
 			.map { place ->
 				val old = Places.isOldLobby(place)
-				SearchHit(group, if (place.name.startsWith(words, true)) 10 else 11, ROW + 1, { ui, x, y, width ->
+				val height = { width: Int -> if (isEdited(place)) EDIT_ROW + 1 else row(place).height(width) }
+				SearchHit(group, if (listed(place).name.startsWith(words, true)) 10 else 11, height, { ui, x, y, width ->
 					placeRow(ui, place, x, y, width)
-				}) { if (!old) go(waypoint(place)) }
+				}) { if (!old) go(place.waypoint()) }
 			}
 		val friends = TemporaryWaypoints.spots.filter { matches(it.label) }.map { spot ->
-			SearchHit(group, 12, ROW + 1, { ui, x, y, width -> friendRow(ui, spot, x, y, width) }) { go(spot.waypoint()) }
+			SearchHit(group, 12, { row(spot).height(it) }, { ui, x, y, width -> row(spot).draw(ui, x, y, width) }) { go(spot.waypoint()) }
 		}
 		return places + friends
 	}
@@ -397,22 +407,26 @@ object PlacesPage : Page {
 		val pos = BlockPos(typed.x, typed.y, typed.z)
 		val name = "${typed.x} ${typed.y} ${typed.z}"
 		val target = NavigableWaypoint.Spot(name, pos, Places.skyBlockIsland(Places.island), Places.BLUE)
-		return SearchHit(title, 0, ROW + 1, { ui, x, y, width ->
+		fun row(): ListRow {
 			val away = Places.distance(pos)
 				?.let { tr("firmament.places.away", "${FirmFormatters.formatDistance(it)} away").string } ?: ""
-			ui.listRow(
-				name, x, y, width, name, away,
+			return ListRow(
+				name, name, away,
 				listOf(
 					goButton(target),
 					RowButton(tr("firmament.places.keep", "Save").string) {
-						val place = Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
-						Window.say(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
+						val known = Places.at(pos)
+						val place = known ?: Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
+						Window.say(Places.savedText(place, isNew = known == null))
 					},
 					RowButton(tr("firmament.places.send", "Send").string) {
 						Sharing.send(Sharing.Outgoing("Spot", pos, Places.island, Places.server))
 					},
 				),
 			)
-		}) { go(target) }
+		}
+		return SearchHit(title, 0, { row().height(it) }, { ui, x, y, width -> row().draw(ui, x, y, width) }) { go(target) }
 	}
+
+	private const val EDIT_ROW = 40
 }
