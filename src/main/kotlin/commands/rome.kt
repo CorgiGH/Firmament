@@ -88,18 +88,6 @@ fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 			InventoryButtons.openEditor()
 		}
 	}
-	thenLiteral("sendcoords") {
-		thenExecute {
-			val p = MC.player ?: return@thenExecute
-			MC.sendServerChat("x: ${p.blockX}, y: ${p.blockY}, z: ${p.blockZ}")
-		}
-		thenArgument("rest", RestArgumentType) { rest ->
-			thenExecute {
-				val p = MC.player ?: return@thenExecute
-				MC.sendServerChat("x: ${p.blockX}, y: ${p.blockY}, z: ${p.blockZ} ${this[rest]}")
-			}
-		}
-	}
 	thenLiteral("storage") {
 		thenExecute {
 			ScreenUtil.setScreenLater(StorageOverlayScreen())

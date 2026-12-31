@@ -1,26 +1,34 @@
 package moe.nea.firmament.features.world
 
 import io.github.moulberry.repo.constants.Islands
-import net.minecraft.network.chat.Component
+import me.shedaniel.math.Color
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Position
 import net.minecraft.core.Vec3i
+import net.minecraft.network.chat.Component
+import net.minecraft.world.phys.AABB
+import moe.nea.firmament.util.center
 import moe.nea.firmament.annotations.Subscribe
+import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.SkyblockServerUpdateEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
+import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.repo.RepoManager
+import moe.nea.firmament.util.CommonSoundEffects
+import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.WarpUtil
-import moe.nea.firmament.util.center
 import moe.nea.firmament.util.render.RenderInWorldContext
+import moe.nea.firmament.util.tr
 
 object NavigationHelper {
     var targetWaypoint: NavigableWaypoint? = null
         set(value) {
             field = value
+            if (value != null) RouteRunner.stop()
             recalculateRoute()
         }
 
@@ -53,7 +61,7 @@ object NavigationHelper {
         visitedIslands: MutableSet<SkyBlockIsland>
     ): MutableList<Islands.Teleporter>? {
         var shortestChain: MutableList<Islands.Teleporter>? = null
-        for (it in RepoManager.neuRepo.constants.islands.teleporters) {
+        for (it in RepoManager.neuRepo.constants.islands?.teleporters ?: return null) {
             if (it.toIsland in visitedIslands) continue
             if (it.fromIsland != fromIsland) continue
             if (it.toIsland == targetIsland) return mutableListOf(it)
@@ -72,34 +80,81 @@ object NavigationHelper {
     @Subscribe
     fun onMovement(event: TickEvent) { // TODO: add a movement tick event maybe?
         val tp = targetWaypoint ?: return
-        val p = MC.player ?: return
-        if (p.distanceToSqr(tp.position.center()) < 5 * 5) {
+        if (!Places.isHere(tp.island.locrawMode, tp.lobby)) return
+        if ((Places.distance(tp.position) ?: return) < 5) {
             targetWaypoint = null
+            CommonSoundEffects.playDing()
         }
     }
 
     @Subscribe
     fun drawWaypoint(event: WorldRenderLastEvent) {
         val tp = targetWaypoint ?: return
+        val here = Places.isHere(tp.island.locrawMode, tp.lobby)
         val nt = nextTeleporter
         RenderInWorldContext.renderInWorld(event) {
-            if (nt != null) {
+            if (here) {
+                beam(tp.position, tp.color)
+                // Places and spots of friends have their own name tags.
+                if (tp is NavigableWaypoint.NPCWaypoint) waypoint(tp.position, Component.literal(tp.name))
+            } else if (nt != null) {
+                beam(nt.blockPos, tp.color)
                 waypoint(nt.blockPos,
-                         Component.literal("Teleporter to " + nt.toIsland.userFriendlyName),
-                         Component.literal("(towards " + tp.name + "§f)"))
-            } else if (tp.island == SBData.skyblockLocation) {
-                waypoint(tp.position,
-                         Component.literal(tp.name))
+                         tr("firmament.places.portal", "Portal to ${PlaceText.islandName(nt.toIsland.locrawMode)}"))
             }
         }
     }
 
-    fun tryWarpNear() {
-        val tp = targetWaypoint
-        if (tp == null) {
-            MC.sendChat(Component.literal("Could not find a waypoint to warp you to. Select one first."))
-            return
+    fun RenderInWorldContext.beam(pos: BlockPos, color: Int) {
+        box(
+            AABB(pos.x + .4, pos.y.toDouble(), pos.z + .4, pos.x + .6, pos.y + 120.0, pos.z + .6),
+            Color.ofOpaque(color).color and 0x00FFFFFF or (0xA0 shl 24),
+        )
+    }
+
+    /** The one line at the top that says where to. Null while nothing is shown. */
+    fun topLine(): Pair<String, Int>? {
+        val tp = targetWaypoint ?: return RouteRunner.topLine()
+        val island = tp.island.locrawMode
+        if (Places.isHere(island, tp.lobby)) {
+            val player = MC.player ?: return null
+            val to = tp.position.center()
+            val arrow = PlaceText.arrow(to.x - player.x, to.z - player.z, player.yRot)
+            val distance = FirmFormatters.formatDistance(player.position().distanceTo(to))
+            return "$arrow ${tp.name}  $distance" to tp.color
         }
+        val where = PlaceText.islandName(island)
+        val text = if (Places.onIsland(island)) {
+            tr("firmament.places.other-lobby", "${tp.name} is in another $where lobby. Ask for a party warp.")
+        } else if (WarpUtil.canWarp(tp.island, tp.position.asPositionView())) {
+            tr("firmament.places.other-island", "${tp.name} is in the $where. Press U to warp.")
+        } else {
+            val portal = nextTeleporter
+            if (portal != null) {
+                val next = PlaceText.islandName(portal.toIsland.locrawMode)
+                tr("firmament.places.take-portal", "Take the portal to the $next")
+            } else {
+                tr("firmament.places.no-warp", "${tp.name} is in the $where. No warp goes there.")
+            }
+        }
+        return text.string.replace("the The ", "the ") to tp.color
+    }
+
+    @Subscribe
+    fun drawTopLine(event: HudRenderEvent) {
+        val (text, color) = topLine() ?: return
+        val width = MC.font.width(text) + 10
+        val x = (event.context.guiWidth() - width) / 2
+        // Under the boss bar, which most of SkyBlock shows.
+        val y = 24
+        event.context.fill(x, y, x + width, y + 13, 0xC0141228.toInt())
+        event.context.fill(x, y + 12, x + width, y + 13, color or (0xFF shl 24))
+        event.context.text(MC.font, text, x + 5, y + 2, Theme.TEXT, true)
+    }
+
+    /** Warps as close as possible to the target and keeps showing the way. */
+    fun tryWarpNear() {
+        val tp = targetWaypoint ?: return
         WarpUtil.teleportToNearestWarp(tp.island, tp.position.asPositionView())
     }
 

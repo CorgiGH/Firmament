@@ -4,19 +4,24 @@ import io.github.moulberry.repo.data.Coordinate
 import me.shedaniel.math.Color
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
+import kotlin.time.Duration.Companion.seconds
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ProcessChatEvent
 import moe.nea.firmament.events.SkyblockServerUpdateEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
+import moe.nea.firmament.gui.window.Note
+import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.SkyBlockIsland
+import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.blockPos
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.data.ProfileSpecificDataHolder
 import moe.nea.firmament.util.render.RenderInWorldContext.Companion.renderInWorld
+import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
 
 
@@ -34,12 +39,43 @@ object FairySouls {
 	@Config
 	object TConfig : ManagedConfig("fairy-souls", Category.MISC) {
 		val displaySouls by toggle("show") { false }
-		val resetSouls by button("reset") {
-			DConfig.data?.foundSouls?.clear() != null
-			updateMissingSouls()
-		}
+		val foundHere by button("found-here") { markIslandFound() }
+		val resetSouls by button("reset") { forgetFoundSouls() }
 	}
 
+	private var forgetAsked = TimeMark.farPast()
+
+	private fun markIslandFound() {
+		val found = DConfig.data?.foundSouls ?: return
+		val island = currentLocationName
+		if (island == null || currentLocationSouls.isEmpty()) {
+			tell(tr("firmament.fairy-souls.none-here", "Stand on an island that has fairy souls first.").string)
+			return
+		}
+		found[island] = currentLocationSouls.indices.toMutableSet()
+		DConfig.markDirty()
+		updateMissingSouls()
+		tell(tr("firmament.fairy-souls.all-found", "All souls of this island are marked as found.").string)
+	}
+
+	/** Takes a second press, because there is no way back. */
+	private fun forgetFoundSouls() {
+		if (forgetAsked.passedTime() > 5.seconds) {
+			forgetAsked = TimeMark.now()
+			tell(tr("firmament.fairy-souls.press-again", "Press again to forget all found souls.").string)
+			return
+		}
+		forgetAsked = TimeMark.farPast()
+		DConfig.data?.foundSouls?.clear()
+		DConfig.markDirty()
+		updateMissingSouls()
+		tell(tr("firmament.fairy-souls.forgotten", "Forgot all found souls.").string)
+	}
+
+	private fun tell(text: String) {
+		Note.show(text)
+		Window.say(text)
+	}
 
 	val identifier: String get() = "fairy-souls"
 

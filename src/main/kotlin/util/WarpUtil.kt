@@ -12,13 +12,14 @@ import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.commands.thenExecute
 import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.events.ProcessChatEvent
+import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ProfileSpecificDataHolder
 
 object WarpUtil {
 	val warps: Sequence<Islands.Warp>
-		get() = RepoManager.neuRepo.constants.islands.warps
+		get() = RepoManager.neuRepo.constants.islands?.warps.orEmpty()
 			.asSequence()
 			.filter { it.warp !in ignoredWarps }
 
@@ -51,22 +52,34 @@ object WarpUtil {
 		return dx * dx + dy * dy + dz * dz
 	}
 
+	/** The command without the slash that goes there, or null when no warp that is unlocked does. */
+	private fun warpFor(island: SkyBlockIsland, pos: Position): String? {
+		// These have one warp each, whatever the item data says about them.
+		if (island == SkyBlockIsland.PRIVATE_ISLAND) return "warp island"
+		if (island == SkyBlockIsland.GARDEN) return "warp garden"
+		val warp = findNearestWarp(island, pos)?.warp ?: return null
+		if (DConfig.data?.excludedWarps?.contains(warp) == true) return null
+		return "warp $warp"
+	}
+
+	fun canWarp(island: SkyBlockIsland, pos: Position): Boolean = warpFor(island, pos) != null
+
 	fun teleportToNearestWarp(island: SkyBlockIsland, pos: Position) {
-		val nearestWarp = findNearestWarp(island, pos)
-		if (nearestWarp == null) {
-			MC.sendChat(Component.translatable("firmament.warp-util.no-warp-found", island.userFriendlyName))
+		val command = warpFor(island, pos)
+		if (command == null) {
+			Note.show(tr("firmament.warp.none", "No warp goes there").string, bad = true)
 			return
 		}
-		if (island == SBData.skyblockLocation
+		val nearestWarp = findNearestWarp(island, pos)
+		if (island == SBData.skyblockLocation && nearestWarp != null
 			&& sqrt(squaredDist(pos, nearestWarp)) > 1.1 * sqrt(squaredDist((MC.player ?: return).position(), nearestWarp))
 		) {
-			MC.sendChat(Component.translatable("firmament.warp-util.already-close", nearestWarp.warp))
+			Note.show(tr("firmament.warp.already-close", "You are closer than the warp would bring you").string)
 			return
 		}
-		MC.sendChat(Component.translatable("firmament.warp-util.attempting-to-warp", nearestWarp.warp))
 		lastWarpAttempt = TimeMark.now()
-		lastAttemptedWarp = nearestWarp.warp
-		MC.sendCommand("warp ${nearestWarp.warp}")
+		lastAttemptedWarp = command.removePrefix("warp ")
+		MC.sendCommand(command)
 	}
 
 	@Subscribe
@@ -75,7 +88,7 @@ object WarpUtil {
 			thenExecute {
 				DConfig.data?.excludedWarps?.clear()
 				DConfig.markDirty()
-				source.sendFeedback(Component.translatable("firmament.warp-util.clear-excluded"))
+				source.sendFeedback(tr("firmament.warp.forgot-locked", "All warps are tried again."))
 			}
 		}
 	}
@@ -87,7 +100,7 @@ object WarpUtil {
 			) {
 				DConfig.data?.excludedWarps?.add(lastAttemptedWarp)
 				DConfig.markDirty()
-				MC.sendChat(Component.translatableEscape("firmament.warp-util.mark-excluded", lastAttemptedWarp))
+				MC.sendChat(tr("firmament.warp.locked", "You have not unlocked /warp $lastAttemptedWarp yet, it is not used from now on."))
 				lastWarpAttempt = TimeMark.farPast()
 			}
 			if (it.unformattedString.startsWith("You may now fast travel to")) {

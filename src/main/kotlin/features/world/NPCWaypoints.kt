@@ -1,11 +1,8 @@
 package moe.nea.firmament.features.world
 
 import moe.nea.firmament.annotations.Subscribe
-import moe.nea.firmament.commands.thenExecute
-import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.events.ReloadRegistrationEvent
-import moe.nea.firmament.util.MoulConfigUtils
-import moe.nea.firmament.util.ScreenUtil
+import moe.nea.firmament.util.removeColorCodes
 
 object NPCWaypoints {
 
@@ -14,27 +11,15 @@ object NPCWaypoints {
     @Subscribe
     fun onRepoReloadRegistration(event: ReloadRegistrationEvent) {
         event.repo.registerReloadListener {
+            // Monsters and bosses have no coordinates or no "NPC)" behind their name.
             allNpcWaypoints = it.items.items.values
                 .asSequence()
-                .filter { !it.island.isNullOrBlank() }
+                .filter { !it.island.isNullOrBlank() && (it.x != 0 || it.y != 0 || it.z != 0) }
+                .filter { it.displayName.removeColorCodes().endsWith("NPC)") }
                 .map {
                     NavigableWaypoint.NPCWaypoint(it)
                 }
                 .toList()
         }
     }
-
-    @Subscribe
-    fun onOpenGui(event: CommandEvent.SubCommand) {
-        event.subcommand("npcs") {
-            thenExecute {
-                ScreenUtil.setScreenLater(MoulConfigUtils.loadScreen(
-                    "npc_waypoints",
-                    NpcWaypointGui(allNpcWaypoints),
-                    null))
-            }
-        }
-    }
-
-
 }

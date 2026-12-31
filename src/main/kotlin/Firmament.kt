@@ -38,6 +38,10 @@ import moe.nea.firmament.events.ScreenRenderPostEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.registration.registerFirmamentEvents
 import moe.nea.firmament.features.FeatureManager
+import moe.nea.firmament.features.world.gui.PeoplePage
+import moe.nea.firmament.features.world.gui.PlacesPage
+import moe.nea.firmament.features.world.gui.RoutesPage
+import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
 import moe.nea.firmament.impl.v1.FirmamentAPIImpl
 import moe.nea.firmament.repo.HypixelStaticData
@@ -137,6 +141,9 @@ object Firmament {
 				})
 		})
 		ClientInitEvent.publish(ClientInitEvent())
+		Window.add(PlacesPage)
+		Window.add(PeoplePage)
+		Window.add(RoutesPage)
 		ResourceLoader.registerBuiltinPack(
 			identifier("transparent_overlay"),
 			modContainer,

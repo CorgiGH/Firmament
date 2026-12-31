@@ -1,73 +1,165 @@
 package moe.nea.firmament.features.world
 
-import me.shedaniel.math.Color
-import kotlin.time.Duration.Companion.seconds
-import net.minecraft.network.chat.Component
+import kotlin.time.Duration.Companion.minutes
 import net.minecraft.core.BlockPos
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import moe.nea.firmament.annotations.Subscribe
+import moe.nea.firmament.events.ModifyChatEvent
 import moe.nea.firmament.events.ProcessChatEvent
-import moe.nea.firmament.events.WorldReadyEvent
+import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
-import moe.nea.firmament.features.world.Waypoints.TConfig
+import moe.nea.firmament.features.world.NavigationHelper.beam
+import moe.nea.firmament.util.CommonSoundEffects
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.center
+import moe.nea.firmament.util.gold
+import moe.nea.firmament.util.render.FacingThePlayerContext
 import moe.nea.firmament.util.render.RenderInWorldContext
+import moe.nea.firmament.util.unformattedString
 
+/** Spots that others write into chat. Those of friends show up by themselves and stay for a while. */
 object TemporaryWaypoints {
-	data class TemporaryWaypoint(
-        val pos: BlockPos,
-        val postedAt: TimeMark,
-	)
-	val temporaryPlayerWaypointList = mutableMapOf<String, TemporaryWaypoint>()
-	val temporaryPlayerWaypointMatcher = "(?i)x: (-?[0-9]+),? y: (-?[0-9]+),? z: (-?[0-9]+)".toPattern()
+	data class FriendSpot(
+		val id: Int,
+		val sender: String,
+		val name: String?,
+		val pos: BlockPos,
+		val island: String,
+		val lobby: String?,
+		val since: TimeMark = TimeMark.now(),
+	) {
+		val label get() = if (name == null) sender else "$sender: $name"
+
+		fun waypoint() = NavigableWaypoint.Spot(label, pos, Places.skyBlockIsland(island), Places.YELLOW, lobby)
+	}
+
+	val spots = mutableListOf<FriendSpot>()
+
+	/** Spots that have a [Go] and a [Save] behind their chat line, by number. */
+	private val offered = LinkedHashMap<Int, FriendSpot>()
+	private var lastId = 0
+	private var lastLine: Pair<String, Int>? = null
+
+	private val rareMobs = listOf("Vanquisher", "Minos Inquisitor", "Manticore", "King Minos", "Sphinx")
+
+	/** The spot somebody else wrote in [line], with the channel it came through. */
+	private fun read(line: String): Pair<PlaceText.ChatLine, PlaceText.Spot>? {
+		val chat = PlaceText.chatLine(line) ?: return null
+		if (chat.channel == PlaceText.Channel.SENT || chat.name == MC.playerName) return null
+		if (chat.message.startsWith("[SBO]") || chat.message.startsWith("[SkyHanni]")) return null
+		val spot = PlaceText.spotIn(chat.message) ?: return null
+		if ((OtherMods.installed("skyhanni") || OtherMods.installed("sbo")) &&
+			rareMobs.any { spot.name?.contains(it, ignoreCase = true) == true }
+		) return null
+		return chat to spot
+	}
+
 	@Subscribe
 	fun onProcessChat(it: ProcessChatEvent) {
-		val matcher = temporaryPlayerWaypointMatcher.matcher(it.unformattedString)
-		if (it.nameHeuristic != null && TConfig.tempWaypointDuration > 0.seconds && matcher.find()) {
-			temporaryPlayerWaypointList[it.nameHeuristic] = TemporaryWaypoint(BlockPos(
-				matcher.group(1).toInt(),
-				matcher.group(2).toInt(),
-				matcher.group(3).toInt(),
-			), TimeMark.now())
+		val line = it.unformattedString
+		PlaceText.chatLine(line)?.let { chat ->
+			if (chat.channel == PlaceText.Channel.SENT || chat.channel == PlaceText.Channel.PRIVATE)
+				Sharing.wroteWith(chat.name)
+		}
+		val (chat, found) = read(line) ?: return
+		val spot = FriendSpot(
+			++lastId,
+			chat.name,
+			found.name,
+			BlockPos(found.position.x, found.position.y, found.position.z),
+			found.island ?: Places.island,
+			found.lobby,
+		)
+		offered[spot.id] = spot
+		if (offered.size > 50) offered.remove(offered.keys.first())
+		lastLine = line to spot.id
+		if (chat.channel.trusted && Places.TConfig.friendSpots) show(spot)
+	}
+
+	/** Puts a spot into the world. The top line takes it unless the player is on the way to something else. */
+	fun show(spot: FriendSpot) {
+		val before = spots.filter { it.sender == spot.sender }
+		spots.removeAll(before.filter { it.pos == spot.pos })
+		spots.add(spot)
+		spots.filter { it.sender == spot.sender }.dropLast(5).forEach(spots::remove)
+		val target = NavigationHelper.targetWaypoint
+		val replaces = target == null || before.any { it.waypoint() == target }
+		if (replaces && RouteRunner.active == null && RouteRunner.recording == null)
+			NavigationHelper.targetWaypoint = spot.waypoint()
+		CommonSoundEffects.playDing()
+	}
+
+	fun remove(spot: FriendSpot) {
+		spots.remove(spot)
+		if (NavigationHelper.targetWaypoint == spot.waypoint()) NavigationHelper.targetWaypoint = null
+	}
+
+	fun offered(id: Int): FriendSpot? = offered[id]
+
+	fun save(spot: FriendSpot): Place {
+		val name = spot.name ?: "${spot.sender}'s spot"
+		val taken = Places.data.places.filter { it.island == spot.island }.map { it.name }
+		return Places.add(PlaceText.freeName(name, taken), Places.YELLOW, spot.pos, spot.island, spot.lobby)
+	}
+
+	@Subscribe
+	fun onModifyChat(event: ModifyChatEvent) {
+		val (line, id) = lastLine ?: return
+		if (event.originalText.unformattedString != line) return
+		lastLine = null
+		event.replaceWith = Component.empty()
+			.append(event.replaceWith)
+			.append(" ")
+			.append(chatButton("[Go]", "/firm spot go $id", "Show me the way"))
+			.append(" ")
+			.append(chatButton("[Save]", "/firm spot keep $id", "Add it to my places"))
+	}
+
+	fun chatButton(label: String, command: String, hint: String): Component =
+		Component.literal(label).gold().withStyle {
+			it.withClickEvent(ClickEvent.RunCommand(command))
+				.withHoverEvent(HoverEvent.ShowText(Component.literal(hint)))
+		}
+
+	@Subscribe
+	fun onTick(event: TickEvent) {
+		if (spots.isEmpty()) return
+		spots.filter {
+			it.since.passedTime() > 10.minutes ||
+				Places.isHere(it.island, it.lobby) && (Places.distance(it.pos) ?: 5.0) < 5
+		}.forEach {
+			// Arriving at the target dings by itself.
+			if (NavigationHelper.targetWaypoint == it.waypoint() && it.since.passedTime() < 10.minutes)
+				CommonSoundEffects.playDing()
+			remove(it)
 		}
 	}
+
 	@Subscribe
-	fun onRenderTemporaryWaypoints(event: WorldRenderLastEvent) {
-		temporaryPlayerWaypointList.entries.removeIf { it.value.postedAt.passedTime() > TConfig.tempWaypointDuration }
-		if (temporaryPlayerWaypointList.isEmpty()) return
+	fun onRender(event: WorldRenderLastEvent) {
+		val visible = spots.filter { Places.isHere(it.island, it.lobby) }
+		if (visible.isEmpty()) return
 		RenderInWorldContext.renderInWorld(event) {
-			temporaryPlayerWaypointList.forEach { (_, waypoint) ->
-				block(waypoint.pos, Color.ofRGBA(255, 255, 0, 128).color)
-			}
-			temporaryPlayerWaypointList.forEach { (player, waypoint) ->
-				val skin =
-					MC.networkHandler?.listedOnlinePlayers?.find { it.profile.name == player }?.skin?.body
-				withFacingThePlayer(waypoint.pos.center()) {
-					waypoint(waypoint.pos, Component.translatableEscape("firmament.waypoint.temporary", player))
-					if (skin != null) {
-						matrixStack.translate(0F, -20F, 0F)
-						// Head front
-						texture(
-							skin.id(), 16, 16, // TODO: 1.21.10 test
-							1 / 8f, 1 / 8f,
-							2 / 8f, 2 / 8f,
-						)
-						// Head overlay
-						texture(
-							skin.id(), 16, 16, // TODO: 1.21.10
-							5 / 8f, 1 / 8f,
-							6 / 8f, 2 / 8f,
-						)
-					}
+			for (spot in visible) {
+				val waypoint = spot.waypoint()
+				if (waypoint != NavigationHelper.targetWaypoint) beam(spot.pos, Places.YELLOW)
+				withFacingThePlayer(spot.pos.center()) {
+					waypoint(spot.pos, Component.literal(spot.label).withColor(Places.YELLOW))
+					head(spot.sender)
 				}
 			}
 		}
 	}
 
-	@Subscribe
-	fun onWorldReady(event: WorldReadyEvent) {
-		temporaryPlayerWaypointList.clear()
+	private fun FacingThePlayerContext.head(name: String) {
+		val skin = MC.networkHandler?.listedOnlinePlayers?.find { it.profile.name == name }?.skin?.body ?: return
+		matrixStack.translate(0F, -20F, 0F)
+		// Head front, then the layer over it
+		texture(skin.id(), 16, 16, 1 / 8f, 1 / 8f, 2 / 8f, 2 / 8f)
+		texture(skin.id(), 16, 16, 5 / 8f, 1 / 8f, 6 / 8f, 2 / 8f)
 	}
-
 }
