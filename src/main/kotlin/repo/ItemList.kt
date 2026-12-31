@@ -70,12 +70,15 @@ object ItemList {
 	/** What the player reads in the place of the list as long as there is none. */
 	val whyMissing: String?
 		get() = when {
-			// Whose list it will be is only known once it is made. Until then it is on its way in any case.
-			!hasViewer || isHidden || (standsBack && filledByOtherMod == true) || wanted() == null -> null
+			!hasViewer || isHidden || wanted() == null -> null
+			// The other mod has data of its own. Whose list it will be is only known once it is made.
+			standsBack && filledByOtherMod == true -> loading.takeIf { isBeingMade }
 			!RepoManager.itemData.loaded -> RepoManager.itemData.firstTime
-			isBeingMade || source != wanted() -> tr("firmament.item-list.loading", "Loading the item list…").string
+			isBeingMade || source != wanted() -> loading
 			else -> null
 		}
+
+	private val loading: String get() = tr("firmament.item-list.loading", "Loading the item list…").string
 
 	/** What the choice in the settings means at the moment. */
 	val sentence: String

@@ -29,7 +29,7 @@ object ItemDataBox {
 		val data = RepoManager.itemData
 		val text = MC.font.split(Component.literal(why), WIDTH - 2 * PADDING)
 		val percent = (data.work as? ItemData.Work.Unpacking)?.percent
-		val hasButton = !data.loaded && data.failed && data.canUpdate
+		val hasButton = why == data.firstTime && data.failed && data.canUpdate
 		val height = 2 * PADDING + text.size * Theme.LINE_HEIGHT + (if (hasButton) BUTTON_HEIGHT + 2 else if (percent != null) 6 else 0)
 		// The search bar of the list is below.
 		val area = Rectangle(screen.width - WIDTH - 4, screen.height - 26 - height, WIDTH, height)
