@@ -155,6 +155,7 @@ wait 30
 expect clipboard !nothing
 shot 15-hotm-copied
 copy RklSTUhPVE0veyJwZXJrcyI6W3sicGVya05hbWUiOiJNaW5pbmcgU3BlZWQifSx7InBlcmtOYW1lIjoiRGFpbHkgUG93ZGVyIn0seyJwZXJrTmFtZSI6Ik1vbGUifV19
+wait 10
 hit "Show friend's tree"
 wait 5
 menu menus/hotm.json
@@ -205,6 +206,7 @@ wait 80
 shot 21-hotm-scale4
 # in this corner the item list takes every click, the buttons have to stand clear of it
 copy RklSTUhPVE0veyJwZXJrcyI6W3sicGVya05hbWUiOiJNaW5pbmcgU3BlZWQifSx7InBlcmtOYW1lIjoiRGFpbHkgUG93ZGVyIn0seyJwZXJrTmFtZSI6Ik1vbGUifV19
+wait 10
 hit "Show friend's tree"
 wait 5
 expect label Hide friend's tree
