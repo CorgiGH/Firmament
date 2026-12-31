@@ -1,0 +1,182 @@
+package moe.nea.firmament.gui.window
+
+import com.mojang.blaze3d.platform.cursor.CursorTypes
+import kotlin.math.max
+import kotlin.math.min
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.AbstractWidget
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.network.chat.Component
+import moe.nea.firmament.Firmament
+import moe.nea.firmament.util.MC
+
+enum class Kind { NORMAL, MAIN, DANGER }
+
+/** Something that can be clicked, as it stood in the last frame. */
+data class Hit(val label: String, val x: Int, val y: Int, val width: Int, val height: Int) {
+	fun contains(px: Double, py: Double) = px >= x && py >= y && px < x + width && py < y + height
+
+	fun within(other: Hit?): Hit? {
+		if (other == null) return this
+		val left = max(x, other.x)
+		val top = max(y, other.y)
+		val right = min(x + width, other.x + other.width)
+		val bottom = min(y + height, other.y + other.height)
+		return if (right > left && bottom > top) Hit(label, left, top, right - left, bottom - top) else null
+	}
+}
+
+/** What the pages draw with. Everything that is drawn is also what can be clicked: there are no widgets to keep in step. */
+class Ui internal constructor(
+	private val screen: UiScreen,
+	val graphics: GuiGraphicsExtractor,
+	val mouseX: Int,
+	val mouseY: Int,
+	private val partial: Float,
+) {
+	private val font get() = MC.font
+
+	/** The part of the scroll area being drawn that can be seen. */
+	private var clip: Hit? = null
+
+	fun width(text: String): Int = font.width(text)
+
+	/** [text], cut with "…" when it is wider than [maxWidth]. */
+	fun cut(text: String, maxWidth: Int): String =
+		if (width(text) <= maxWidth) text
+		else font.plainSubstrByWidth(text, max(0, maxWidth - width("…"))).trimEnd() + "…"
+
+	fun text(text: String, x: Int, y: Int, color: Int = Theme.TEXT, maxWidth: Int = Int.MAX_VALUE): Int {
+		val shown = cut(text, maxWidth)
+		graphics.text(font, shown, x, y, color, false)
+		return width(shown)
+	}
+
+	fun wrapped(text: String, x: Int, y: Int, width: Int, color: Int = Theme.SOFT): Int {
+		val lines = font.split(Component.literal(text), width)
+		lines.forEachIndexed { index, line ->
+			graphics.text(font, line, x, y + index * Theme.LINE_HEIGHT, color, false)
+		}
+		return lines.size * Theme.LINE_HEIGHT
+	}
+
+	fun fill(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.fill(x, y, x + width, y + height, color)
+
+	fun outline(x: Int, y: Int, width: Int, height: Int, color: Int) = graphics.outline(x, y, width, height, color)
+
+	fun icon(name: String, x: Int, y: Int, color: Int = Theme.TEXT) {
+		val picture = Firmament.identifier("textures/gui/window/icons/$name.png")
+		graphics.blit(RenderPipelines.GUI_TEXTURED, picture, x, y, 0F, 0F, 9, 9, 9, 9, color)
+	}
+
+	/**
+	 * Makes a place clickable. What is drawn later lies on top. [drag] gets the mouse position while the left button is
+	 * held, and once more with `done`. Returns whether the mouse is on it.
+	 */
+	fun area(
+		label: String, x: Int, y: Int, width: Int, height: Int,
+		hint: String? = null,
+		right: (() -> Unit)? = null,
+		double: (() -> Unit)? = null,
+		drag: ((x: Int, y: Int, done: Boolean) -> Unit)? = null,
+		wheel: ((steps: Double) -> Unit)? = null,
+		click: (() -> Unit)? = null,
+	): Boolean {
+		val seen = Hit(label, x, y, width, height).within(clip) ?: return false
+		screen.areas.add(UiScreen.Area(seen, hint, click, right, double, drag, wheel))
+		return seen.contains(mouseX.toDouble(), mouseY.toDouble())
+	}
+
+	fun button(
+		label: String, x: Int, y: Int, width: Int = width(label) + 12, height: Int = 14,
+		enabled: Boolean = true,
+		kind: Kind = Kind.NORMAL,
+		hint: String? = null,
+		click: () -> Unit,
+	) {
+		val pointed = area(label, x, y, width, height, hint, click = click.takeIf { enabled }) && enabled
+		val back = when {
+			!enabled -> Theme.SIDE
+			kind == Kind.MAIN -> if (pointed) 0xFFFFD97A.toInt() else Theme.GOLD
+			else -> if (pointed) Theme.LINE else Theme.ROW_POINTED
+		}
+		val front = when {
+			!enabled -> Theme.OFF
+			kind == Kind.MAIN -> Theme.PANEL or 0xFF000000.toInt()
+			kind == Kind.DANGER -> Theme.BAD
+			else -> Theme.TEXT
+		}
+		fill(x, y, width, height, back)
+		if (kind != Kind.MAIN) outline(x, y, width, height, if (pointed) Theme.SOFT else Theme.LINE)
+		val shown = cut(label, width - 6)
+		text(shown, x + (width - width(shown) + 1) / 2, y + (height - 7) / 2, front)
+	}
+
+	fun switch(on: Boolean, x: Int, y: Int, label: String, enabled: Boolean = true, click: () -> Unit) {
+		val pointed = area(label, x, y, SWITCH_WIDTH, SWITCH_HEIGHT, click = click.takeIf { enabled }) && enabled
+		fill(x, y, SWITCH_WIDTH, SWITCH_HEIGHT, if (!enabled) Theme.SIDE else if (on) Theme.ON else Theme.OFF)
+		if (pointed) outline(x, y, SWITCH_WIDTH, SWITCH_HEIGHT, Theme.TEXT)
+		fill(if (on) x + SWITCH_WIDTH - 11 else x + 1, y + 1, 10, SWITCH_HEIGHT - 2, Theme.TEXT)
+	}
+
+	/**
+	 * A text field. It is kept under [key] as long as it is drawn every frame. [changed] gets every new text, [done] the
+	 * final one, when the player presses Enter or leaves the field.
+	 */
+	fun field(
+		key: String, value: String, x: Int, y: Int, width: Int, height: Int = 14,
+		hint: String = "",
+		max: Int = 256,
+		done: ((String) -> Unit)? = null,
+		changed: (String) -> Unit = {},
+	) {
+		val seen = Hit(hint.ifEmpty { key }, x, y, width, height).within(clip) ?: return
+		val field = screen.field(key, value, hint, max)
+		field.changed = changed
+		field.done = done
+		field.box.setRectangle(width - 8, 9, x + 4, y + (height - 8) / 2)
+		if (!field.box.isFocused && field.box.value != value) field.box.value = value
+		screen.areas.add(UiScreen.Area(seen, field = field))
+		fill(x, y, width, height, Theme.PANEL or 0xFF000000.toInt())
+		outline(x, y, width, height, if (field.box.isFocused) Theme.GOLD else Theme.LINE)
+		field.box.extractRenderState(graphics, mouseX, mouseY, partial)
+	}
+
+	/**
+	 * A part of the screen that can be scrolled. [content] draws from the given y on, as wide as it is told, and returns
+	 * its full height.
+	 */
+	fun scroll(
+		key: String, x: Int, y: Int, width: Int, height: Int,
+		content: (ui: Ui, y: Int, width: Int) -> Int,
+	) {
+		val state = screen.scroll(key)
+		area("", x, y, width, height, wheel = { state.by(-it * 24) })
+		val around = clip
+		clip = Hit("", x, y, width, height).within(around) ?: return
+		graphics.enableScissor(x, y, x + width, y + height)
+		val full = content(this, y - state.offset(), width - SCROLL_BAR - 2)
+		graphics.disableScissor()
+		clip = around
+		state.limit = max(0, full - height)
+		if (full <= height) return
+		val bar = max(12, height * height / full)
+		val top = y + (height - bar) * state.offset() / state.limit
+		val barX = x + width - SCROLL_BAR
+		fill(barX, y, SCROLL_BAR, height, Theme.SIDE)
+		val pointed = area("", barX, y, SCROLL_BAR, height, drag = { _, mouse, _ ->
+			state.jump((mouse - y - bar / 2) * state.limit / max(1, height - bar))
+		})
+		fill(barX, top, SCROLL_BAR, bar, if (pointed) Theme.SOFT else Theme.OFF)
+	}
+
+	internal fun hand() = graphics.requestCursor(CursorTypes.POINTING_HAND)
+
+	companion object {
+		const val SWITCH_WIDTH = 24
+		const val SWITCH_HEIGHT = 12
+		const val SCROLL_BAR = 4
+
+		fun clickSound() = AbstractWidget.playButtonClickSound(MC.soundManager)
+	}
+}
