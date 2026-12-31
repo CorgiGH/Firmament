@@ -63,10 +63,10 @@ object Window {
 		message = Message(text, undo)
 	}
 
-	/** Returns whether there was something to undo. */
-	internal fun undo(): Boolean {
+	/** Takes back what [message] tells, which need not be the last one any more. Returns whether there was something to undo. */
+	internal fun undo(message: Message? = this.message): Boolean {
 		val undo = message?.undo ?: return false
-		message = null
+		if (message === this.message) this.message = null
 		undo()
 		return true
 	}

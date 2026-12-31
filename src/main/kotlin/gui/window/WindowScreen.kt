@@ -240,7 +240,7 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 		val room = if (message.undo == null) 0 else ui.width(undo) + 18
 		val end = x + 6 + ui.text(message.text, x + 6, y + 4, Theme.TEXT, w - 12 - room)
 		if (message.undo != null) {
-			if (ui.button(undo, end + 6, y + 1, height = BOTTOM - 2) { Window.undo() }) message.keep()
+			if (ui.button(undo, end + 6, y + 1, height = BOTTOM - 2) { Window.undo(message) }) message.keep()
 		}
 	}
 
@@ -269,8 +269,9 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 		if (words.isEmpty()) onClose() else clearSearch()
 	}
 
+	/** While something is being typed Ctrl+Z is not about the message below. */
 	override fun keyPressed(event: KeyEvent): Boolean {
-		if (grab == null && event.shortcutKey() == 'z'.code && event.hasControlDownWithQuirk() && Window.undo()) return true
+		if (grab == null && !isEditing && event.shortcutKey() == 'z'.code && event.hasControlDownWithQuirk() && Window.undo()) return true
 		return super.keyPressed(event)
 	}
 

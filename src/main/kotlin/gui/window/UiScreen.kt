@@ -109,6 +109,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 
 	/** The field being edited, if it is not the main one. The game takes its cursor away before it tells us that we close. */
 	private var edited: Field? = null
+	protected val isEditing get() = edited != null
 	private var held: Area? = null
 	private var clicked: Hit? = null
 
