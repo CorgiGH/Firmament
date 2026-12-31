@@ -78,7 +78,7 @@ class PageBuilder(private val bounds: Rectangle) {
 	}
 
 	private fun amount(x: Int, y: Int, amount: Int) {
-		val text = FirmFormatters.shortFormat(amount.toDouble()).uppercase().replace(".0", "")
+		val text = FirmFormatters.formatShortest(amount.toDouble())
 		val width = MC.font.width(text)
 		val scale = minOf(1F, SLOT / width.toFloat())
 		add(Widgets.createDrawableWidget { graphics, _, _, _ ->

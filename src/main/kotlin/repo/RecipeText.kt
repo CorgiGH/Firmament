@@ -2,7 +2,6 @@ package moe.nea.firmament.repo
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import kotlin.math.roundToLong
 import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.removeColorCodes
 
@@ -30,15 +29,8 @@ object RecipeText {
 		if (text.isNullOrEmpty()) return "?"
 		val percent = percent(text) ?: return text
 		if (percent <= 0) return text
-		if (percent < 1) return "1 in " + shortCount(100 / percent)
+		if (percent < 1) return "1 in " + FirmFormatters.formatShortest(100 / percent)
 		val digits = if (percent < 10) 2 else 1
 		return BigDecimal(percent).setScale(digits, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%"
-	}
-
-	private fun shortCount(count: Double): String = when {
-		count < 9_999.5 -> FirmFormatters.formatCommas(count.roundToLong())
-		count < 999_500 -> "${(count / 1e3).roundToLong()}K"
-		count < 999.5e6 -> "${(count / 1e6).roundToLong()}M"
-		else -> "${(count / 1e9).roundToLong()}B"
 	}
 }

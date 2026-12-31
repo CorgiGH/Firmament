@@ -21,15 +21,15 @@ import moe.nea.firmament.util.skyblockId
 import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.trResolved
 
-/** Some of the things that a monster drops. A few monsters drop more than fits on one page. */
-data class Drops(
-	val recipe: NEUMobDropRecipe,
-	val drops: List<NEUMobDropRecipe.Drop>,
-	val part: Int,
-	val parts: Int,
-)
+object SBMobDropRecipe : SBPage<SBMobDropRecipe.Drops>("mob_drop_recipe", tr("firmament.category.drops", "Mob drops"), 126) {
+	/** Some of the things that a monster drops. A few monsters drop more than fits on one page. */
+	data class Drops(
+		val recipe: NEUMobDropRecipe,
+		val drops: List<NEUMobDropRecipe.Drop>,
+		val part: Int,
+		val parts: Int,
+	)
 
-object SBMobDropRecipe : SBPage<Drops>("mob_drop_recipe", tr("firmament.category.drops", "Mob drops"), 126) {
 	private const val ROWS = 5
 	private const val COLUMNS = 2
 

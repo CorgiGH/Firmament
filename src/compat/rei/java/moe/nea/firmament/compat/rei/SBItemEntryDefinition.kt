@@ -83,6 +83,9 @@ object SBItemEntryDefinition : EntryDefinition<SBItemStack> {
 		return value.skyblockId.identifier
 	}
 
+	/** REI writes the name of the mod that an item is from below its description. These are from no mod. */
+	override fun getContainingNamespace(entry: EntryStack<SBItemStack>, value: SBItemStack): String? = null
+
 	fun getEntry(sbItemStack: SBItemStack): EntryStack<SBItemStack> =
 		EntryStack.of(this, sbItemStack)
 

@@ -45,6 +45,9 @@ object FirmFormatters {
 		return double.toString()
 	}
 
+	/** For places with hardly any room: 800, 1.3K, 83K or 2M. */
+	fun formatShortest(number: Double): String = shortFormat(number).uppercase().replace(".0", "")
+
 	/** Coins the way Hypixel writes them: 1,250 in full, everything from 100,000 up as 124K, 1.2M or 3.4B. */
 	fun formatPrice(price: Double): String = when {
 		price < 99.95 -> oneDecimal(price, "")

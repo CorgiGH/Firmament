@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.entity.EntitySpawnRequest
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.level.Level
@@ -25,7 +26,8 @@ import moe.nea.firmament.util.render.enableScissorWithTranslation
 object EntityRenderer {
 	val fakeWorld: Level get() = MC.lastWorld!!
 	private fun <T : Entity> t(entityType: EntityType<T>): () -> T {
-		return { entityType.create(fakeWorld, EntitySpawnReason.LOAD)!! }
+		// Only for looking at, so it does not matter whether monsters are allowed in this world.
+		return { entityType.create(fakeWorld, EntitySpawnRequest(EntitySpawnReason.LOAD, true))!! }
 	}
 
 	val entityIds: Map<String, () -> LivingEntity> = mapOf(

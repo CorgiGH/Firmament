@@ -1,5 +1,6 @@
 package moe.nea.firmament.compat.rei
 
+import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin
 import me.shedaniel.rei.api.client.registry.category.CategoryRegistry
 import me.shedaniel.rei.api.client.registry.display.DisplayRegistry
@@ -41,6 +42,9 @@ class FirmamentReiPlugin : REIClientPlugin {
 
 		/** The list of the normal game has more than a thousand items without a name of their own, one of SkyBlock hardly any. */
 		private const val NORMAL_ITEMS = 100
+
+		/** REI puts a button next to every page and cannot be talked out of it. Here nobody sees it. */
+		private val NOWHERE = Rectangle(-20, -20, 10, 10)
 	}
 
 	/** After everybody else, to see what they have put into the list. */
@@ -88,7 +92,7 @@ class FirmamentReiPlugin : REIClientPlugin {
 		RepoManager.neuRepo.constants.parents?.parents?.forEach { (parent, children) ->
 			val name = RepoManager.getNEUItem(SkyblockId(parent))?.let { ItemOrder.splitLevel(ItemOrder.nameOf(it)).first }
 			registry.group(
-				SkyblockId(parent).identifier,
+				Firmament.identifier(SkyblockId(parent).identifier.path),
 				Component.literal(name ?: parent),
 				(children + parent).map { SBItemEntryDefinition.getEntry(SkyblockId(it)) }
 			)
@@ -100,7 +104,7 @@ class FirmamentReiPlugin : REIClientPlugin {
 	}
 
 	private fun <T : Any> register(registry: CategoryRegistry, page: SBPage<T>) = registry.add(page) {
-		if (page != SBCraftingRecipe) it.setPlusButtonArea { null }
+		if (page != SBCraftingRecipe) it.setPlusButtonArea { NOWHERE }
 	}
 
 	override fun registerDisplays(registry: DisplayRegistry) {

@@ -21,27 +21,31 @@ import moe.nea.firmament.util.skyblock.SkyBlockItems
 import moe.nea.firmament.util.skyblockId
 import moe.nea.firmament.util.tr
 
-/** A reforge on one item, or on every item that can have it. */
-data class ReforgeOffer(val reforge: Reforge, val items: List<SBItemStack>)
+object SBReforgeRecipe : SBPage<SBReforgeRecipe.Offer>(
+	"reforge_recipe",
+	tr("firmament.category.reforge", "Reforges"),
+	118
+) {
+	/** A reforge on one item, or on every item that can have it. */
+	data class Offer(val reforge: Reforge, val items: List<SBItemStack>)
 
-object SBReforgeRecipe : SBPage<ReforgeOffer>("reforge_recipe", tr("firmament.category.reforge", "Reforges"), 118) {
 	/** They take turns, one every second. Nobody watches longer than this. */
 	private const val EXAMPLES = 60
 
 	override fun getIcon(): Renderer = entryOf(SBItemStack(SkyBlockItems.REFORGE_ANVIL))
 
 	/** Those that the player can choose come first. */
-	override fun waysToGet(item: SBItemStack): List<ReforgeOffer> {
+	override fun waysToGet(item: SBItemStack): List<Offer> {
 		val reforges = ReforgeStore.findEligibleForInternalName(item.skyblockId) +
 			ReforgeStore.findEligibleForItem(item.itemType ?: ItemType.NIL)
 		return reforges.distinct()
 			.sortedWith(compareBy({ it.reforgeStone == null }, { it.reforgeName }))
-			.map { ReforgeOffer(it, listOf(item.copy(stackSize = 1))) }
+			.map { Offer(it, listOf(item.copy(stackSize = 1))) }
 	}
 
-	override fun usesOf(item: SBItemStack): List<ReforgeOffer> {
+	override fun usesOf(item: SBItemStack): List<Offer> {
 		val reforge = ReforgeStore.byReforgeStone[item.skyblockId] ?: return waysToGet(item)
-		return listOf(ReforgeOffer(reforge, examplesFor(reforge)))
+		return listOf(Offer(reforge, examplesFor(reforge)))
 	}
 
 	private fun examplesFor(reforge: Reforge): List<SBItemStack> {
@@ -65,14 +69,14 @@ object SBReforgeRecipe : SBPage<ReforgeOffer>("reforge_recipe", tr("firmament.ca
 		return sorted.filterIndexed { index, _ -> index % maxOf(step, 1) == 0 }.map { SBItemStack(it.skyblockId) }
 	}
 
-	private fun result(content: ReforgeOffer) = content.items.map { it.copy(reforge = content.reforge.reforgeId) }
+	private fun result(content: Offer) = content.items.map { it.copy(reforge = content.reforge.reforgeId) }
 
-	override fun inputs(content: ReforgeOffer) =
+	override fun inputs(content: Offer) =
 		content.items.take(1) + listOfNotNull(content.reforge.reforgeStone?.let { SBItemStack(it) })
 
-	override fun outputs(content: ReforgeOffer) = result(content).take(1)
+	override fun outputs(content: Offer) = result(content).take(1)
 
-	override fun PageBuilder.build(content: ReforgeOffer) {
+	override fun PageBuilder.build(content: Offer) {
 		val reforge = content.reforge
 		text(PageBuilder.MARGIN, 6, Component.literal(reforge.reforgeName), Ink.GOLD)
 

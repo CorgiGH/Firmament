@@ -35,8 +35,9 @@ class RecipeTextTest {
 	@Test
 	fun `smaller chances say how many it takes`() {
 		assertEquals("1 in 800", RecipeText.shortChance("0.125%"))
+		assertEquals("1 in 1K", RecipeText.shortChance("0.1%"))
 		assertEquals("1 in 200", RecipeText.shortChance(".5% per Summoning Eye"))
-		assertEquals("1 in 1,333", RecipeText.shortChance("0.075%"))
+		assertEquals("1 in 1.3K", RecipeText.shortChance("0.075%"))
 		assertEquals("1 in 83K", RecipeText.shortChance("0.0012%"))
 		assertEquals("1 in 10M", RecipeText.shortChance("0.00001%"))
 		assertEquals("1 in 500M", RecipeText.shortChance("0.0000002%"))

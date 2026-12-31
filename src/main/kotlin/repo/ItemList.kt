@@ -3,22 +3,11 @@ package moe.nea.firmament.repo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.util.StringRepresentable
 import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.DataHolder
 import moe.nea.firmament.util.tr
-
-enum class ItemListChoice : StringRepresentable {
-	/** Our list, or the one of another mod with the pages it does not have. */
-	AUTOMATIC,
-	OWN,
-	OFF,
-	;
-
-	override fun getSerializedName(): String = name.lowercase()
-}
 
 /** Which list of items stands next to the inventory. The REI part of the mod fills it. */
 object ItemList {

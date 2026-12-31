@@ -186,7 +186,8 @@ open class LazyItemStack private constructor() : DataComponentAccessor, TypedIns
 	@RequiresComponents
 	fun recreate(): ItemStack {
 		generation = ComponentsLoadedEvent.generation
-		return (_template?.create() ?: ItemStack.EMPTY)
+		// Costs are often more than fits into one slot, and the game makes nothing at all of such a stack.
+		return (_template?.let { template -> template.withCount(1).create().also { it.count = template.count } } ?: ItemStack.EMPTY)
 			.also { this._itemStack = it }
 	}
 

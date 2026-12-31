@@ -16,8 +16,7 @@ object SkyblockItemIdFocusedStackProvider : FocusedStackProvider {
         if (ItemList.content != ItemList.Content.OURS) return CompoundEventResult.pass()
         if (screen !is AbstractContainerScreen<*>) return CompoundEventResult.pass()
         if (screen !is AccessorHandledScreen) return CompoundEventResult.pass()
-        val focusedSlot = screen.focusedSlot_Firmament ?: return CompoundEventResult.pass()
-        val item = focusedSlot.item ?: return CompoundEventResult.pass()
+        val item = screen.focusedSlot_Firmament?.item?.takeUnless { it.isEmpty } ?: return CompoundEventResult.pass()
         return CompoundEventResult.interruptTrue(SBItemEntryDefinition.getEntry(item))
     }
 

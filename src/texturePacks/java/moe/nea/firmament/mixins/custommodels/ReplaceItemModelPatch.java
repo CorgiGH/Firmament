@@ -35,7 +35,12 @@ public class ReplaceItemModelPatch implements IntrospectableItemModelManager {
 		if (override != null && hasModel_firmament(override)) {
 			return override;
 		}
-		return original.call(instance, componentType);
+		var model = original.call(instance, componentType);
+		if (model instanceof Identifier identifier && !hasModel_firmament(identifier)) {
+			// Without the pack of the server, the normal look of the item is still better than a purple square.
+			return instance.getPrototype().get(componentType);
+		}
+		return model;
 	}
 
 	@Override
