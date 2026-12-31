@@ -149,16 +149,19 @@ internal object SettingRows {
 	/** @param at what the slider means at each of its [steps], and [stepOf] the way back */
 	private fun <T : Any> slider(
 		option: ManagedOption<T>, name: String, steps: Int, at: (step: Int) -> T, stepOf: (T) -> Double,
-	) = Control(SLIDER_WIDTH + 34) { ui, x, y, _ ->
-		ui.slider(name, stepOf(option.value) / steps, x, y, SLIDER_WIDTH) { part, done ->
-			@Suppress("UNCHECKED_CAST")
-			val old = (pulledFrom ?: option.value) as T
-			val value = at((part * steps).roundToInt())
-			if (value != option.value) option.value = value
-			pulledFrom = old.takeUnless { done }
-			if (done && old != value) say(name, shown(option, value)) { option.value = old }
+	): Control {
+		val next = { change(option, name, at((stepOf(option.value).roundToInt() + 1) % (steps + 1))) }
+		return Control(SLIDER_WIDTH + 34, enter = next) { ui, x, y, _ ->
+			ui.slider(name, stepOf(option.value) / steps, x, y, SLIDER_WIDTH) { part, done ->
+				@Suppress("UNCHECKED_CAST")
+				val old = (pulledFrom ?: option.value) as T
+				val value = at((part * steps).roundToInt())
+				if (value != option.value) option.value = value
+				pulledFrom = old.takeUnless { done }
+				if (done && old != value) say(name, shown(option, value)) { option.value = old }
+			}
+			ui.text(shown(option, option.value), x + SLIDER_WIDTH + 6, y + 3)
 		}
-		ui.text(shown(option, option.value), x + SLIDER_WIDTH + 6, y + 3)
 	}
 
 	private fun text(option: ManagedOption<String>, name: String) =

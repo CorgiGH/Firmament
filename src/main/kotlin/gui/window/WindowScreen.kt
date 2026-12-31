@@ -78,7 +78,8 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 		ui.icon("star", x + 6, y + 7, Theme.GOLD)
 		ui.field(
 			mainField, words, x + 20, y + 4, w - 40, 15,
-			hint = tr("firmament.window.search", "Search, or type 129 187 50").string,
+			hint = if (SBData.isOnSkyblock) tr("firmament.window.search", "Search, or type 129 187 50").string
+			else tr("firmament.window.search-only", "Search").string,
 		) {
 			words = it
 			chosen = 0
@@ -152,7 +153,7 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 
 	private fun search(): Found {
 		if (found.words == words && found.since.passedTime() < 500.milliseconds) return found
-		val groups = Window.pages().flatMap { page -> tryOut(page) { page.search(words.trim()) } ?: listOf() }
+		val groups = Window.pages().filter(::isUsable).flatMap { page -> tryOut(page) { page.search(words.trim()) } ?: listOf() }
 			.plus(pagesFound())
 			.groupBy { it.group }
 			.values.map { group -> group.sortedBy { it.rank } }.sortedBy { it.first().rank }
