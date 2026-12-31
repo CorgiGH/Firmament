@@ -23,6 +23,7 @@ import moe.nea.firmament.events.ScreenChangeEvent
 import moe.nea.firmament.events.ScreenRenderPostEvent
 import moe.nea.firmament.events.SlotRenderEvents
 import moe.nea.firmament.events.TickEvent
+import moe.nea.firmament.gui.window.Lines
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.util.ClipboardUtils
 import moe.nea.firmament.util.MC
@@ -86,7 +87,7 @@ object HotmPresets {
 	/** Set while the answer to the scroll click is on its way. */
 	private var waiting: TimeMark? = null
 
-	/** What the line under the menu says. */
+	/** What stands under the two buttons. */
 	private var status: Component? = null
 
 	/** When /firm exporthotm was typed: the next tree that opens is copied right away. */
@@ -103,10 +104,16 @@ object HotmPresets {
 		}
 	}
 
+	/**
+	 * Beside the upper edge of the menu. In a small window that is the corner where the item list has a notice,
+	 * which takes every click even while it is hidden, so there the buttons stand below it.
+	 */
+	fun buttonsTop(menuTop: Int): Int = if (menuTop > 66) menuTop else 86
+
 	/** Above the menu and right beside it stand the player's own buttons, and above it the tabs of Skyblocker. */
 	private fun buttonPlace(screen: AbstractContainerScreen<*>): Rectangle {
 		val handled = screen.castAccessor()
-		return Rectangle((handled.x_Firmament - 122).coerceAtLeast(2), handled.y_Firmament, 100, 38)
+		return Rectangle((handled.x_Firmament - 122).coerceAtLeast(2), buttonsTop(handled.y_Firmament), 100, 38)
 	}
 
 	private fun addButtons(screen: AbstractContainerScreen<*>) {
@@ -121,10 +128,20 @@ object HotmPresets {
 		Screens.getWidgets(screen).add(friend)
 	}
 
-	/** Keeps the favourite items of the item list away from the buttons. */
+	/** Under the menu it would lie behind the search field of the item list and on the tabs of Skyblocker. */
+	private fun statusPlace(screen: AbstractContainerScreen<*>, lines: Int): Rectangle {
+		val buttons = buttonPlace(screen)
+		return Rectangle(buttons.x, buttons.maxY + 2, buttons.width, lines * Theme.LINE_HEIGHT + 3)
+	}
+
+	private fun statusLines(text: Component) = Lines.of(text.string, 92)
+
+	/** Keeps the favourite items of the item list away from the buttons and what stands under them. */
 	@Subscribe
 	fun onRectangles(event: HandledScreenPushREIEvent) {
-		if (event.screen == openTree) event.block(buttonPlace(event.screen))
+		if (event.screen != openTree) return
+		event.block(buttonPlace(event.screen))
+		status?.let { event.block(statusPlace(event.screen, statusLines(it).size)) }
 	}
 
 	private fun friendLabel(): Component =
@@ -205,14 +222,13 @@ object HotmPresets {
 	fun onRender(event: ScreenRenderPostEvent) {
 		val screen = event.screen as? AbstractContainerScreen<*> ?: return
 		if (screen.title.unformattedString != hotmInventoryName) return
-		val text = status ?: return
-		val handled = screen.castAccessor()
-		val width = MC.font.width(text) + 8
-		val x = (screen.width - width) / 2
-		val y = minOf(handled.y_Firmament + handled.backgroundHeight_Firmament + 4, screen.height - 14)
+		val lines = statusLines(status ?: return)
+		val place = statusPlace(screen, lines.size)
 		event.drawContext.nextStratum()
-		event.drawContext.fill(x, y, x + width, y + 13, Theme.PANEL)
-		event.drawContext.text(MC.font, text, x + 4, y + 3, Theme.TEXT, false)
+		event.drawContext.fill(place.x, place.y, place.maxX, place.maxY, Theme.PANEL)
+		lines.forEachIndexed { index, line ->
+			event.drawContext.text(MC.font, line, place.x + 4, place.y + 3 + index * Theme.LINE_HEIGHT, Theme.TEXT, false)
+		}
 	}
 
 	@Subscribe

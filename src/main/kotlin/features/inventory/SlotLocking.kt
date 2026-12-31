@@ -4,6 +4,7 @@ package moe.nea.firmament.features.inventory
 
 import java.util.UUID
 import com.mojang.blaze3d.platform.InputConstants
+import me.shedaniel.math.Rectangle
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -31,6 +32,7 @@ import moe.nea.firmament.events.HandledScreenClickEvent
 import moe.nea.firmament.events.HandledScreenForegroundEvent
 import moe.nea.firmament.events.HandledScreenKeyPressedEvent
 import moe.nea.firmament.events.HandledScreenKeyReleasedEvent
+import moe.nea.firmament.events.HandledScreenPushREIEvent
 import moe.nea.firmament.events.IsSlotProtectedEvent
 import moe.nea.firmament.events.ScreenChangeEvent
 import moe.nea.firmament.events.ScreenRenderPostEvent
@@ -591,13 +593,31 @@ object SlotLocking {
 			tr("firmament.slot-locking.hint-links", "Hold $keyName and drag to your hotbar: link two slots.").string
 	}
 
-	/** Where the hint starts: under the inventory and whatever other mods put around it, but not under an item list on the right. */
+	/**
+	 * Under the inventory and whatever other mods put around it. In a small window the search field of the item list
+	 * is there, so the hint goes above all of it.
+	 */
+	fun hintHeight(top: Int, bottom: Int, screenHeight: Int): Int {
+		val below = bottom + 32
+		return if (below + 11 <= screenHeight - 23) below else (top - 43).coerceAtLeast(4)
+	}
+
+	/** Where the hint starts, but not under an item list on the right. */
 	private fun hintPlace(screen: InventoryScreen, text: String): Pair<Int, Int> {
 		val accessor = screen.castAccessor()
 		val width = MC.font.width(text)
 		val right = accessor.x_Firmament + accessor.backgroundWidth_Firmament
-		val below = accessor.y_Firmament + accessor.backgroundHeight_Firmament + 32
-		return minOf((screen.width - width - 14) / 2, right - width - 18).coerceAtLeast(6) to minOf(below, screen.height - 12)
+		val y = hintHeight(accessor.y_Firmament, accessor.y_Firmament + accessor.backgroundHeight_Firmament, screen.height)
+		return minOf((screen.width - width - 14) / 2, right - width - 18).coerceAtLeast(6) to y
+	}
+
+	/** Keeps the favourite items of the item list away from the hint. */
+	@Subscribe
+	fun onHintRectangle(event: HandledScreenPushREIEvent) {
+		val screen = event.screen as? InventoryScreen ?: return
+		val text = hintText() ?: return
+		val (x, y) = hintPlace(screen, text)
+		event.block(Rectangle(x - 4, y - 3, MC.font.width(text) + 22, 14))
 	}
 
 	/** Drawn with the slots, so that the text of an item lies on top of it. */

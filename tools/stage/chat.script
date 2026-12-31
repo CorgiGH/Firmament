@@ -204,6 +204,11 @@ wait 10
 hit "Copy my tree"
 wait 80
 shot 21-hotm-scale4
+# in this corner the item list takes every click, the buttons have to stand clear of it
+copy RklSTUhPVE0veyJwZXJrcyI6W3sicGVya05hbWUiOiJNaW5pbmcgU3BlZWQifSx7InBlcmtOYW1lIjoiRGFpbHkgUG93ZGVyIn0seyJwZXJrTmFtZSI6Ik1vbGUifV19
+hit "Show friend's tree"
+wait 5
+expect label Hide friend's tree
 close
 run firm minesweepertutorial
 wait 10

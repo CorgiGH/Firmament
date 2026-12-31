@@ -125,4 +125,15 @@ class StorageAndInventoryTest {
 		// Beside or above the window nothing is in the way.
 		assertEquals(176, CraftingOverlay.lineEnd(176, chest + listOf(-122 to 0, 180 to 4, 100 to -20)))
 	}
+
+	/** Over and under the inventory the tabs of Skyblocker take 28 pixels, the search field of the item list 23 at the lower edge. */
+	@Test
+	fun lockHintHasAPlaceOfItsOwn() {
+		for (height in listOf(540, 360, 270, 256)) {
+			val top = (height - 166) / 2
+			val y = SlotLocking.hintHeight(top, top + 166, height)
+			assertTrue(y - 3 >= 0 && y + 11 <= height - 23, "$height")
+			assertTrue(y + 11 <= top - 28 || y - 3 >= top + 166 + 28, "$height")
+		}
+	}
 }
