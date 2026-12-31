@@ -163,11 +163,11 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 	private fun pagesFound(): List<SearchHit> {
 		val group = tr("firmament.window.pages", "Pages").string
 		val typed = Words(words)
+		if (typed.text.isEmpty()) return listOf()
 		return Window.pages().mapNotNull { page ->
 			val rank = when {
 				Words.plain(page.title).startsWith(typed.text) -> 11
-				typed.startWordIn(otherWords(page.id)) -> 14
-				typed.areIn(page.title + " " + otherWords(page.id)) -> 45
+				typed.startWordsIn("${page.title} ${otherWords(page.id)}") -> 14
 				else -> return@mapNotNull null
 			}
 			SearchHit(group, rank, 19, { ui, x, y, width ->
@@ -183,14 +183,14 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 	}
 
 	private fun otherWords(page: String): String = when (page) {
-		"places" -> tr("firmament.window.words.places", "waypoint coordinates spot marker beam").string
-		"people" -> tr("firmament.window.words.people", "npc shop find").string
-		"routes" -> tr("firmament.window.words.routes", "path waypoints ordered stops").string
-		"commands" -> tr("firmament.window.words.commands", "macro shortcut wheel radial key").string
-		"settings" -> tr("firmament.window.words.settings", "options config features").string
-		"keys" -> tr("firmament.window.words.keys", "keybinds shortcuts hotkeys controls").string
-		"move" -> tr("firmament.window.words.move", "hud overlay position screen edit size scale").string
-		"about" -> tr("firmament.window.words.about", "version license licence credits author").string
+		"places" -> tr("firmament.window.words.places", "waypoints coordinates spots markers beam location").string
+		"people" -> tr("firmament.window.words.people", "npcs shops find seller merchant trader").string
+		"routes" -> tr("firmament.window.words.routes", "paths waypoints ordered stops order").string
+		"commands" -> tr("firmament.window.words.commands", "macros shortcuts wheel radial keys hotkeys binds").string
+		"settings" -> tr("firmament.window.words.settings", "options config features toggle menu").string
+		"keys" -> tr("firmament.window.words.keys", "keybinds binds shortcuts hotkeys controls").string
+		"move" -> tr("firmament.window.words.move", "hud gui overlay position location drag screen edit size resize scale").string
+		"about" -> tr("firmament.window.words.about", "version license licence credits author source github").string
 		else -> ""
 	}
 

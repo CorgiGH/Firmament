@@ -3,6 +3,7 @@ package moe.nea.firmament.gui.window
 import moe.nea.firmament.gui.config.ManagedOption
 import moe.nea.firmament.gui.config.MovableHud
 import moe.nea.firmament.keybindings.OwnKey
+import moe.nea.firmament.keybindings.SavedKeyBinding
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.tr
@@ -121,10 +122,11 @@ object SettingsPage : Page {
 
 	override fun search(words: String): List<SearchHit> {
 		val typed = Words(words)
+		if (typed.text.isEmpty()) return listOf()
 		val key = OwnKey.window()
 		val window = when {
 			typed.startWordIn(key.name) -> 12
-			typed.areIn("${key.name} ${key.value} key menu gui") -> 25
+			typed.startWordsIn("${key.name} ${key.value} key menu gui") -> 25
 			else -> null
 		}?.let { rank -> hit(rank) { SettingRows.of(key, it) } }
 		return listOfNotNull(window) + find(typed).map { found ->
@@ -144,32 +146,35 @@ object SettingsPage : Page {
 	/** A setting that fits to what was typed, the better the lower its [rank]. */
 	internal class Found(val rank: Int, val row: Catalogue.Row, val option: ManagedOption<*>)
 
-	/** The rare ones stand by themselves here, and are also found by the names of what they belong to. */
+	/** The rare ones stand by themselves here. */
 	internal fun find(typed: Words): List<Found> = Catalogue.sections.flatMap { section ->
 		section.rows.flatMap { row ->
 			listOf(row.option, *row.more).mapNotNull(ManagedConfig::findOption).mapNotNull { option ->
-				val rank = rank(typed, option) ?: when {
-					typed.areIn(Catalogue.fullName(row, option)) -> 50
-					typed.areIn("${section.title} ${Catalogue.fullName(row, option)}") -> 55
-					else -> null
-				}
-				rank?.let { Found(it, row, option) }
+				rank(typed, section, row, option)?.let { Found(it, row, option) }
 			}
 		}
 	}
 
-	/** By its name, other words for it, its old name, then what it does. */
-	private fun rank(typed: Words, option: ManagedOption<*>): Int? {
+	/**
+	 * By its name, other words for it, its old name, what it does, then by what it belongs to. What only stands in the
+	 * middle of a word comes last.
+	 */
+	private fun rank(typed: Words, section: Catalogue.Section, row: Catalogue.Row, option: ManagedOption<*>): Int? {
 		val name = option.labelText.string
-		val about = listOfNotNull(option.description?.string, SettingRows.otherMod(option)).joinToString(" ")
+		val key = (option.value as? SavedKeyBinding)?.takeIf { it.isBound }?.toString().orEmpty()
+		val known = "$name ${option.searchWords} $key"
+		val before = "$known ${OldNames.of(option.id)}"
+		val about = "$before ${option.description?.string.orEmpty()} ${SettingRows.otherMod(option).orEmpty()}"
+		val around = "$about ${section.title} ${Catalogue.fullName(row, option)}"
 		return when {
 			Words.plain(name).startsWith(typed.text) -> 10
 			typed.startWordIn(name) -> 12
-			typed.areIn(name) -> 15
-			typed.areIn(option.searchWords) -> 25
-			typed.areIn(OldNames.of(option.id)) -> 28
-			typed.areIn(about) -> 40
-			typed.areIn("$name ${option.searchWords} ${OldNames.of(option.id)} $about") -> 45
+			typed.startWordsIn(name) -> 15
+			typed.startWordsIn(known) -> 25
+			typed.startWordsIn(before) -> 28
+			typed.startWordsIn(about) -> 40
+			typed.startWordsIn(around) -> 50
+			typed.text.length > 2 && typed.areIn(around) -> 60
 			else -> null
 		}
 	}

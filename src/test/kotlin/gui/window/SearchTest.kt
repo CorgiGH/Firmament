@@ -29,13 +29,14 @@ class SearchTest {
 
 	@Test
 	fun `capitals, signs, spaces and spelling make no difference`() {
-		assertTrue(Words("OFFHAND").areIn("Hide the off-hand slot"))
-		assertTrue(Words("off hand").areIn("Hide the off-hand slot"))
-		assertTrue(Words("slot hide").areIn("Hide the off-hand slot"))
-		assertTrue(Words("item colour").areIn("Rarity color behind items"))
-		assertFalse(Words("hidden slot").areIn("Hide the off-hand slot"))
-		assertTrue(Words("off").startWordIn("Hide the off-hand slot"))
-		assertFalse(Words("and").startWordIn("Hide the off-hand slot"))
+		val name = "Hide the off-hand slot"
+		listOf("OFFHAND", "off hand", "slot hide", "slots", "Off-Hand slo").forEach { assertTrue(Words(it).startWordsIn(name), it) }
+		assertTrue(Words("item colour").startWordsIn("Rarity color behind items"))
+		listOf("and", "hidden slot", "handslo t x").forEach { assertFalse(Words(it).startWordsIn(name), it) }
+		assertTrue(Words("and").areIn(name))
+		assertFalse(Words("sand").areIn(name))
+		assertTrue(Words("off hand").startWordIn(name))
+		assertFalse(Words("slot hide").startWordIn(name))
 	}
 
 	@Test
@@ -61,6 +62,8 @@ class SearchTest {
 	fun `what players type finds what they mean`() {
 		mapOf(
 			"sprint" to "fixes.auto-sprint",
+			"toggle sprint" to "fixes.auto-sprint",
+			"potions" to "fixes.hide-potion-effects-hud",
 			"hurt cam" to "fixes.disable-hurt-cam",
 			"fps" to "hud.fps-count",
 			"coords" to "hud.coordinates",
