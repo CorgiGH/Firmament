@@ -6,18 +6,14 @@ import net.hypixel.modapi.packet.impl.clientbound.ClientboundPartyInfoPacket
 import net.hypixel.modapi.packet.impl.clientbound.ClientboundPartyInfoPacket.PartyRole
 import net.hypixel.modapi.packet.impl.serverbound.ServerboundPartyInfoPacket
 import org.intellij.lang.annotations.Language
-import kotlinx.coroutines.launch
 import net.minecraft.network.chat.Component
-import moe.nea.firmament.Firmament
 import moe.nea.firmament.annotations.Subscribe
-import moe.nea.firmament.apis.Routes
 import moe.nea.firmament.commands.thenExecute
 import moe.nea.firmament.commands.thenLiteral
 import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.events.ProcessChatEvent
 import moe.nea.firmament.events.WorldReadyEvent
 import moe.nea.firmament.features.debug.DeveloperFeatures
-import moe.nea.firmament.util.ErrorUtil
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.bold
@@ -31,11 +27,19 @@ object PartyUtil {
 		val hma = HypixelModAPI.getInstance()
 
 		val handler = hma.createHandler(ClientboundPartyInfoPacket::class.java) { clientboundPartyInfoPacket ->
-			Firmament.coroutineScope.launch {
-				party = Party(clientboundPartyInfoPacket.memberMap.values.map {
-					PartyMember.fromUuid(it.uuid, it.role)
-				})
-			}
+			val members = clientboundPartyInfoPacket.memberMap.values.map { PartyMember(nameOf(it.uuid), it.role) }
+			MC.onMainThread { party = Party(members) }
+		}
+
+		/** The player list of the lobby knows the name. Of somebody in another lobby only the id is known, and nobody else is asked. */
+		private fun nameOf(uuid: UUID): String =
+			MC.networkHandler?.getPlayerInfo(uuid)?.profile?.name ?: PartyMember.UNKNOWN
+
+		/** Somebody left. If that may have been one of the unknown names, Hypixel says who is still there. */
+		private fun left(name: String) {
+			val members = party?.members ?: return
+			if (members.any { it.name == name }) modifyParty { it.removeIf { member -> member.name == name } }
+			else sendSyncPacket()
 		}
 
 		fun sendSyncPacket() {
@@ -146,7 +150,7 @@ object PartyUtil {
 				addMemberToParty(group("name"))
 			}
 			Regexes.leaveOther.useMatch(event.unformattedString) {
-				modifyParty { it.removeIf { it.name == group("name") } }
+				left(group("name"))
 			}
 			Regexes.leaveSelf.useMatch(event.unformattedString) {
 				modifyParty { it.clear() }
@@ -155,19 +159,17 @@ object PartyUtil {
 				modifyParty { it.clear() }
 			}
 			Regexes.kickedOther.useMatch(event.unformattedString) {
-				modifyParty { it.removeIf { it.name == group("name") } }
+				left(group("name"))
 			}
 			Regexes.kickedOtherOffline.useMatch(event.unformattedString) {
-				modifyParty { it.removeIf { it.name == group("name") } }
+				left(group("name"))
 			}
 			Regexes.disconnectedOther.useMatch(event.unformattedString) {
-				modifyParty { it.removeIf { it.name == group("name") } }
+				left(group("name"))
 			}
 			Regexes.transferLeave.useMatch(event.unformattedString) {
-				modifyParty {
-					it.modifyMember(group("name")) { it.copy(role = PartyRole.LEADER) }
-					it.removeIf { it.name == group("name2") }
-				}
+				modifyParty { it.modifyMember(group("name")) { it.copy(role = PartyRole.LEADER) } }
+				left(group("name2"))
 			}
 			Regexes.transferVoluntary.useMatch(event.unformattedString) {
 				modifyParty {
@@ -196,15 +198,7 @@ object PartyUtil {
 		val role: PartyRole
 	) {
 		companion object {
-			suspend fun fromUuid(uuid: UUID, role: PartyRole = PartyRole.MEMBER): PartyMember {
-				return PartyMember(
-					ErrorUtil.notNullOr(
-						Routes.getPlayerNameForUUID(uuid),
-						"Could not find username for player $uuid"
-					) { "Ghost" },
-					role
-				)
-			}
+			const val UNKNOWN = "?"
 		}
 	}
 

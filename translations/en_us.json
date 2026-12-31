@@ -410,7 +410,5 @@
 	"firmament.tooltip.copied.skyblockid.fail": "Failed to copy SkyBlock Id",
 	"firmament.tooltip.copied.stack": "Copied ItemStack",
 	"firmament.tooltip.skyblockid": "SkyBlock Id: %s",
-	"firmament.ursa.debugrequest.result": "Ursa request succeeded: %s",
-	"firmament.ursa.debugrequest.start": "Ursa request launched",
 	"zzzzzzzzz.lastentry": "Here so every real firmament entry has a trailing ,"
 }

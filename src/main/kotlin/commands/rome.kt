@@ -4,7 +4,6 @@ import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType.string
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import java.net.http.HttpResponse
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import kotlinx.coroutines.launch
 import net.minecraft.commands.CommandBuildContext
@@ -12,7 +11,6 @@ import net.minecraft.nbt.NbtOps
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
 import moe.nea.firmament.Firmament
-import moe.nea.firmament.apis.UrsaManager
 import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.events.FirmamentEventBus
 import moe.nea.firmament.features.debug.DebugLogger
@@ -258,17 +256,6 @@ fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 				player.level().getEntities(player, player.boundingBox.inflate(12.0))
 					.forEach(PowerUserTools::showEntity)
 				PowerUserTools.showEntity(player)
-			}
-		}
-		thenLiteral("callUrsa") {
-			thenArgument("path", string()) { path ->
-				thenExecute {
-					Firmament.coroutineScope.launch {
-						source.sendFeedback(Component.translatable("firmament.ursa.debugrequest.start"))
-						val text = UrsaManager.request(get(path).split("/"), HttpResponse.BodyHandlers.ofString())
-						source.sendFeedback(Component.translatableEscape("firmament.ursa.debugrequest.result", text))
-					}
-				}
 			}
 		}
 		thenLiteral("events") {
