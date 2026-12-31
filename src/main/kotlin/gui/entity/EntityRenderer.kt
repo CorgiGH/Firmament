@@ -165,9 +165,10 @@ object EntityRenderer {
 	) {
 		var bottomOffset = 0.0
 		var currentEntity = entity
-		val maxSize = entity.iterate { it.firstPassenger as? LivingEntity }
-			.map { it.bbHeight }
-			.sum()
+		val all = entity.iterate { it.firstPassenger as? LivingEntity }
+		val maxSize = all.map { it.bbHeight }.sum()
+		// A dragon is wider than it is high.
+		val scale = minOf(minOf(2F / maxSize, 1F) * entityScale, width / all.maxOf { it.bbWidth })
 		while (true) {
 			currentEntity.tickCount = MC.player?.tickCount ?: 0
 			drawEntity(
@@ -176,7 +177,7 @@ object EntityRenderer {
 				posY,
 				(posX + width).toInt(),
 				(posY + height).toInt(),
-				minOf(2F / maxSize, 1F) * entityScale,
+				scale,
 				-bottomOffset,
 				mouseX,
 				mouseY,

@@ -50,19 +50,19 @@ class FirmamentReiPlugin : REIClientPlugin {
 	/** After everybody else, to see what they have put into the list. */
 	override fun getPriority(): Double = 100.0
 
-	/** In the order of the tabs. */
+	/** In the order of the tabs: first where to get an item, then what can be done with it. */
 	private val pages: List<SBPage<*>>
 		get() = when (ItemList.content) {
 			ItemList.Content.NONE -> listOf()
-			ItemList.Content.OTHER_MOD -> listOf(SBEssenceRecipe, SBMobDropRecipe, SBReforgeRecipe)
+			ItemList.Content.OTHER_MOD -> listOf(SBMobDropRecipe, SBEssenceRecipe, SBReforgeRecipe)
 			ItemList.Content.OURS -> listOf(
 				SBCraftingRecipe,
 				SBForgeRecipe,
-				SBEssenceRecipe,
+				SBShopRecipe,
 				SBMobDropRecipe,
 				SBKatRecipe,
+				SBEssenceRecipe,
 				SBReforgeRecipe,
-				SBShopRecipe,
 				SBLookUpPage,
 			)
 		}

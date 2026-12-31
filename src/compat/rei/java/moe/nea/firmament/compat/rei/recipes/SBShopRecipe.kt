@@ -23,6 +23,8 @@ object SBShopRecipe : SBRecipePage<NEUNpcShopRecipe>(
 	90,
 	NEUNpcShopRecipe::class.java
 ) {
+	private const val TITLE_WIDTH = PageBuilder.WIDTH - 28 - PageBuilder.MARGIN
+
 	override fun getIcon(): Renderer = EntryStacks.of(Items.EMERALD)
 
 	/** Sellers are items in the list as well. */
@@ -36,8 +38,8 @@ object SBShopRecipe : SBRecipePage<NEUNpcShopRecipe>(
 		val seller = content.isSoldBy
 		slot(8, 7, SBItemStack(seller.skyblockId)).disableBackground().unmarkInputOrOutput()
 		val title = tr("firmament.recipe.shop.seller", "Sold by ${RecipeText.sellerName(seller.displayName)}")
-		text(28, 6, Component.literal(PageBuilder.cut(title.string, PageBuilder.WIDTH - 28 - PageBuilder.MARGIN)))
-		text(28, 16, Component.literal(placeOf(seller)), Ink.SOFT)
+		text(28, 6, Component.literal(PageBuilder.cut(title.string, TITLE_WIDTH)))
+		text(28, 16, placeOf(seller), Ink.SOFT)
 
 		val costs = content.cost.mapNotNull { SBItemStack(it) }
 		// Costs, arrow and result stand in the middle of the page together.
@@ -53,10 +55,13 @@ object SBShopRecipe : SBRecipePage<NEUNpcShopRecipe>(
 	private fun hasPlace(seller: NEUItem) =
 		!seller.island.isNullOrBlank() && RepoManager.neuRepo.constants.islands != null
 
-	private fun placeOf(seller: NEUItem): String {
-		if (!hasPlace(seller)) return tr("firmament.recipe.shop.nowhere", "Place unknown").string
-		val place = NavigableWaypoint.NPCWaypoint(seller)
-		return "${place.island.userFriendlyName} · ${seller.x} ${seller.y} ${seller.z}"
+	/** Next to the name of a long island there is no room for more. The button shows the way anyway. */
+	private fun placeOf(seller: NEUItem): Component {
+		if (!hasPlace(seller)) return tr("firmament.recipe.shop.nowhere", "Place unknown")
+		val island = NavigableWaypoint.NPCWaypoint(seller).island.userFriendlyName
+		val exact = Component.literal("$island · ${seller.x} ${seller.y} ${seller.z}")
+		return if (PageBuilder.textWidth(exact) <= TITLE_WIDTH) exact
+		else Component.literal(PageBuilder.cut(island, TITLE_WIDTH))
 	}
 
 	private fun PageBuilder.placeButtons(seller: NEUItem) {

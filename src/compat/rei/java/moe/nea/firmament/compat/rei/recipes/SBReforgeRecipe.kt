@@ -4,7 +4,6 @@ package moe.nea.firmament.compat.rei.recipes
 
 import java.math.BigDecimal
 import me.shedaniel.rei.api.client.gui.Renderer
-import me.shedaniel.rei.api.client.gui.widgets.Label
 import net.minecraft.network.chat.Component
 import moe.nea.firmament.compat.rei.entryOf
 import moe.nea.firmament.repo.ExpensiveItemCacheApi
@@ -24,7 +23,7 @@ import moe.nea.firmament.util.tr
 object SBReforgeRecipe : SBPage<SBReforgeRecipe.Offer>(
 	"reforge_recipe",
 	tr("firmament.category.reforge", "Reforges"),
-	118
+	112
 ) {
 	/** A reforge on one item, or on every item that can have it. */
 	data class Offer(val reforge: Reforge, val items: List<SBItemStack>)
@@ -92,12 +91,12 @@ object SBReforgeRecipe : SBPage<SBReforgeRecipe.Offer>(
 		slot(9, bottom, result(content)).markOutput()
 
 		val stats = reforge.statUniverse.mapIndexed { index, stat -> stat to text(32, 20 + index * 9, Component.empty()) }
-		val price = List(2) { centered(96 + it * PageBuilder.LINE, Component.empty()) }
+		val price = centered(98, Component.empty())
 		fun update() {
 			val shown = item.entries.indexOfFirst { it === item.currentEntry }
 			val rarity = content.items.getOrNull(shown)?.rarity
 			stats.forEach { (stat, label) -> label.message = statLine(stat, reforge.reforgeStats?.get(rarity)?.get(stat)) }
-			showIn(price, placeAndPrice(reforge, rarity))
+			price.message = placeAndPrice(reforge, rarity)
 		}
 		update()
 		item.withEntriesListener { update() }
@@ -114,14 +113,9 @@ object SBReforgeRecipe : SBPage<SBReforgeRecipe.Offer>(
 
 	private fun placeAndPrice(reforge: Reforge, rarity: Rarity?): Component {
 		if (reforge.reforgeStone == null)
-			return tr("firmament.recipe.reforge.blacksmith", "At the Blacksmith. You get a random one.")
+			return tr("firmament.recipe.reforge.blacksmith", "By chance at the Blacksmith")
 		val coins = reforge.reforgeCosts?.get(rarity)?.let { FirmFormatters.formatCommas(it, 0) }
 			?: return tr("firmament.recipe.reforge.anvil.unknown", "At a Reforge Anvil")
-		return tr("firmament.recipe.reforge.anvil", "At a Reforge Anvil, costs $coins coins")
-	}
-
-	private fun showIn(labels: List<Label>, text: Component) {
-		val lines = PageBuilder.lines(text)
-		labels.forEachIndexed { index, label -> label.message = lines.getOrNull(index) ?: Component.empty() }
+		return tr("firmament.recipe.reforge.anvil", "$coins coins at a Reforge Anvil")
 	}
 }

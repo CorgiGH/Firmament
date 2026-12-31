@@ -81,9 +81,11 @@ class PageBuilder(private val bounds: Rectangle) {
 		val text = FirmFormatters.formatShortest(amount.toDouble())
 		val width = MC.font.width(text)
 		val scale = minOf(1F, SLOT / width.toFloat())
+		// Next to the white edge of the slot the last letter cannot be read.
+		val right = if (width < SLOT) 16F else 17F
 		add(Widgets.createDrawableWidget { graphics, _, _, _ ->
 			graphics.pose().pushMatrix()
-			graphics.pose().translate(bounds.x + x + 17F, bounds.y + y + 17F)
+			graphics.pose().translate(bounds.x + x + right, bounds.y + y + 17F)
 			graphics.pose().scale(scale, scale)
 			graphics.drawString(MC.font, text, -width, -8, 0xFFFFFFFF.toInt(), true)
 			graphics.pose().popMatrix()
