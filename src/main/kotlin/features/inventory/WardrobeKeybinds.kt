@@ -32,7 +32,7 @@ object WardrobeKeybinds {
 	fun switchSlot(event: HandledScreenKeyPressedEvent) {
 		if (MC.player == null || MC.world == null || MC.interactionManager == null) return
 		val screen = event.screen as? AbstractContainerScreen<*> ?: return
-		if (event.isRepeat || !TConfig.wardrobeKeybinds) return
+		if (!TConfig.wardrobeKeybinds) return
 		if (!menuTitle.matches(screen.title.string)) return
 		val handler = screen.menu
 
@@ -41,6 +41,7 @@ object WardrobeKeybinds {
 		val next = either || event.matches(nextKey)
 		if (back || next) {
 			event.cancel()
+			if (event.isRepeat) return
 			val previousSlot = handler.getSlot(45)
 			val nextSlot = handler.getSlot(53)
 			if (back && previousSlot.item.item == Items.ARROW) {
@@ -53,6 +54,7 @@ object WardrobeKeybinds {
 
 		val slot = setKeys.find { event.matches(it.first) }?.second ?: return
 		event.cancel()
+		if (event.isRepeat) return
 		// A grey dye puts its set on. The green one would take off what is worn, which no key does.
 		val button = handler.getSlot(slot)
 		if (button.item.item == Items.DYE.gray)

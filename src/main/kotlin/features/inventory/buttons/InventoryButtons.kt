@@ -13,6 +13,7 @@ import moe.nea.firmament.events.HandledScreenKeyPressedEvent
 import moe.nea.firmament.events.HandledScreenPushREIEvent
 import moe.nea.firmament.features.inventory.storageoverlay.StorageOverlayCustom
 import moe.nea.firmament.gui.window.Note
+import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.impl.v1.FirmamentAPIImpl
 import moe.nea.firmament.keybindings.GenericInputAction
 import moe.nea.firmament.util.MC
@@ -120,6 +121,9 @@ object InventoryButtons {
 	}
 
 	fun openEditor() {
+		// In the main menu the game cannot draw items yet and would close
+		if (MC.world == null)
+			return Window.say(tr("firmament.inventory-buttons.join-first", "Join SkyBlock first, then this works.").string)
 		ScreenUtil.setScreenLater(InventoryButtonEditor(MC.screen.takeIf { it !is AbstractContainerScreen<*> }))
 	}
 }

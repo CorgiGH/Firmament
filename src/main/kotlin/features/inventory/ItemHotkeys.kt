@@ -43,6 +43,7 @@ object ItemHotkeys {
 		val stack = event.screen.focusedItemStack?.accessor() ?: return
 		val item = stack.skyBlockId ?: return
 		event.cancel()
+		if (event.isRepeat) return
 		val command = lookUpCommand(item, stack.displayNameAccordingToNbt.unformattedString)
 		if (command != null) MC.sendCommand(command)
 		else Note.show(tr("firmament.item-hotkeys.not-sold", "Not sold on the Bazaar or Auction House.").string)

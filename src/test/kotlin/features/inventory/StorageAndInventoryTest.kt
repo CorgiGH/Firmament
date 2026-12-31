@@ -11,7 +11,10 @@ import moe.nea.firmament.features.inventory.SlotLocking
 import moe.nea.firmament.features.inventory.SlotLocking.Tap
 import moe.nea.firmament.features.inventory.buttons.InventoryButton
 import moe.nea.firmament.features.inventory.buttons.InventoryButtonTemplates
+import moe.nea.firmament.features.inventory.buttons.InventoryButtons
 import moe.nea.firmament.features.inventory.storageoverlay.StorageLayout
+import moe.nea.firmament.gui.window.Window
+import moe.nea.firmament.test.testutil.EnglishTexts
 
 class StorageAndInventoryTest {
 	@Test
@@ -102,6 +105,14 @@ class StorageAndInventoryTest {
 		val first = InventoryButton(0, -20, false, false)
 		val second = InventoryButtonTemplates.place(first.copy(), listOf(first), gui)!!
 		assertTrue(InventoryButtonTemplates.fits(second, listOf(first), gui))
+	}
+
+	/** In the main menu the game cannot draw items yet and closed when the buttons were drawn. */
+	@Test
+	fun buttonsAreNotEditedInTheMainMenu() {
+		EnglishTexts.load()
+		InventoryButtons.openEditor()
+		assertEquals("Join SkyBlock first, then this works.", Window.message?.text)
 	}
 
 	@Test
