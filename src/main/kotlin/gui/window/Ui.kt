@@ -135,7 +135,11 @@ class Ui internal constructor(
 		field.changed = changed
 		field.done = done
 		field.box.setRectangle(width - 8, 9, x + 4, y + (height - 8) / 2)
-		if (!field.box.isFocused && field.box.value != value) field.box.value = value
+		if (!field.box.isFocused) {
+			if (field.box.value != value) field.box.value = value
+			// Of a text that is too long the beginning says more than the end.
+			field.box.moveCursorToStart(false)
+		}
 		screen.areas.add(UiScreen.Area(seen, field = field))
 		fill(x, y, width, height, Theme.PANEL or 0xFF000000.toInt())
 		outline(x, y, width, height, if (field.box.isFocused) Theme.GOLD else Theme.LINE)

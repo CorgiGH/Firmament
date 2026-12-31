@@ -8,6 +8,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlin.time.Duration
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
 import net.minecraft.util.StringRepresentable
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.gui.config.BooleanHandler
@@ -51,6 +52,9 @@ abstract class ManagedConfig(
 
 	companion object {
 		val allManagedConfigs = InstanceList<ManagedConfig>("ManagedConfig")
+
+		/** Every setting of the mod, also the ones that no page shows. */
+		fun everyOption(): List<ManagedOption<*>> = allManagedConfigs.getAll().flatMap { it.allOptions.values }
 
 		/** @param id "group.option", see [ManagedOption.id] */
 		fun findOption(id: String): ManagedOption<*>? =
@@ -134,6 +138,13 @@ abstract class ManagedConfig(
 	): ManagedOption<E> where E : Enum<E>, E : StringRepresentable {
 		return choice(propertyName, E::class.java, default)
 	}
+
+	/**
+	 * A text that says how things stand at the moment and takes the place of the translation.
+	 *
+	 * @param kind "description" for the sentence below the name, "button" for what stands on the button
+	 */
+	open fun liveText(option: ManagedOption<*>, kind: String): Component? = null
 
 	/** Called after an option was loaded or changed. */
 	open fun onChange(option: ManagedOption<*>) {

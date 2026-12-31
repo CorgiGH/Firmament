@@ -156,8 +156,7 @@ class MovableHud private constructor(val option: ManagedOption<HudMeta>) {
 
 	companion object {
 		/** Everything that can be moved, also what is switched off. */
-		fun all(): List<MovableHud> = ManagedConfig.allManagedConfigs.getAll()
-			.flatMap { it.allOptions.values }
+		fun all(): List<MovableHud> = ManagedConfig.everyOption()
 			.filter { it.handler is HudMetaHandler }
 			.map {
 				@Suppress("UNCHECKED_CAST")

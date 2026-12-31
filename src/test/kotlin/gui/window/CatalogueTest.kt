@@ -33,8 +33,7 @@ class CatalogueTest {
 
 	@Test
 	fun testEverySettingStandsOnThePageOnce() {
-		val options = ManagedConfig.allManagedConfigs.getAll().filter { it.name in groups }
-			.flatMap { it.allOptions.values }.map { it.id }
+		val options = ManagedConfig.everyOption().map { it.id }.filter { it.substringBefore('.') in groups }
 		Assertions.assertEquals(options.sorted(), (shown + rows.mapNotNull { it.move }).sorted())
 	}
 

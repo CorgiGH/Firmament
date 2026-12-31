@@ -69,7 +69,7 @@ class SettingsFilesTest {
 		nextTick()
 		Assertions.assertEquals(listOf<String>(), files())
 		Assertions.assertTrue(read("config.version")!!.startsWith("1001 "))
-		ManagedConfig.allManagedConfigs.getAll().flatMap { it.allOptions.values }.forEach {
+		ManagedConfig.everyOption().forEach {
 			Assertions.assertFalse(it.isChosen, it.id)
 		}
 	}

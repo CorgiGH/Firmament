@@ -33,7 +33,7 @@ class ManagedOption<T : Any>(
 
 	private fun extraText(kind: String): Component? {
 		val key = "$rawLabelText.$kind"
-		return Component.translatable(key).takeIf { Language.getInstance().has(key) }
+		return element.liveText(this, kind) ?: Component.translatable(key).takeIf { Language.getInstance().has(key) }
 	}
 
 	private var currentValue: T? = null
