@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Plays every script of this folder in hidden games, two at a time. usage: run-all.sh MOD.jar [--bare] [NAME...]
+# Plays every script of this folder in hidden games, three at a time. usage: run-all.sh MOD.jar [--bare] [NAME...]
 # The hidden game lives in ../../../../stage (play.py). Result per script on the last lines, pictures in $STAGE_GAMES/tg-all-NAME/screenshots.
 H=$(dirname "$(readlink -f "$0")"); P=$(readlink -f "$H/../../../../stage/play.py"); export STAGE_GAMES=${STAGE_GAMES:-$(dirname "$P")/games}
 J=$(readlink -f "$1"); shift; X=(); [ "${1:-}" = --bare ] && { X=(--bare); shift; }
@@ -18,6 +18,6 @@ one() {
 	echo "$n: $(grep -h 'passed\|NO RESULT\|stopped\|refus' "$STAGE_GAMES/all-$n.txt" | head -2 | tr '\n' ' ')$(grep -h '^FAIL' "$STAGE_GAMES/all-$n.txt" | cut -c1-160 | sed 's/^/\n   /')"
 }
 export -f one; export H P J; for n in "${A[@]}"; do
-	while [ "$(jobs -rp | wc -l)" -ge 2 ]; do wait -n; done
+	while [ "$(jobs -rp | wc -l)" -ge 3 ]; do wait -n; done
 	one "$n" & sleep 1
 done; wait

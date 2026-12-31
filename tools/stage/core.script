@@ -121,7 +121,7 @@ key esc
 wait 40
 expect screen none
 
-# --- Options > Controls is free of our keys
+# --- Options > Controls has one key of ours, the one that opens the window
 key esc
 wait 20
 hit "Options..."
@@ -134,4 +134,4 @@ mouse 50% 50%
 wheel -200
 wait 40
 shot 18-minecraft-keys
-expect label !Firmament
+expect label Firmament
