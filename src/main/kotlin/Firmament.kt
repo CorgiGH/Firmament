@@ -42,6 +42,7 @@ import moe.nea.firmament.features.macros.CommandsPage
 import moe.nea.firmament.features.world.gui.PeoplePage
 import moe.nea.firmament.features.world.gui.PlacesPage
 import moe.nea.firmament.features.world.gui.RoutesPage
+import moe.nea.firmament.gui.window.UiScreen
 import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
 import moe.nea.firmament.impl.v1.FirmamentAPIImpl
@@ -129,6 +130,8 @@ object Firmament {
 			ClientStartedEvent.publish(ClientStartedEvent())
 		})
 		ClientLifecycleEvents.CLIENT_STOPPING.register(ClientLifecycleEvents.ClientStopping {
+			// What is still being typed only counts once its field is left.
+			(MC.screen as? UiScreen)?.removed()
 			FirmamentConfigLoader.saveAll()
 			logger.info("Shutting down Firmament coroutines")
 			globalJob.cancel()
