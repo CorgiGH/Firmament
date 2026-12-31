@@ -18,7 +18,7 @@ object Window {
 	)
 	private val pages = mutableListOf<Page>(SettingsPage, KeysPage, MovePage, AboutPage)
 
-	internal class Message(val text: String, val undo: (() -> Unit)?) {
+	internal class Message(val text: String, var undo: (() -> Unit)?) {
 		private var since = TimeMark.now()
 		val isOver get() = since.passedTime() > (if (undo == null) 5.seconds else 10.seconds)
 
@@ -66,6 +66,8 @@ object Window {
 	/** Takes back what [message] tells, which need not be the last one any more. Returns whether there was something to undo. */
 	internal fun undo(message: Message? = this.message): Boolean {
 		val undo = message?.undo ?: return false
+		// Only once: a second click may still meet the button of the old picture.
+		message.undo = null
 		if (message === this.message) this.message = null
 		undo()
 		return true

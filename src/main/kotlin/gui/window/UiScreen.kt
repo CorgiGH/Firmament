@@ -296,8 +296,10 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		return true
 	}
 
+	/** Beside the list the wheel moves it too: whoever clicked on a page at the side still has the mouse there. */
 	override fun mouseScrolled(x: Double, y: Double, dx: Double, dy: Double): Boolean {
-		at(x, y) { it.wheel != null }?.wheel?.invoke(dy) ?: return false
+		val wheel = at(x, y) { it.wheel != null }?.wheel
+		if (wheel != null) wheel(dy) else (longList() ?: return false).by(-dy * 36)
 		return true
 	}
 

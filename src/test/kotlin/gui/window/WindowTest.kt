@@ -15,6 +15,7 @@ class WindowTest {
 		val shown = Window.message
 		Window.say("Websites I trust: example.com") { undone += "Websites" }
 		assertTrue(Window.undo(shown))
+		assertFalse(Window.undo(shown), "the second click came before the next picture")
 		assertEquals(listOf("FPS"), undone)
 		assertTrue(Window.undo())
 		assertEquals(listOf("FPS", "Websites"), undone)

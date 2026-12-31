@@ -132,9 +132,14 @@ wait 40
 hit "Comfort"
 wait 40
 shot 14-comfort
-wheel -3
+# the mouse still stands on the heading: the wheel moves the list all the same
+hit "Tools"
+wait 40
+expect label !Suggest places after /warp
+wheel -5
 wait 40
 shot 14b-scrolled
+expect label Suggest places after /warp
 hit "Places" left 0
 wait 40
 shot 15-last-part

@@ -285,7 +285,8 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 
 	override fun removed() {
 		super.removed()
-		page?.closed()
+		// All of them: the search also opens rows of pages that are not shown.
+		Window.pages().forEach { it.closed() }
 		Window.closed(this)
 	}
 
