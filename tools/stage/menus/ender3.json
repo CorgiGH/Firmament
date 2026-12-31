@@ -1,0 +1,236 @@
+{
+ "title": "Ender Chest (3/3)",
+ "rows": 3,
+ "items": [
+  {
+   "slot": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 9,
+   "id": "minecraft:bow",
+   "count": 1,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000200"
+   }
+  },
+  {
+   "slot": 10,
+   "id": "minecraft:emerald",
+   "count": 2,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD"
+   }
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:golden_apple",
+   "count": 4,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 14,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 6,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE"
+   }
+  },
+  {
+   "slot": 15,
+   "id": "minecraft:bow",
+   "count": 7,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW"
+   }
+  },
+  {
+   "slot": 16,
+   "id": "minecraft:emerald",
+   "count": 8,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD"
+   }
+  },
+  {
+   "slot": 17,
+   "id": "minecraft:rotten_flesh",
+   "count": 1,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000208"
+   }
+  },
+  {
+   "slot": 19,
+   "id": "minecraft:diamond_sword",
+   "count": 11,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
+   "slot": 21,
+   "id": "minecraft:bow",
+   "count": 1,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000212"
+   }
+  },
+  {
+   "slot": 22,
+   "id": "minecraft:emerald",
+   "count": 14,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD"
+   }
+  },
+  {
+   "slot": 23,
+   "id": "minecraft:rotten_flesh",
+   "count": 15,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 24,
+   "id": "minecraft:golden_apple",
+   "count": 16,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 26,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 18,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE"
+   }
+  }
+ ]
+}

@@ -1,6 +1,8 @@
 package moe.nea.firmament.events
 
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.components.events.ContainerEventHandler
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import moe.nea.firmament.events.HandledScreenKeyPressedEvent.Companion.internalPollAction
@@ -28,6 +30,14 @@ data class HandledScreenKeyPressedEvent(
 
 	companion object : FirmamentEventBus<HandledScreenKeyPressedEvent>() {
 		private var lastAction = InputConstants.RELEASE
+
+		/** Whether a text field on [screen] has the cursor. */
+		@JvmStatic
+		fun isTyping(screen: Screen): Boolean {
+			var focused: Any? = screen.focused
+			while (focused is ContainerEventHandler) focused = focused.focused
+			return focused is EditBox && focused.isFocused
+		}
 
 		/**
 		 * save the exact action last passed to [net.minecraft.client.KeyboardHandler.keyPress]. can be restored using

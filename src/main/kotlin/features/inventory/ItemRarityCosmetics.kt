@@ -21,7 +21,6 @@ object ItemRarityCosmetics {
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
 		val showItemRarityBackground by toggle("background") { false }
-		val showItemRarityInHotbar by toggle("background-hotbar") { false }
 	}
 
 	private val rarityToColor = Rarity.colourMap.mapValues {
@@ -51,7 +50,7 @@ object ItemRarityCosmetics {
 
 	@Subscribe
 	fun onRenderHotbarItem(it: HotbarItemRenderEvent) {
-		if (!TConfig.showItemRarityInHotbar) return
+		if (!TConfig.showItemRarityBackground) return
 		val stack = it.item
 		drawItemStackRarity(it.context, it.x, it.y, stack)
 	}

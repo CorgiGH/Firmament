@@ -1,14 +1,15 @@
 package moe.nea.firmament.features.inventory
 
-import com.mojang.blaze3d.platform.InputConstants
 import moe.nea.firmament.annotations.Subscribe
+import moe.nea.firmament.events.HandledScreenKeyPressedEvent
 import moe.nea.firmament.events.SlotRenderEvents
+import moe.nea.firmament.keybindings.SavedKeyBinding
+import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.mc.accessor
 import moe.nea.firmament.util.skyblock.SBItemUtil.getSearchName
-import moe.nea.firmament.util.useMatch
 
 object JunkHighlighter {
 	val identifier: String
@@ -16,18 +17,22 @@ object JunkHighlighter {
 
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
-		val junkRegex by string("regex") { "" }
-		val highlightBind by keyBinding("highlight") { InputConstants.KEY_LCONTROL }
+		val highlightBind by keyBindingWithOutDefaultModifiers("highlight") { SavedKeyBinding.unbound() }
+		val words by string("words") { "" }
 	}
+
+	/** Whether one of the comma separated [words] is a part of [name]. */
+	fun isJunk(words: String, name: String): Boolean =
+		words.split(",").any { it.isNotBlank() && name.contains(it.trim(), ignoreCase = true) }
 
 	@OptIn(RequiresComponents::class)
 	@Subscribe
 	fun onDrawSlot(event: SlotRenderEvents.After) {
-		if (!TConfig.highlightBind.isPressed() || TConfig.junkRegex.isEmpty()) return
-		val junkRegex = TConfig.junkRegex.toPattern()
+		if (!TConfig.highlightBind.isPressed()) return
+		if (MC.screen?.let(HandledScreenKeyPressedEvent::isTyping) == true) return
 		val slot = event.slot
-		junkRegex.useMatch(slot.item.accessor().getSearchName()) {
+		if (slot.item.isEmpty) return
+		if (isJunk(TConfig.words, slot.item.accessor().getSearchName()))
 			event.context.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xffff0000.toInt())
-		}
 	}
 }

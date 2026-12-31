@@ -1,0 +1,164 @@
+# Storage window, locks and links, buttons, wardrobe. Menus: tools/stage/menus (python3 -I menus/make.py).
+# Positions are for menu size 2 (960x540) unless the step changes it.
+flat
+island hub mini1A
+give menus/inventory.json
+wait 40
+
+# --- the storage window: nothing opened yet
+run storage
+wait 15
+shot 01-overview
+mouse 392 205
+mouse 392 205
+wait 2
+key shift
+wait 3
+shot 02-card-pointed
+click 216 205
+wait 15
+expect sent /enderchest 1
+shot 03-ender1
+click 392 190
+wait 15
+shot 04-ender2
+click 744 190
+wait 15
+shot 05-backpack1
+# an item on another page, with its text
+mouse 166 170
+mouse 166 170
+wait 2
+key shift
+wait 4
+shot 06-other-page-item
+# rename by right click on the name
+click 160 151 right
+wait 3
+type "Dungeon stuff"
+wait 3
+shot 07-renaming
+key enter
+wait 5
+mouse 160 151
+wait 2
+key shift
+wait 3
+shot 08-renamed
+# search on all pages
+key ctrl+f
+wait 3
+type "hyper"
+wait 8
+shot 09-search
+key l
+key e
+wait 3
+shot 10-keys-stay-in-the-field
+key esc
+wait 3
+key ctrl+f
+type "zzzz"
+wait 5
+shot 11-nothing-found
+key esc
+wait 3
+expect screen !none
+scale 3
+wait 10
+shot 12-scale3
+scale 4
+wait 10
+shot 13-scale4
+wheel -1
+wait 8
+shot 14-scale4-scrolled
+scale 2
+wait 5
+key esc
+wait 5
+expect screen none
+
+# --- locks and links in the own inventory
+server gamemode survival @a
+wait 5
+key e
+wait 8
+shot 20-inventory-hint
+# in the hidden game the pointed slot only follows a mouse step once a key was touched
+mouse 408 337
+mouse 408 337
+wait 2
+key shift
+wait 4
+key l
+wait 4
+shot 21-locked
+wait 30
+key q
+wait 3
+shot 22-blocked
+mouse 426 279
+mouse 426 279
+wait 2
+key shift
+wait 4
+key l down
+wait 3
+mouse 444 337
+mouse 444 337
+wait 2
+key shift
+wait 4
+shot 23-linking
+key l up
+wait 4
+shot 24-linked
+key esc
+wait 5
+
+# --- wardrobe
+menu menus/wardrobe.json
+wait 8
+clear
+key 1
+wait 3
+expect nothing
+close
+
+# --- buttons around the inventory
+run firm buttons
+wait 10
+shot 30-editor
+hit "Add the 5 basics"
+wait 5
+shot 31-basics
+click 300 200
+wait 5
+shot 32-chooser
+hit "Something else..."
+wait 3
+type "warp deep"
+wait 3
+shot 33-custom
+key esc
+wait 3
+hit "Add all warps"
+wait 5
+shot 34-warps
+scale 4
+wait 5
+shot 35-editor-scale4
+hit "Done"
+wait 5
+scale 2
+key e
+wait 8
+shot 36-inventory-with-buttons
+mouse 560 177
+wait 2
+key shift
+wait 3
+shot 37-button-name
+key esc
+wait 3

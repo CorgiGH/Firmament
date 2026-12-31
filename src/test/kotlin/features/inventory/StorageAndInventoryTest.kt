@@ -1,0 +1,105 @@
+package moe.nea.firmament.test.features.inventory
+
+import me.shedaniel.math.Rectangle
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import moe.nea.firmament.features.inventory.JunkHighlighter
+import moe.nea.firmament.features.inventory.SlotLocking
+import moe.nea.firmament.features.inventory.SlotLocking.Tap
+import moe.nea.firmament.features.inventory.buttons.InventoryButton
+import moe.nea.firmament.features.inventory.buttons.InventoryButtonTemplates
+import moe.nea.firmament.features.inventory.storageoverlay.StorageLayout
+
+class StorageAndInventoryTest {
+	@Test
+	fun columnsFollowTheScreen() {
+		assertEquals(4, StorageLayout.columns(960, 27))
+		assertEquals(2, StorageLayout.columns(640, 27))
+		assertEquals(1, StorageLayout.columns(480, 27))
+		assertEquals(3, StorageLayout.columns(960, 3))
+		assertEquals(1, StorageLayout.columns(960, 0))
+		for (width in listOf(480, 640, 960))
+			assertTrue(StorageLayout.panelWidth(StorageLayout.columns(width, 27)) <= width)
+	}
+
+	@Test
+	fun cardsFillRows() {
+		val (tops, height) = StorageLayout.tops(listOf(60, 106, 60, 60), 2)
+		assertEquals(listOf(0, 0, 112, 112), tops)
+		assertEquals(172, height)
+		assertEquals(0, StorageLayout.tops(listOf(), 3).second)
+	}
+
+	@Test
+	fun scrollsOnlyWhenThePageIsNotVisible() {
+		assertEquals(10, StorageLayout.scrollToShow(10, 20, 60, 100))
+		assertEquals(5, StorageLayout.scrollToShow(10, 5, 60, 100))
+		assertEquals(60, StorageLayout.scrollToShow(10, 100, 60, 100))
+		assertEquals(100, StorageLayout.scrollToShow(0, 100, 160, 100))
+	}
+
+	@Test
+	fun searchNeedsEveryWord() {
+		val texts = sequenceOf("Heroic Hyperion", "Damage: +260")
+		assertTrue(StorageLayout.wordsMatch("hyper dam", texts))
+		assertFalse(StorageLayout.wordsMatch("hyper bow", texts))
+		assertTrue(StorageLayout.wordsMatch("", texts))
+	}
+
+	@Test
+	fun junkWords() {
+		assertTrue(JunkHighlighter.isJunk("rotten, string", "Rotten Flesh"))
+		assertFalse(JunkHighlighter.isJunk("", "Rotten Flesh"))
+		assertFalse(JunkHighlighter.isJunk(" , ", "Rotten Flesh"))
+	}
+
+	private fun tap(
+		ownSlot: Boolean = true,
+		slotLocked: Boolean = false,
+		hasId: Boolean = false,
+		itemLocked: Boolean = false,
+		tapLocks: Boolean = true,
+		box: Boolean = false,
+		boxesLocked: Boolean = false,
+	) = SlotLocking.decideTap(ownSlot, slotLocked, box, boxesLocked, hasId, itemLocked, tapLocks)
+
+	@Test
+	fun tapLocksItemsWithAnIdAndOtherwiseTheSlot() {
+		assertEquals(Tap.LOCK_ITEM, tap(hasId = true))
+		assertEquals(Tap.LOCK_SLOT, tap())
+		assertEquals(Tap.NOT_LOCKABLE, tap(ownSlot = false))
+		assertEquals(Tap.LOCK_BOXES, tap(box = true, hasId = true))
+		assertEquals(Tap.UNLOCK_BOXES, tap(box = true, boxesLocked = true))
+	}
+
+	@Test
+	fun oldLocksComeOffWithTappingSwitchedOff() {
+		assertEquals(Tap.UNLOCK_SLOT, tap(slotLocked = true, tapLocks = false))
+		assertEquals(Tap.UNLOCK_ITEM, tap(hasId = true, itemLocked = true, tapLocks = false))
+		assertEquals(Tap.LOCKING_OFF, tap(hasId = true, tapLocks = false))
+	}
+
+	private val gui = Rectangle(100, 100, 176, 166)
+
+	@Test
+	fun buttonsSnapAroundTheInventory() {
+		val button = InventoryButton(0, 0, false, false)
+		val above = InventoryButtonTemplates.snap(button, gui, 123, 77)
+		assertEquals(20 to -20, above.x to above.y)
+		val right = InventoryButtonTemplates.snap(button, gui, 280, 141)
+		assertTrue(right.anchorRight)
+		assertEquals(2 to 40, right.x to right.y)
+		val left = InventoryButtonTemplates.snap(button, gui, 79, 100)
+		assertEquals(-20 to 0, left.x to left.y)
+		assertFalse(InventoryButtonTemplates.fits(InventoryButtonTemplates.snap(button, gui, 150, 150), listOf(), gui))
+	}
+
+	@Test
+	fun takenPlacesMoveAButtonToAFreeOne() {
+		val first = InventoryButton(0, -20, false, false)
+		val second = InventoryButtonTemplates.place(first.copy(), listOf(first), gui)!!
+		assertTrue(InventoryButtonTemplates.fits(second, listOf(first), gui))
+	}
+}

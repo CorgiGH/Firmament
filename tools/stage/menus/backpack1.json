@@ -1,0 +1,495 @@
+{
+ "title": "Jumbo Backpack (Slot #1)",
+ "rows": 6,
+ "items": [
+  {
+   "slot": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 9,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000300"
+   }
+  },
+  {
+   "slot": 10,
+   "id": "minecraft:rotten_flesh",
+   "count": 2,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 11,
+   "id": "minecraft:golden_apple",
+   "count": 3,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:diamond_sword",
+   "count": 4,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
+   "slot": 14,
+   "id": "minecraft:bow",
+   "count": 6,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW"
+   }
+  },
+  {
+   "slot": 16,
+   "id": "minecraft:rotten_flesh",
+   "count": 8,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 17,
+   "id": "minecraft:golden_apple",
+   "count": 1,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000308"
+   }
+  },
+  {
+   "slot": 18,
+   "id": "minecraft:diamond_sword",
+   "count": 10,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
+   "slot": 19,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 11,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE"
+   }
+  },
+  {
+   "slot": 21,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000312"
+   }
+  },
+  {
+   "slot": 23,
+   "id": "minecraft:golden_apple",
+   "count": 15,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 24,
+   "id": "minecraft:diamond_sword",
+   "count": 16,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
+   "slot": 25,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 1,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000316"
+   }
+  },
+  {
+   "slot": 26,
+   "id": "minecraft:bow",
+   "count": 18,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW"
+   }
+  },
+  {
+   "slot": 28,
+   "id": "minecraft:rotten_flesh",
+   "count": 20,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 30,
+   "id": "minecraft:diamond_sword",
+   "count": 22,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
+   "slot": 31,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 23,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE"
+   }
+  },
+  {
+   "slot": 32,
+   "id": "minecraft:bow",
+   "count": 24,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW"
+   }
+  },
+  {
+   "slot": 33,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000324"
+   }
+  },
+  {
+   "slot": 35,
+   "id": "minecraft:golden_apple",
+   "count": 27,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 37,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 1,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000328"
+   }
+  },
+  {
+   "slot": 38,
+   "id": "minecraft:bow",
+   "count": 30,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW"
+   }
+  },
+  {
+   "slot": 39,
+   "id": "minecraft:emerald",
+   "count": 31,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD"
+   }
+  },
+  {
+   "slot": 40,
+   "id": "minecraft:rotten_flesh",
+   "count": 32,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 42,
+   "id": "minecraft:diamond_sword",
+   "count": 2,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
+   "slot": 44,
+   "id": "minecraft:bow",
+   "count": 4,
+   "name": "§9Runaan's Bow",
+   "lore": [
+    "§7Damage: §c+160",
+    "§9§lRARE BOW"
+   ],
+   "data": {
+    "id": "RUNAANS_BOW"
+   }
+  },
+  {
+   "slot": 45,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000336"
+   }
+  },
+  {
+   "slot": 46,
+   "id": "minecraft:rotten_flesh",
+   "count": 6,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 47,
+   "id": "minecraft:golden_apple",
+   "count": 7,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 49,
+   "id": "minecraft:diamond_pickaxe",
+   "count": 1,
+   "name": "§5Mithril Pickaxe",
+   "lore": [
+    "§7Mining Speed: §a+400",
+    "§5§lEPIC PICKAXE"
+   ],
+   "data": {
+    "id": "MITHRIL_PICKAXE",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000340"
+   }
+  },
+  {
+   "slot": 51,
+   "id": "minecraft:emerald",
+   "count": 11,
+   "name": "§aEnchanted Emerald",
+   "lore": [
+    "§a§lUNCOMMON"
+   ],
+   "data": {
+    "id": "ENCHANTED_EMERALD"
+   }
+  },
+  {
+   "slot": 52,
+   "id": "minecraft:rotten_flesh",
+   "count": 12,
+   "name": "§fRotten Flesh",
+   "lore": [
+    "§f§lCOMMON"
+   ],
+   "data": {
+    "id": "ROTTEN_FLESH"
+   }
+  },
+  {
+   "slot": 53,
+   "id": "minecraft:golden_apple",
+   "count": 1,
+   "name": "§dGolden Treat",
+   "lore": [
+    "§7Used to feed pets.",
+    "§d§lMYTHIC"
+   ],
+   "data": {
+    "id": "GOLDEN_TREAT",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000344"
+   }
+  }
+ ]
+}

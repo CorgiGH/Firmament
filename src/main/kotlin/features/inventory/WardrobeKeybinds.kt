@@ -5,7 +5,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.item.Items
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.HandledScreenKeyPressedEvent
+import moe.nea.firmament.keybindings.SavedKeyBinding
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.mc.SlotUtils.clickLeftMouseButton
@@ -13,69 +15,48 @@ import moe.nea.firmament.util.mc.SlotUtils.clickLeftMouseButton
 object WardrobeKeybinds {
 	@Config
 	object TConfig : ManagedConfig("wardrobe-keybinds", Category.INVENTORY) {
-		val wardrobeKeybinds by toggle("wardrobe-keybinds") { false }
-		val changePageKeybind by keyBinding("change-page") { InputConstants.KEY_RETURN }
-		val nextPage by keyBinding("next-page") { InputConstants.KEY_D }
-		val previousPage by keyBinding("previous-page") { InputConstants.KEY_A }
-		val slotKeybinds = (1..9).map {
-			keyBinding("slot-$it") { InputConstants.KEY_1 + it - 1 }
-		}
-		val allowUnequipping by toggle("allow-unequipping") { true }
+		val wardrobeKeybinds by toggle("wardrobe-keybinds") { OtherMods.free("wardrobe-keybinds.wardrobe-keybinds") }
 	}
 
-	val slotKeybindsWithSlot = TConfig.slotKeybinds.withIndex().map { (index, keybinding) ->
-		index + 36 to keybinding
-	}
+	private val menuTitle = Regex("\\([0-9]+/[0-9]+\\) (?:Armor|Equipment) Sets")
+
+	private fun key(code: Int) = SavedKeyBinding.keyWithoutMods(code)
+	private val pageKey = key(InputConstants.KEY_RETURN)
+	private val nextKey = key(InputConstants.KEY_D)
+	private val previousKey = key(InputConstants.KEY_A)
+
+	/** The keys 1 to 9 and the slot with the button of each set. */
+	private val setKeys = (0..8).map { key(InputConstants.KEY_1 + it) to 36 + it }
 
 	@Subscribe
 	fun switchSlot(event: HandledScreenKeyPressedEvent) {
 		if (MC.player == null || MC.world == null || MC.interactionManager == null) return
-		if (event.screen !is AbstractContainerScreen<*>) return
-		if (event.isRepeat) return
+		val screen = event.screen as? AbstractContainerScreen<*> ?: return
+		if (event.isRepeat || !TConfig.wardrobeKeybinds) return
+		if (!menuTitle.matches(screen.title.string)) return
+		val handler = screen.menu
 
-		val regex = Regex("\\([0-9]+/[0-9]+\\) (?:Armor|Equipment) Sets")
-		if (!regex.matches(event.screen.title.string)) return
-		if (!TConfig.wardrobeKeybinds) return
-
-		if (
-			event.matches(TConfig.changePageKeybind) ||
-			event.matches(TConfig.previousPage) ||
-			event.matches(TConfig.nextPage)
-		) {
+		val either = event.matches(pageKey)
+		val back = either || event.matches(previousKey)
+		val next = either || event.matches(nextKey)
+		if (back || next) {
 			event.cancel()
-
-			val handler = event.screen.menu
 			val previousSlot = handler.getSlot(45)
 			val nextSlot = handler.getSlot(53)
-
-			val backPressed = event.matches(TConfig.changePageKeybind) || event.matches(TConfig.previousPage)
-			val nextPressed = event.matches(TConfig.changePageKeybind) || event.matches(TConfig.nextPage)
-
-			if (backPressed && previousSlot.item.item == Items.ARROW) {
+			if (back && previousSlot.item.item == Items.ARROW) {
 				previousSlot.clickLeftMouseButton(handler)
-			} else if (nextPressed && nextSlot.item.item == Items.ARROW) {
+			} else if (next && nextSlot.item.item == Items.ARROW) {
 				nextSlot.clickLeftMouseButton(handler)
 			}
+			return
 		}
 
-
-		val slot =
-			slotKeybindsWithSlot
-				.find { event.matches(it.second.value) }
-				?.first ?: return
-
+		val slot = setKeys.find { event.matches(it.first) }?.second ?: return
 		event.cancel()
-
-		val handler = event.screen.menu
-		val invSlot = handler.getSlot(slot)
-
-		val itemStack = invSlot.item
-		val isSelected = itemStack.item == Items.DYE.lime
-		val isSelectable = itemStack.item == Items.DYE.gray
-		if (!isSelectable && !isSelected) return
-		if (!TConfig.allowUnequipping && isSelected) return
-
-		invSlot.clickLeftMouseButton(handler)
+		// A grey dye puts its set on. The green one would take off what is worn, which no key does.
+		val button = handler.getSlot(slot)
+		if (button.item.item == Items.DYE.gray)
+			button.clickLeftMouseButton(handler)
 	}
 
 }

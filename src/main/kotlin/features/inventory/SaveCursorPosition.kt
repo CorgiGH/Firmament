@@ -1,7 +1,7 @@
 package moe.nea.firmament.features.inventory
 
 import kotlin.math.absoluteValue
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import com.mojang.blaze3d.platform.InputConstants
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.TimeMark
@@ -16,7 +16,6 @@ object SaveCursorPosition {
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
 		val enable by toggle("enable") { true }
-		val tolerance by duration("tolerance", 10.milliseconds, 5000.milliseconds) { 500.milliseconds }
 	}
 
 	var savedPositionedP1: Pair<Double, Double>? = null
@@ -36,7 +35,7 @@ object SaveCursorPosition {
 	@JvmStatic
 	fun loadCursor(middleX: Double, middleY: Double): Pair<Double, Double>? {
 		if (!TConfig.enable) return null
-		val lastPosition = savedPosition?.takeIf { it.savedAt.passedTime() < TConfig.tolerance }
+		val lastPosition = savedPosition?.takeIf { it.savedAt.passedTime() < 1.seconds }
 		savedPosition = null
 		if (lastPosition != null &&
 			(lastPosition.middle.first - middleX).absoluteValue < 1 &&

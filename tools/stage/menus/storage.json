@@ -1,0 +1,258 @@
+{
+ "title": "Storage",
+ "rows": 6,
+ "items": [
+  {
+   "slot": 0,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 1,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 2,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 3,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 4,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 5,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 6,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 7,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 8,
+   "id": "minecraft:black_stained_glass_pane",
+   "count": 1,
+   "name": " ",
+   "lore": []
+  },
+  {
+   "slot": 9,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 1,
+   "name": "§aEnder Chest Page 1",
+   "lore": []
+  },
+  {
+   "slot": 10,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 1,
+   "name": "§aEnder Chest Page 2",
+   "lore": []
+  },
+  {
+   "slot": 11,
+   "id": "minecraft:purple_stained_glass_pane",
+   "count": 1,
+   "name": "§aEnder Chest Page 3",
+   "lore": []
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§cLocked Page",
+   "lore": []
+  },
+  {
+   "slot": 13,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§cLocked Page",
+   "lore": []
+  },
+  {
+   "slot": 14,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§cLocked Page",
+   "lore": []
+  },
+  {
+   "slot": 15,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§cLocked Page",
+   "lore": []
+  },
+  {
+   "slot": 16,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§cLocked Page",
+   "lore": []
+  },
+  {
+   "slot": 17,
+   "id": "minecraft:red_stained_glass_pane",
+   "count": 1,
+   "name": "§cLocked Page",
+   "lore": []
+  },
+  {
+   "slot": 27,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§6Backpack Slot 1",
+   "lore": []
+  },
+  {
+   "slot": 28,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§6Backpack Slot 2",
+   "lore": []
+  },
+  {
+   "slot": 29,
+   "id": "minecraft:brown_stained_glass_pane",
+   "count": 1,
+   "name": "§eEmpty Backpack Slot 3",
+   "lore": []
+  },
+  {
+   "slot": 30,
+   "id": "minecraft:brown_stained_glass_pane",
+   "count": 1,
+   "name": "§eEmpty Backpack Slot 4",
+   "lore": []
+  },
+  {
+   "slot": 31,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§6Backpack Slot 5",
+   "lore": []
+  },
+  {
+   "slot": 32,
+   "id": "minecraft:brown_stained_glass_pane",
+   "count": 1,
+   "name": "§eEmpty Backpack Slot 6",
+   "lore": []
+  },
+  {
+   "slot": 33,
+   "id": "minecraft:player_head",
+   "count": 1,
+   "name": "§6Backpack Slot 7",
+   "lore": []
+  },
+  {
+   "slot": 34,
+   "id": "minecraft:brown_stained_glass_pane",
+   "count": 1,
+   "name": "§eEmpty Backpack Slot 8",
+   "lore": []
+  },
+  {
+   "slot": 35,
+   "id": "minecraft:brown_stained_glass_pane",
+   "count": 1,
+   "name": "§eEmpty Backpack Slot 9",
+   "lore": []
+  },
+  {
+   "slot": 36,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 10",
+   "lore": []
+  },
+  {
+   "slot": 37,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 11",
+   "lore": []
+  },
+  {
+   "slot": 38,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 12",
+   "lore": []
+  },
+  {
+   "slot": 39,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 13",
+   "lore": []
+  },
+  {
+   "slot": 40,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 14",
+   "lore": []
+  },
+  {
+   "slot": 41,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 15",
+   "lore": []
+  },
+  {
+   "slot": 42,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 16",
+   "lore": []
+  },
+  {
+   "slot": 43,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 17",
+   "lore": []
+  },
+  {
+   "slot": 44,
+   "id": "minecraft:gray_dye",
+   "count": 1,
+   "name": "§cLocked Backpack Slot 18",
+   "lore": []
+  }
+ ]
+}
