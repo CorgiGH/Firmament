@@ -32,19 +32,18 @@ object RepoManager {
 		val itemGroups by toggle("item-groups") { true }
 		val redownload by button("redownload") { launchUpdate() }
 
-		// For developers only, see gui/window/Catalogue.kt.
-		var username by string("username") { "NotEnoughUpdates" }
-		var reponame by string("reponame") { "NotEnoughUpdates-REPO" }
-		var branch by string("branch") { "master" }
-		val reset by button("reset") {
+		var username by debugOnly(string("username") { "NotEnoughUpdates" })
+		var reponame by debugOnly(string("reponame") { "NotEnoughUpdates-REPO" })
+		var branch by debugOnly(string("branch") { "master" })
+		val reset by debugOnly(button("reset") {
 			username = "NotEnoughUpdates"
 			reponame = "NotEnoughUpdates-REPO"
 			branch = "master"
 			markDirty()
-		}
-		val reload by button("reload") {
+		})
+		val reload by debugOnly(button("reload") {
 			Firmament.coroutineScope.launch(Dispatchers.IO) { reloadSync() }
-		}
+		})
 
 		override fun liveText(option: ManagedOption<*>, kind: String): Component? = when (option.propertyName to kind) {
 			"item-list" to "description" -> Component.literal(ItemList.sentence)

@@ -140,6 +140,12 @@ abstract class ManagedConfig(
 		}
 	}
 
+	/** Without `-Dfirmament.debug=true` this option always has its start value, and is neither shown nor saved. */
+	protected fun <T : Any> debugOnly(option: ManagedOption<T>): ManagedOption<T> {
+		if (!Firmament.DEBUG) sortedOptions.remove(allOptions.remove(option.propertyName))
+		return option
+	}
+
 	protected fun toggle(propertyName: String, default: () -> Boolean): ManagedOption<Boolean> {
 		return option(propertyName, default, BooleanHandler(this))
 	}

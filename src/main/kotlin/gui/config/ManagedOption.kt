@@ -31,7 +31,7 @@ class ManagedOption<T : Any>(
 
 	var _actualValue: T? = null
 	var value: T
-		get() = _actualValue ?: error("Lateinit variable not initialized")
+		get() = _actualValue ?: default()
 		set(value) {
 			_actualValue = value
 			element.onChange(this)
