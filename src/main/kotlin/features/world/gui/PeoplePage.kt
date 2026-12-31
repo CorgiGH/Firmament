@@ -49,13 +49,13 @@ object PeoplePage : Page {
 		val button = PlacesPage.goButton(person)
 		val where = PlaceText.islandName(island)
 		val detail = if (distance == null) where else where + "   " + FirmFormatters.formatDistance(distance)
-		val buttonWidth = button.width(ui) + 3
+		val buttonWidth = button.width + 3
 		val pointed = ui.area(person.name, x, y, width, ROW, button.hint, click = button.click)
 		ui.fill(x, y, width, ROW, if (pointed) Theme.ROW_POINTED else Theme.ROW)
 		val detailX = x + width - buttonWidth - 6 - ui.width(detail)
 		ui.text(person.name, x + 6, y + 5, Theme.TEXT, detailX - x - 12)
 		ui.text(detail, detailX, y + 5, Theme.SOFT)
-		ui.button(button.label, x + width - buttonWidth, y + 2, button.width(ui), hint = button.hint, click = button.click)
+		ui.button(button.label, x + width - buttonWidth, y + 2, button.width, hint = button.hint, click = button.click)
 	}
 
 	override fun search(words: String): List<SearchHit> {
