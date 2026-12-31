@@ -79,6 +79,9 @@ object TemplateUtil {
             Firmament.json.decodeFromString<T>(serializer, decoded.substring(sharePrefix.length))
         } catch (e: Exception) {
             null
+        } catch (e: StackOverflowError) {
+            // Thousands of lists inside each other
+            null
         }
     }
 

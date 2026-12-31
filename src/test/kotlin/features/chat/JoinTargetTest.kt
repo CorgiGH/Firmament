@@ -35,5 +35,7 @@ class JoinTargetTest {
 		assertEquals(JoinTarget.Unknown, JoinTarget.parse("m"))
 		assertEquals(JoinTarget.Unknown, JoinTarget.parse("f"))
 		assertEquals(JoinTarget.Unknown, JoinTarget.parse("skyblock"))
+		for (word in listOf("kuudra", "tier", "master", "master mode", "floor", "dungeon", "dungeons", "catacombs", "tank", "ms", "fo"))
+			assertEquals(JoinTarget.Unknown, JoinTarget.parse(word), word)
 	}
 }
