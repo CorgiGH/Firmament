@@ -124,6 +124,8 @@ object EntityRenderer {
 			return null
 		}
 		var entity = ErrorUtil.catch("") { entityType() }.or { return null }
+		// The game only gives a number to those that live in a world, and draws nobody without one.
+		entity.id = Int.MIN_VALUE
 		for (modifierJson in modifiers) {
 			val modifier = ErrorUtil.notNullOr(
 				modifierJson["type"]?.asString?.let(entityModifiers::get),

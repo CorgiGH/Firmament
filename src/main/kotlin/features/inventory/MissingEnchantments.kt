@@ -6,6 +6,7 @@ import kotlin.jvm.optionals.getOrNull
 import net.minecraft.network.chat.Component
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ItemTooltipEvent
+import moe.nea.firmament.repo.ItemOrder
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SkyblockId
@@ -14,7 +15,6 @@ import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.extraAttributes
 import moe.nea.firmament.util.grey
 import moe.nea.firmament.util.mc.accessor
-import moe.nea.firmament.util.removeColorCodes
 import moe.nea.firmament.util.skyBlockUUIDString
 import moe.nea.firmament.util.skyblock.ItemType
 import moe.nea.firmament.util.tr
@@ -30,11 +30,12 @@ object MissingEnchantments {
 		val enabled by toggle("enabled") { true }
 	}
 
-	fun enchantIdToText(enchId: String): String? =
-		RepoManager.getNEUItem(SkyblockId("${enchId.uppercase()};1"))
-			?.lore?.firstOrNull()
-			?.removeColorCodes()
-			?.replace(" [IVX]+$".toRegex(), "")
+	private const val HIGHEST_LEVEL = 10
+
+	/** Some enchants start with level 3 or 5. The lists also name old ones that no book exists of any more. */
+	fun enchantIdToText(enchId: String): String? = (1..HIGHEST_LEVEL)
+		.firstNotNullOfOrNull { RepoManager.getNEUItem(SkyblockId("${enchId.uppercase()};$it")) }
+		?.let { ItemOrder.splitLevel(ItemOrder.nameOf(it)).first }
 
 	/**
 	 * What could still go on an item.

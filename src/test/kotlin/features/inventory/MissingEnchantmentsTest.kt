@@ -1,6 +1,7 @@
 package moe.nea.firmament.test.features.inventory
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import moe.nea.firmament.features.inventory.MissingEnchantments
 
@@ -22,5 +23,13 @@ class MissingEnchantmentsTest {
 		assertEquals(listOf(listOf("looting")), missing("smite", "ultimate_wise"))
 		assertEquals(listOf(listOf("looting")), missing("bane_of_arthropods", "ultimate_wise"))
 		assertEquals(listOf<List<String>>(), missing("smite", "ultimate_wise", "looting", "scavenger"))
+	}
+
+	@Test
+	fun `every enchant has the name that the player knows`() {
+		assertEquals("Sharpness", MissingEnchantments.enchantIdToText("sharpness"))
+		assertEquals("Ultimate Wise", MissingEnchantments.enchantIdToText("ultimate_wise"))
+		assertEquals("Big Brain", MissingEnchantments.enchantIdToText("BIG_BRAIN"))
+		assertNull(MissingEnchantments.enchantIdToText("no_such_enchant"))
 	}
 }

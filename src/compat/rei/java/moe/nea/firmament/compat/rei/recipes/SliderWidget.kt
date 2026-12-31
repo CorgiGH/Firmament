@@ -4,10 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.blaze3d.platform.cursor.CursorTypes
 import me.shedaniel.math.Rectangle
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics
+import me.shedaniel.rei.api.client.gui.drag.DraggingContext
+import me.shedaniel.rei.api.client.gui.drag.component.DraggableComponent
+import me.shedaniel.rei.api.client.gui.drag.component.DraggableComponentProviderWidget
 import me.shedaniel.rei.api.client.gui.widgets.WidgetWithBounds
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import net.minecraft.client.gui.components.events.GuiEventListener
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 
 /** A handle to pull from the first value to the last one. */
@@ -15,10 +19,20 @@ class SliderWidget(
 	private val bounds: Rectangle,
 	private val values: IntRange,
 	private val onChange: (Int) -> Unit,
-) : WidgetWithBounds() {
+) : WidgetWithBounds(), DraggableComponentProviderWidget<Unit> {
 	private companion object {
 		const val HANDLE = 6
 	}
+
+	/** REI lets the player drag a whole page into the favorites. Who pulls the handle does not want that. */
+	private object NotThePage : DraggableComponent<Unit> {
+		override fun getWidth() = 1
+		override fun getHeight() = 1
+		override fun get() = Unit
+	}
+
+	override fun getHovered(context: DraggingContext<Screen>, mouseX: Double, mouseY: Double): DraggableComponent<Unit>? =
+		NotThePage.takeIf { containsMouse(mouseX, mouseY) }
 
 	private var value = values.first
 	private var isPulled = false
