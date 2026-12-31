@@ -5,6 +5,7 @@ import kotlin.time.Duration.Companion.seconds
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.ProcessChatEvent
+import moe.nea.firmament.gui.config.HudMeta
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.util.BazaarPriceStrategy
 import moe.nea.firmament.util.FirmFormatters.formatCommas
@@ -15,6 +16,8 @@ import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.useMatch
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
 
 object PristineProfitTracker {
 	val identifier: String
@@ -45,7 +48,10 @@ object PristineProfitTracker {
 	object TConfig : ManagedConfig(identifier, Category.MINING) {
 		val enabled by toggle("enabled") { true }
 		val timeout by duration("timeout", 5.seconds, 120.seconds) { 30.seconds }
-		val position by position("position", 160, 2 * Theme.LINE_HEIGHT) { Vector2i(5, 240) }
+		val position by position(
+			"position", 160, 2 * Theme.LINE_HEIGHT,
+			sample = { graphics -> draw(graphics, this, rates(1_250_000.0, 2_400_000.0)) }
+		) { Vector2i(5, 240) }
 		val useFineGemstones by toggle("fine-gemstones") { false }
 	}
 
@@ -86,15 +92,20 @@ object PristineProfitTracker {
 		} else {
 			// The histogram gives the amount per ten seconds
 			val perHour = 1.0 * 3600 / enoughToCount.inWholeSeconds
-			listOf(
-				tr("firmament.pristine-profit.collection", "Gemstones: ${formatCommas((gemstones * perHour).toLong())} an hour"),
-				if (coins > 0) tr("firmament.pristine-profit.money", "Coins: ${money(coins * perHour)} an hour")
-				else tr("firmament.pristine-profit.no-price", "Coins: no price right now"),
-			)
+			rates(gemstones * perHour, coins * perHour)
 		}
-		val graphics = event.context
+		draw(event.context, TConfig.position, lines)
+	}
+
+	private fun rates(gemstones: Double, coins: Double): List<Component> = listOf(
+		tr("firmament.pristine-profit.collection", "Gemstones: ${formatCommas(gemstones.toLong())} an hour"),
+		if (coins > 0) tr("firmament.pristine-profit.money", "Coins: ${money(coins)} an hour")
+		else tr("firmament.pristine-profit.no-price", "Coins: no price right now"),
+	)
+
+	private fun draw(graphics: GuiGraphicsExtractor, place: HudMeta, lines: List<Component>) {
 		graphics.pose().pushMatrix()
-		TConfig.position.applyTransformations(graphics.pose())
+		place.applyTransformations(graphics.pose())
 		lines.forEachIndexed { index, line ->
 			graphics.text(MC.font, line, 0, index * Theme.LINE_HEIGHT, Theme.TEXT, true)
 		}

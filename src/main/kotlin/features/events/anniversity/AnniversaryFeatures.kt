@@ -3,6 +3,7 @@ package moe.nea.firmament.features.events.anniversity
 import io.github.notenoughupdates.moulconfig.observer.ObservableList
 import org.joml.Vector2i
 import kotlin.time.Duration.Companion.seconds
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.animal.pig.Pig
@@ -12,6 +13,7 @@ import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.ProcessChatEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldReadyEvent
+import moe.nea.firmament.gui.config.HudMeta
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.repo.ExpensiveItemCacheApi
 import moe.nea.firmament.repo.ItemNameLookup
@@ -36,7 +38,10 @@ object AnniversaryFeatures {
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.EVENTS) {
 		val enableShinyPigTracker by toggle("shiny-pigs") { true }
-		val trackPigCooldown by position("pig-hud", 160, 60) { Vector2i(100, 200) }
+		val trackPigCooldown by position(
+			"pig-hud", 160, 3 * Theme.LINE_HEIGHT,
+			sample = { graphics -> draw(graphics, this, listOf(74L, 31L).map(::timeLeft) + line(Reward.Coins(25_000.0))) }
+		) { Vector2i(100, 200) }
 	}
 
 	data class ClickedPig(
@@ -183,12 +188,16 @@ object AnniversaryFeatures {
 	fun onHud(event: HudRenderEvent) {
 		if (!TConfig.enableShinyPigTracker || clickedPigs.isEmpty()) return
 		val lines = clickedPigs.map {
-			val left = (pigDuration - it.clickedAt.passedTime()).inWholeSeconds.coerceAtLeast(0)
-			tr("firmament.anniversary.pig-time", "Shiny pig: $left s left") as Component
+			timeLeft((pigDuration - it.clickedAt.passedTime()).inWholeSeconds.coerceAtLeast(0))
 		} + rewards.map(::line)
-		val graphics = event.context
+		draw(event.context, TConfig.trackPigCooldown, lines)
+	}
+
+	private fun timeLeft(left: Long): Component = tr("firmament.anniversary.pig-time", "Shiny pig: $left s left")
+
+	private fun draw(graphics: GuiGraphicsExtractor, place: HudMeta, lines: List<Component>) {
 		graphics.pose().pushMatrix()
-		TConfig.trackPigCooldown.applyTransformations(graphics.pose())
+		place.applyTransformations(graphics.pose())
 		lines.forEachIndexed { index, text ->
 			graphics.text(MC.font, text, 0, index * Theme.LINE_HEIGHT, Theme.TEXT, true)
 		}
