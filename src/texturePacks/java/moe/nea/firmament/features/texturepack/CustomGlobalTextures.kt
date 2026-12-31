@@ -125,6 +125,7 @@ object CustomGlobalTextures : SimplePreparableReloadListener<CustomGlobalTexture
 
 	@Subscribe
 	fun replaceGlobalModel(event: CustomItemModelEvent) {
+		if (!CustomSkyBlockTextures.TConfig.enabled) return
 		val override = matchingOverrides
 			.firstNotNullOfOrNull {
 				it.overrides

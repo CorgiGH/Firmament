@@ -52,6 +52,7 @@ object CustomTextColors : SimplePreparableReloadListener<Optional<CustomTextColo
 	}
 
 	fun mapTextColor(text: Component, oldColor: Int): Int {
+		if (!CustomSkyBlockTextures.TConfig.enabled) return oldColor
 		val override = cache(text).orElse(null)
 		return override?.override ?: textOverrides?.defaultColor ?: oldColor
 	}
