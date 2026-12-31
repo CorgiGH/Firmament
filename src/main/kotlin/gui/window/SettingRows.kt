@@ -83,7 +83,7 @@ internal object SettingRows {
 		return SettingRow(key.name, key.about, notes, control, buttons + listOfNotNull(reset), width)
 	}
 
-	private fun andMore(names: List<String>): String =
+	fun andMore(names: List<String>): String =
 		if (names.size == 1) names.first()
 		else tr("firmament.key.and-more", "${names.first()} and ${names.size - 1} more").string
 

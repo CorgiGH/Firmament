@@ -13,6 +13,7 @@ import moe.nea.firmament.events.WorldKeyboardEvent
 import moe.nea.firmament.events.WorldMouseMoveEvent
 import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.gui.window.Theme
+import moe.nea.firmament.keybindings.WindowKey
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.tr
 
@@ -35,7 +36,11 @@ object RadialMacros {
 		event.cancel()
 		entries = wheel.options.filterIsInstance<CommandAction>().filter { it.sent.isNotBlank() }
 		if (entries.isEmpty()) {
-			Note.show(tr("firmament.commands.wheel-empty", "Your wheel is empty. Press U, then Commands.").string)
+			val key = WindowKey.key
+			val text =
+				if (key.isBound) tr("firmament.commands.wheel-empty", "Your wheel is empty. Press $key, then Commands.")
+				else tr("firmament.commands.wheel-empty-no-key", "Your wheel is empty. Fill it on the page Commands.")
+			Note.show(text.string)
 			return
 		}
 		mouse.zero()

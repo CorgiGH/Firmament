@@ -2,7 +2,6 @@ package moe.nea.firmament.features.macros
 
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.network.chat.Component
 import com.mojang.blaze3d.platform.InputConstants
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.commands.thenExecute
@@ -10,14 +9,17 @@ import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.gui.window.Kind
 import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
+import moe.nea.firmament.gui.window.SettingRows
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.gui.window.Ui
 import moe.nea.firmament.gui.window.UiScreen
 import moe.nea.firmament.gui.window.Window
+import moe.nea.firmament.gui.window.WindowScreen
 import moe.nea.firmament.keybindings.GenericInputButton
 import moe.nea.firmament.keybindings.InputModifiers
+import moe.nea.firmament.keybindings.KeyUses
+import moe.nea.firmament.keybindings.OwnKey
 import moe.nea.firmament.keybindings.SavedKeyBinding
-import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.tr
 
@@ -57,11 +59,56 @@ object CommandsPage : Page {
 		save()
 	}
 
+	/** On top, right below its button: at the end of a long list nobody would see it. */
+	internal fun addRow() {
+		data.comboActions = listOf(ComboKeyAction(CommandAction(""), listOf(SavedKeyBinding.unbound()))) + data.comboActions
+		save()
+		edit = "key-command-0"
+	}
+
+	/** Gives a row one key instead of all it had. */
+	internal fun setKey(index: Int, key: SavedKeyBinding) {
+		val old = data.comboActions[index].keySequence
+		setRow(index, data.comboActions[index].copy(keySequence = listOf(key)))
+		if (old.size < 2) return
+		val fromEnd = data.comboActions.size - index
+		Window.say(tr("firmament.commands.replaced", "It takes one key now.").string) {
+			// New rows come in at the top, so the place of an old one is counted from the end.
+			val now = data.comboActions.size - fromEnd
+			data.comboActions.getOrNull(now)?.let { setRow(now, it.copy(keySequence = old)) }
+		}
+	}
+
+	internal fun deleteRow(index: Int) {
+		val old = data.comboActions[index]
+		data.comboActions = data.comboActions.filterIndexed { i, _ -> i != index }
+		save()
+		val below = data.comboActions.size - index
+		sayDeleted(old.action as CommandAction) {
+			data.comboActions = data.comboActions.toMutableList().also { it.add(maxOf(0, it.size - below), old) }
+			save()
+		}
+	}
+
 	private fun wheel(index: Int) = data.wheels.getOrNull(index) ?: MacroWheel(SavedKeyBinding.unbound(), listOf())
 
 	private fun setWheel(index: Int, wheel: MacroWheel) {
 		data.wheels = data.wheels.toMutableList().also { if (index < it.size) it[index] = wheel else it.add(wheel) }
 		save()
+	}
+
+	private fun changeEntries(number: Int, change: MutableList<HotkeyAction>.() -> Unit) =
+		setWheel(number, wheel(number).copy(options = wheel(number).options.toMutableList().apply(change)))
+
+	/** Undo puts back only this entry: the others may have been changed since. */
+	internal fun deleteEntry(number: Int, index: Int) {
+		val old = wheel(number).options[index]
+		changeEntries(number) { removeAt(index) }
+		sayDeleted(old as CommandAction) { changeEntries(number) { add(minOf(index, size), old) } }
+	}
+
+	private fun sayDeleted(action: CommandAction, undo: () -> Unit) {
+		if (action.sent.isNotBlank()) Window.say(tr("firmament.commands.deleted", "Deleted '/${action.sent}'.").string, undo)
 	}
 
 	override fun hint(): String =
@@ -98,11 +145,7 @@ object CommandsPage : Page {
 	private fun keys(ui: Ui, x: Int, y: Int, width: Int): Int {
 		val add = tr("firmament.commands.add", "Add a key").string
 		ui.text(tr("firmament.commands.keys", "KEYS THAT TYPE A COMMAND").string, x, y + 3, Theme.GOLD)
-		ui.button(add, x + width - ui.width(add) - 12, y) {
-			data.comboActions += ComboKeyAction(CommandAction(""), listOf(SavedKeyBinding.unbound()))
-			save()
-			edit = "key-command-${data.comboActions.lastIndex}"
-		}
+		ui.button(add, x + width - ui.width(add) - 12, y, click = ::addRow)
 		var line = y + 18
 		if (data.comboActions.isEmpty()) {
 			line += ui.wrapped(
@@ -113,29 +156,13 @@ object CommandsPage : Page {
 		data.comboActions.forEachIndexed { index, row ->
 			val action = row.action as CommandAction
 			ui.fill(x, line, width, 18, Theme.ROW)
-			keyButton(ui, row.keySequence, x + 2, line + 2) { key ->
-				val old = data.comboActions[index]
-				setRow(index, old.copy(keySequence = listOf(key)))
-				if (old.keySequence.size > 1) {
-					Window.say(tr("firmament.commands.replaced", "It takes one key now.").string) { setRow(index, old) }
-				}
-			}
+			keyButton(ui, row.keySequence, x + 2, line + 2) { setKey(index, it) }
 			commandField(ui, "key-command-$index", action.command, x + 84, line + 2, width - 84 - 20) {
 				setRow(index, data.comboActions[index].copy(action = action.copy(command = it)))
 			}
-			delete(ui, x + width - 17, line + 2) {
-				val old = data.comboActions[index]
-				data.comboActions = data.comboActions.filterIndexed { i, _ -> i != index }
-				save()
-				if (action.sent.isNotBlank()) {
-					Window.say(tr("firmament.commands.deleted", "Deleted '/${action.sent}'.").string) {
-						data.comboActions = data.comboActions.toMutableList().also { it.add(minOf(index, it.size), old) }
-						save()
-					}
-				}
-			}
+			delete(ui, x + width - 17, line + 2) { deleteRow(index) }
 			line += 19
-			val other = row.keySequence.singleOrNull()?.let { usedBy(it, row) }
+			val other = row.keySequence.singleOrNull()?.let { usedBy(it, action.label.string) }
 			if (other != null) line += warning(ui, other, x, line, width)
 		}
 		return line
@@ -153,16 +180,13 @@ object CommandsPage : Page {
 			x, line, width,
 		) + 3
 		keyButton(ui, listOf(wheel.keyBinding), x + 2, line) { setWheel(number, wheel(number).copy(keyBinding = it)) }
-		ui.text(tr("firmament.commands.wheel-key", "opens it").string, x + 84, line + 3, Theme.SOFT)
+		if (wheel.keyBinding.isBound) ui.text(tr("firmament.commands.wheel-key", "opens it").string, x + 84, line + 3, Theme.SOFT)
 		line += 17
-		usedBy(wheel.keyBinding, wheel)?.let { line += warning(ui, it, x, line, width) }
+		usedBy(wheel.keyBinding, tr("firmament.key.wheel", "The wheel with commands").string)
+			?.let { line += warning(ui, it, x, line, width) }
 		val nameWidth = minOf(96, width / 3)
 		wheel.options.filterIsInstance<CommandAction>().forEachIndexed { index, action ->
-			fun change(new: CommandAction?) {
-				val options = wheel(number).options.toMutableList()
-				if (new == null) options.removeAt(index) else options[index] = new
-				setWheel(number, wheel(number).copy(options = options))
-			}
+			fun change(new: CommandAction) = changeEntries(number) { set(index, new) }
 			ui.fill(x, line, width, 18, Theme.ROW)
 			ui.field(
 				"wheel-$number-name-$index", action.name, x + 2, line + 2, nameWidth,
@@ -171,19 +195,13 @@ object CommandsPage : Page {
 			commandField(ui, "wheel-$number-command-$index", action.command, x + nameWidth + 6, line + 2, width - nameWidth - 26) {
 				change(action.copy(command = it))
 			}
-			delete(ui, x + width - 17, line + 2) {
-				val old = wheel(number)
-				change(null)
-				if (action.sent.isNotBlank()) {
-					Window.say(tr("firmament.commands.deleted", "Deleted '/${action.sent}'.").string) { setWheel(number, old) }
-				}
-			}
+			delete(ui, x + width - 17, line + 2) { deleteEntry(number, index) }
 			line += 19
 		}
 		val add = tr("firmament.commands.wheel-add", "Add to the wheel").string
 		val full = wheel.options.size >= WHEEL_SIZE
 		ui.button(add, x, line, enabled = !full) {
-			setWheel(number, wheel(number).copy(options = wheel(number).options + CommandAction("")))
+			changeEntries(number) { add(CommandAction("")) }
 			edit = "wheel-$number-command-${wheel(number).options.lastIndex}"
 		}
 		ui.text(
@@ -206,9 +224,7 @@ object CommandsPage : Page {
 	}
 
 	private fun delete(ui: Ui, x: Int, y: Int, click: () -> Unit) {
-		val label = tr("firmament.commands.delete", "Delete").string
-		val pointed = ui.area(label, x, y, 14, 14, hint = label, click = click)
-		ui.icon("close", x + 3, y + 3, if (pointed) Theme.BAD else Theme.SOFT)
+		ui.button("x", x, y, 14, kind = Kind.DANGER, hint = tr("firmament.commands.delete", "Delete").string, click = click)
 	}
 
 	private fun keyButton(ui: Ui, keys: List<SavedKeyBinding>, x: Int, y: Int, picked: (SavedKeyBinding) -> Unit) {
@@ -231,26 +247,19 @@ object CommandsPage : Page {
 	private fun warning(ui: Ui, other: String, x: Int, y: Int, width: Int): Int =
 		ui.wrapped(tr("firmament.commands.also-used", "Also used by: $other").string, x + 2, y + 1, width, Theme.BAD) + 2
 
-	/** What else listens to this key, so that a key does not quietly stop doing its old job. */
-	private fun usedBy(key: SavedKeyBinding, self: Any): String? {
-		if (!key.isBound) return null
-		if (data.comboActions.any { it !== self && it.keySequence.firstOrNull() == key })
-			return tr("firmament.commands.another-key", "another of your keys").string
-		if (data.wheels.any { it !== self && it.keyBinding == key })
-			return tr("firmament.commands.the-wheel", "your wheel").string
-		ManagedConfig.everyOption().find { it.value == key }?.let {
-			return Component.translatable("firmament.config.${it.element.name}.${it.propertyName}").string
-		}
-		val name = key.button.toInputKey().name
-		if (!key.modifiers.isEmpty() || key.button.toInputKey() == InputConstants.UNKNOWN) return null
-		// The debug keys only listen together with F3
-		return MC.options.keyMappings.find { !it.isUnbound && it.saveString() == name && !it.name.startsWith("key.debug.") }
-			?.let { Component.translatable(it.name).string }
+	/**
+	 * What else listens to this key, so that a key does not quietly stop doing its old job. [own] is the name of what the
+	 * key belongs to, which is among them.
+	 */
+	private fun usedBy(key: SavedKeyBinding, own: String): String? {
+		val others = KeyUses.others(OwnKey(id, title, null, true, key, { key }, {})) - own
+		return if (others.isEmpty()) null else SettingRows.andMore(others)
 	}
 
 	override fun search(words: String): List<SearchHit> {
 		val wanted = words.lowercase().removePrefix("/")
-		val all = data.comboActions.map { it.action as CommandAction } +
+		// Without a world there is nobody to send them to.
+		val all = if (MC.player == null) listOf() else data.comboActions.map { it.action as CommandAction } +
 			data.wheels.flatMap { it.options }.filterIsInstance<CommandAction>()
 		val hits = all.filter { it.sent.isNotBlank() && ("/${it.sent} ${it.name}").lowercase().contains(wanted) }
 			.distinctBy { it.sent }
@@ -271,8 +280,12 @@ object CommandsPage : Page {
 			val label = tr("firmament.commands.open", "Open").string
 			ui.fill(x, y, width, 18, Theme.ROW)
 			ui.text(tr("firmament.commands.page", "Keys that type a command, and the wheel").string, x + 6, y + 5, Theme.TEXT, width - 60)
-			ui.button(label, x + width - ui.width(label) - 14, y + 2) { Window.open(id) }
-		}, { Window.open(id) })
+			ui.button(label, x + width - ui.width(label) - 14, y + 2) { show() }
+		}, ::show)
+	}
+
+	private fun show() {
+		(MC.screen as? WindowScreen)?.show(id)
 	}
 
 	/** Waits for the next key. A modifier alone counts once it is let go. */

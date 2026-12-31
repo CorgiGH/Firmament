@@ -3,19 +3,35 @@ package moe.nea.firmament.test.features.macros
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import com.mojang.blaze3d.platform.InputConstants
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.features.macros.ComboKeyAction
 import moe.nea.firmament.features.macros.CommandAction
+import moe.nea.firmament.features.macros.CommandsPage
 import moe.nea.firmament.features.macros.MacroData
+import moe.nea.firmament.features.macros.MacroWheel
 import moe.nea.firmament.features.macros.WheelShape
+import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
+import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.keybindings.SavedKeyBinding
 
 class CommandsTest {
 	private val g = SavedKeyBinding.keyWithoutMods(InputConstants.KEY_G)
 	private val h = SavedKeyBinding.keyWithoutMods(InputConstants.KEY_H)
 	private fun row(command: String, vararg keys: SavedKeyBinding) = ComboKeyAction(CommandAction(command), keys.toList())
+	private val data get() = MacroData.DConfig.data
+
+	@BeforeEach
+	fun load() = FirmamentConfigLoader.loadConfig()
+
+	@AfterEach
+	fun startOver() {
+		data.comboActions = listOf()
+		data.wheels = listOf()
+	}
 
 	@Test
 	fun unfinishedAndClashingRowsDoNothing() {
@@ -44,6 +60,38 @@ class CommandsTest {
 		val entry = data.wheels.single().options.single() as CommandAction
 		assertEquals("pets", entry.sent)
 		assertEquals("pets", entry.shortName)
+	}
+
+	@Test
+	fun undoPutsARowBackInItsPlaceBelowNewOnes() {
+		val rows = listOf(row("warp hub", g), row("pets", h), row("pets", h), row("wardrobe"))
+		data.comboActions = rows
+		CommandsPage.deleteRow(2)
+		assertEquals(listOf(rows[0], rows[1], rows[3]), data.comboActions)
+		CommandsPage.addRow()
+		Window.undo()
+		assertEquals(listOf(row("", SavedKeyBinding.unbound())) + rows, data.comboActions)
+	}
+
+	@Test
+	fun undoGivesTheSameRowItsOldKeysBack() {
+		data.comboActions = listOf(row("warp hub", g), row("pets", g, h))
+		CommandsPage.setKey(1, g)
+		assertEquals(listOf(row("warp hub", g), row("pets", g)), data.comboActions)
+		CommandsPage.addRow()
+		Window.undo()
+		assertEquals(listOf(row("", SavedKeyBinding.unbound()), row("warp hub", g), row("pets", g, h)), data.comboActions)
+	}
+
+	@Test
+	fun undoOfAWheelEntryKeepsWhatWasChangedSince() {
+		val pets = CommandAction("pets", "Pets")
+		data.wheels = listOf(MacroWheel(g, listOf(pets, CommandAction("warp home", "Home"))))
+		CommandsPage.deleteEntry(0, 0)
+		val renamed = CommandAction("warp home", "My home")
+		data.wheels = listOf(MacroWheel(h, listOf(renamed)))
+		Window.undo()
+		assertEquals(listOf(MacroWheel(h, listOf(pets, renamed))), data.wheels)
 	}
 
 	@Test

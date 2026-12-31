@@ -5,6 +5,8 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Options
 import net.minecraft.network.chat.Component
+import moe.nea.firmament.features.macros.CommandAction
+import moe.nea.firmament.features.macros.CommandsPage
 import moe.nea.firmament.features.macros.MacroData
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.tr
@@ -40,12 +42,16 @@ object KeyUses {
 	}
 
 	/** A press that saves or sends a spot does not reach the game: Shift+U is not U, and O does not show the friends. */
-	private fun isKeptFrom(self: OwnKey, key: SavedKeyBinding, mapping: KeyMapping) =
-		self.id.startsWith("places.") && (!key.modifiers.isEmpty() || mapping.name == "key.friends")
+	private fun isKeptFrom(self: OwnKey, key: SavedKeyBinding, mapping: KeyMapping) = when {
+		self.id.startsWith("places.") -> !key.modifiers.isEmpty() || mapping.name == "key.friends"
+		self.id == CommandsPage.id -> !key.modifiers.isEmpty()
+		else -> false
+	}
 
 	private fun commands(key: SavedKeyBinding): List<String> {
 		val macros = MacroData.DConfig.data
-		return macros.comboActions.filter { it.keySequence.firstOrNull() == key }.map { it.action.label.string } +
+		return macros.comboActions.filter { it.keySequence.firstOrNull() == key && (it.action as CommandAction).sent.isNotBlank() }
+			.map { it.action.label.string } +
 			macros.wheels.filter { it.keyBinding == key }.map { tr("firmament.key.wheel", "The wheel with commands").string }
 	}
 
