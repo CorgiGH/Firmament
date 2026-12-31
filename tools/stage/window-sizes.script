@@ -1,0 +1,122 @@
+# Every page of the window at 640x360 and 480x270 (menu sizes 3 and 4 on a 1920x1080 screen). It stays open while the
+# size changes.
+# play.py window-sizes.script --jar ... --dir window-sizes --seconds 600
+flat
+wait 60
+tab Players|Profile: Lime|SB Level: [120]
+board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
+island mining_3 mini12A
+wait 100
+run firm config
+wait 40
+hit "More" left 0
+wait 20
+hit "On screen"
+wait 40
+hit "FPS"
+wait 20
+hit "Ping"
+wait 20
+hit "Server day"
+wait 40
+
+scale 3
+wait 40
+shot 01-size3-settings
+hit "Items"
+wait 40
+shot 02-size3-items
+hit "Mining"
+wait 40
+shot 03-size3-mining
+hit "Chat"
+wait 40
+hit "More" left 0
+wait 40
+shot 04-size3-text
+hit "Keys"
+wait 40
+shot 05-size3-keys
+hit "Read the chat while walking"
+wait 40
+shot 06-size3-press-a-key
+key q
+wait 40
+shot 07-size3-taken
+hit "About"
+wait 40
+shot 08-size3-about
+type "sprint"
+wait 40
+shot 09-size3-search
+key esc
+wait 20
+hit "Move"
+wait 40
+shot 10-size3-move
+key esc
+wait 40
+hit "Places"
+wait 40
+shot 10b-size3-places
+hit "People"
+wait 40
+shot 10c-size3-people
+hit "Routes"
+wait 40
+shot 10d-size3-routes
+hit "Commands"
+wait 40
+shot 10e-size3-commands
+hit "About"
+wait 40
+
+scale 4
+wait 40
+shot 11-size4-about
+hit "Settings"
+wait 40
+shot 12-size4-settings
+hit "Items"
+wait 40
+shot 13-size4-items
+hit "Chat"
+wait 40
+shot 14-size4-text
+hit "Keys"
+wait 40
+shot 15-size4-keys
+type "sprint"
+wait 40
+shot 16-size4-search
+key down
+wait 5
+key down
+wait 5
+key down
+wait 40
+shot 17-size4-search-down
+key esc
+wait 20
+hit "Move"
+wait 40
+shot 18-size4-move
+key esc
+wait 40
+
+hit "Places"
+wait 40
+shot 18b-size4-places
+hit "People"
+wait 40
+shot 18c-size4-people
+hit "Routes"
+wait 40
+shot 18d-size4-routes
+hit "Commands"
+wait 40
+shot 18e-size4-commands
+
+scale 2
+wait 40
+shot 19-size2-again

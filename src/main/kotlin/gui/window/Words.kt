@@ -4,6 +4,7 @@ package moe.nea.firmament.gui.window
 class Words(typed: String) {
 	val text = plain(typed)
 	private val parts = text.split(' ').map { if (it.length > 3) it.removeSuffix("s") else it }
+	private val together = text.replace(" ", "")
 
 	/** Whether one of the words of [text] starts with all that was typed. */
 	fun startWordIn(text: String): Boolean = " ${this.text}" in " " + plain(text)
@@ -11,18 +12,27 @@ class Words(typed: String) {
 	/** Whether every typed word starts one of [text], or all of them together do: "offhand" is "off-hand". */
 	fun startWordsIn(text: String): Boolean {
 		val plain = " " + plain(text)
-		if (parts.all { " $it" in plain }) return true
-		val together = this.text.replace(" ", "")
-		return plain.indices.any { plain[it] == ' ' && plain.substring(it).replace(" ", "").startsWith(together) }
+		return parts.all { " $it" in plain } || plain.indices.any { plain[it] == ' ' && isTogetherAt(it, plain) }
+	}
+
+	private fun isTogetherAt(start: Int, plain: String): Boolean {
+		var next = start
+		for (letter in together) {
+			while (next < plain.length && plain[next] == ' ') next++
+			if (next == plain.length || plain[next++] != letter) return false
+		}
+		return true
 	}
 
 	/** Whether every typed word stands in [text], also in the middle of another one. */
 	fun areIn(text: String): Boolean = plain(text).let { plain -> parts.all { it in plain } }
 
 	companion object {
-		fun plain(text: String): String = text.lowercase()
-			.replace("colour", "color")
-			.map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("")
-			.split(' ').filter { it.isNotEmpty() }.joinToString(" ")
+		fun plain(text: String): String = buildString(text.length) {
+			for (letter in text.lowercase()) {
+				if (letter.isLetterOrDigit()) append(letter)
+				else if (isNotEmpty() && last() != ' ') append(' ')
+			}
+		}.trimEnd().replace("colour", "color")
 	}
 }

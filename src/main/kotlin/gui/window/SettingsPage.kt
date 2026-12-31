@@ -166,6 +166,7 @@ object SettingsPage : Page {
 		val before = "$known ${OldNames.of(option.id)}"
 		val about = "$before ${option.description?.string.orEmpty()} ${SettingRows.otherMod(option).orEmpty()}"
 		val around = "$about ${section.title} ${Catalogue.fullName(row, option)}"
+		if (!typed.startWordsIn(around)) return 60.takeIf { typed.text.length > 2 && typed.areIn(around) }
 		return when {
 			Words.plain(name).startsWith(typed.text) -> 10
 			typed.startWordIn(name) -> 12
@@ -173,9 +174,7 @@ object SettingsPage : Page {
 			typed.startWordsIn(known) -> 25
 			typed.startWordsIn(before) -> 28
 			typed.startWordsIn(about) -> 40
-			typed.startWordsIn(around) -> 50
-			typed.text.length > 2 && typed.areIn(around) -> 60
-			else -> null
+			else -> 50
 		}
 	}
 

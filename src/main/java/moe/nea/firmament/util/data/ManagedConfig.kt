@@ -26,7 +26,6 @@ import moe.nea.firmament.gui.config.ManagedOption
 import moe.nea.firmament.gui.config.StringHandler
 import moe.nea.firmament.gui.config.storage.ConfigStorageClass
 import moe.nea.firmament.keybindings.SavedKeyBinding
-import moe.nea.firmament.util.collections.InstanceList
 
 /**
  * @param isForDebugging makes all of these options [debugOnly]
@@ -51,15 +50,14 @@ abstract class ManagedConfig(
 	}
 
 	companion object {
-		val allManagedConfigs = InstanceList<ManagedConfig>("ManagedConfig")
+		private val groups = LinkedHashMap<String, ManagedConfig>()
 
 		/** Every setting of the mod, also the ones that no page shows. */
-		fun everyOption(): List<ManagedOption<*>> = allManagedConfigs.getAll().flatMap { it.allOptions.values }
+		fun everyOption(): List<ManagedOption<*>> = groups.values.flatMap { it.allOptions.values }
 
 		/** @param id "group.option", see [ManagedOption.id] */
 		fun findOption(id: String): ManagedOption<*>? =
-			allManagedConfigs.getAll().find { it.name == id.substringBefore('.') }
-				?.allOptions?.get(id.substringAfter('.'))
+			groups[id.substringBefore('.')]?.allOptions?.get(id.substringAfter('.'))
 	}
 
 	interface OptionHandler<T : Any> {
@@ -68,10 +66,7 @@ abstract class ManagedConfig(
 	}
 
 	init {
-		allManagedConfigs.getAll().forEach {
-			require(it.name != name) { "Duplicate name '$name' used for config" }
-		}
-		allManagedConfigs.add(this)
+		require(groups.put(name, this) == null) { "Duplicate name '$name' used for config" }
 	}
 
 	override fun keys(): Collection<Unit> {
