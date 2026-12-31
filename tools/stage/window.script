@@ -136,7 +136,7 @@ shot 14-comfort
 hit "Tools"
 wait 40
 expect label !Suggest places after /warp
-wheel -5
+wheel -8
 wait 40
 shot 14b-scrolled
 expect label Suggest places after /warp
