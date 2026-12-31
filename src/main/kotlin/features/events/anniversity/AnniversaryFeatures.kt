@@ -1,7 +1,6 @@
 package moe.nea.firmament.features.events.anniversity
 
 import io.github.notenoughupdates.moulconfig.observer.ObservableList
-import io.github.notenoughupdates.moulconfig.xml.Bind
 import org.joml.Vector2i
 import kotlin.time.Duration.Companion.seconds
 import net.minecraft.network.chat.Component
@@ -9,13 +8,15 @@ import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.animal.pig.Pig
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.EntityInteractionEvent
+import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.ProcessChatEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldReadyEvent
-import moe.nea.firmament.gui.hud.MoulConfigHud
+import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.repo.ExpensiveItemCacheApi
 import moe.nea.firmament.repo.ItemNameLookup
 import moe.nea.firmament.repo.SBItemStack
+import moe.nea.firmament.util.FirmFormatters.formatCommas
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SHORT_NUMBER_FORMAT
 import moe.nea.firmament.util.SkyblockId
@@ -24,6 +25,7 @@ import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.parseShortNumber
+import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.renderingName
 import moe.nea.firmament.util.useMatch
 
@@ -34,19 +36,16 @@ object AnniversaryFeatures {
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.EVENTS) {
 		val enableShinyPigTracker by toggle("shiny-pigs") { true }
-		val trackPigCooldown by position("pig-hud", 200, 300) { Vector2i(100, 200) }
+		val trackPigCooldown by position("pig-hud", 160, 60) { Vector2i(100, 200) }
 	}
 
 	data class ClickedPig(
-        val clickedAt: TimeMark,
-        val startLocation: BlockPos,
-        val pigEntity: Pig
-	) {
-		@Bind("timeLeft")
-		fun getTimeLeft(): Double = 1 - clickedAt.passedTime() / pigDuration
-	}
+		val clickedAt: TimeMark,
+		val startLocation: BlockPos,
+		val pigEntity: Pig
+	)
 
-	val clickedPigs = ObservableList<ClickedPig>(mutableListOf())
+	val clickedPigs = mutableListOf<ClickedPig>()
 	var lastClickedPig: Pig? = null
 
 	val pigDuration = 90.seconds
@@ -78,10 +77,6 @@ object AnniversaryFeatures {
 			val reward = group("reward")
 			val parsedReward = parseReward(reward)
 			addReward(parsedReward)
-			PigCooldown.rewards.atOnce {
-				PigCooldown.rewards.clear()
-				rewards.mapTo(PigCooldown.rewards) { PigCooldown.DisplayReward(it) }
-			}
 		}
 	}
 
@@ -173,54 +168,31 @@ object AnniversaryFeatures {
 		}
 	}
 
-	@Subscribe
-	fun init(event: WorldReadyEvent) {
-		PigCooldown.forceInit()
+	@OptIn(ExpensiveItemCacheApi::class, RequiresComponents::class)
+	private fun line(reward: Reward): Component = when (reward) {
+		is Reward.Coins -> Component.literal("${formatCommas(reward.amount.toLong())} Coins")
+		is Reward.EXP -> Component.literal("${formatCommas(reward.amount.toLong())} ${reward.skill} XP")
+		is Reward.Items -> Component.literal("${reward.amount}x ")
+			.append(SBItemStack(reward.item, reward.amount).asImmutableItemStack().renderingName)
+
+		is Reward.Unknown -> Component.literal(reward.text)
 	}
 
-	object PigCooldown : MoulConfigHud("anniversary_pig", TConfig.trackPigCooldown) {
-		override fun shouldRender(): Boolean {
-			return clickedPigs.isNotEmpty() && TConfig.enableShinyPigTracker
+	/** How long is left for each pig on its way, and what the pigs have given so far. */
+	@Subscribe
+	fun onHud(event: HudRenderEvent) {
+		if (!TConfig.enableShinyPigTracker || clickedPigs.isEmpty()) return
+		val lines = clickedPigs.map {
+			val left = (pigDuration - it.clickedAt.passedTime()).inWholeSeconds.coerceAtLeast(0)
+			tr("firmament.anniversary.pig-time", "Shiny pig: $left s left") as Component
+		} + rewards.map(::line)
+		val graphics = event.context
+		graphics.pose().pushMatrix()
+		TConfig.trackPigCooldown.applyTransformations(graphics.pose())
+		lines.forEachIndexed { index, text ->
+			graphics.text(MC.font, text, 0, index * Theme.LINE_HEIGHT, Theme.TEXT, true)
 		}
-
-		@Bind("pigs")
-		fun getPigs() = clickedPigs
-
-		class DisplayReward(val backedBy: Reward) {
-			@Bind
-			fun count(): String {
-				return when (backedBy) {
-					is Reward.Coins -> backedBy.amount
-					is Reward.EXP -> backedBy.amount
-					is Reward.Items -> backedBy.amount
-					is Reward.Unknown -> 0
-				}.toString()
-			}
-
-			val itemStack = if (backedBy is Reward.Items) {
-				SBItemStack(backedBy.item, backedBy.amount)
-			} else {
-				SBItemStack(SkyblockId.NULL)
-			}
-
-			@OptIn(ExpensiveItemCacheApi::class, RequiresComponents::class)
-			@Bind
-			fun name(): Component {
-				return when (backedBy) {
-					is Reward.Coins -> Component.literal("Coins")
-					is Reward.EXP -> Component.literal(backedBy.skill)
-					is Reward.Items -> itemStack.asImmutableItemStack().renderingName
-					is Reward.Unknown -> Component.literal(backedBy.text)
-				}
-			}
-
-			@Bind
-			fun isKnown() = backedBy !is Reward.Unknown
-		}
-
-		@get:Bind("rewards")
-		val rewards = ObservableList<DisplayReward>(mutableListOf())
-
+		graphics.pose().popMatrix()
 	}
 
 }

@@ -10,6 +10,7 @@ import net.minecraft.util.ARGB
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.EntityRenderTintEvent
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
@@ -21,8 +22,8 @@ import moe.nea.firmament.util.skyblock.SkyBlockItems
 object CenturyRaffleFeatures {
 	@Config
 	object TConfig : ManagedConfig("centuryraffle", Category.EVENTS) {
-		val highlightPlayersForSlice by toggle("highlight-cake-players") { true }
-//		val highlightAllPlayers by toggle("highlight-all-cake-players") { true }
+		val highlightPlayersForSlice by toggle("highlight-cake-players") { OtherMods.free("centuryraffle.highlight-cake-players") }
+		val highlightAllPlayers by toggle("highlight-all-cake-players") { false }
 	}
 
 	val cakeIcon = "⛃"
@@ -59,8 +60,9 @@ object CenturyRaffleFeatures {
 				if (text == cakeIcon) Optional.of(style)
 				else Optional.empty()
 			}, Style.EMPTY).getOrNull() ?: return
-		if (cakeColor.color?.value == requestedCakeTeam.searchedTextRgb) {
-			event.renderState.overlayTexture_firmament = requestedCakeTeam.tintOverlay
+		val team = cakeColors.find { it.searchedTextRgb == cakeColor.color?.value } ?: return
+		if (team == requestedCakeTeam || TConfig.highlightAllPlayers) {
+			event.renderState.overlayTexture_firmament = team.tintOverlay
 		}
 	}
 

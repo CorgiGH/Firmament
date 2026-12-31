@@ -1,0 +1,36 @@
+{
+ "title": "Commissions",
+ "rows": 4,
+ "items": [
+  {
+   "slot": 11,
+   "id": "minecraft:writable_book",
+   "count": 1,
+   "name": "§6Commission #1",
+   "lore": [
+    "§7Mithril Miner",
+    "",
+    "§a§lCOMPLETED"
+   ]
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:writable_book",
+   "count": 1,
+   "name": "§6Commission #2",
+   "lore": [
+    "§7Titanium Miner",
+    "§c40%"
+   ]
+  },
+  {
+   "slot": 13,
+   "id": "minecraft:writable_book",
+   "count": 1,
+   "name": "§6Commission #3",
+   "lore": [
+    "§a§lCOMPLETED"
+   ]
+  }
+ ]
+}

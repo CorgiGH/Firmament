@@ -4,6 +4,7 @@ import moe.nea.firmament.Firmament
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.SlotRenderEvents
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.mc.accessor
@@ -13,7 +14,7 @@ import moe.nea.firmament.util.unformattedString
 object CommissionFeatures {
 	@Config
 	object TConfig : ManagedConfig("commissions", Category.MINING) {
-		val highlightCompletedCommissions by toggle("highlight-completed") { true }
+		val highlightCompletedCommissions by toggle("highlight-completed") { OtherMods.free("commissions.highlight-completed") }
 	}
 
 

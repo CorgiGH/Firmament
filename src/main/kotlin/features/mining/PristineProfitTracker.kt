@@ -1,22 +1,19 @@
 package moe.nea.firmament.features.mining
 
-import io.github.notenoughupdates.moulconfig.xml.Bind
 import org.joml.Vector2i
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.serializer
 import kotlin.time.Duration.Companion.seconds
-import net.minecraft.network.chat.Component
 import moe.nea.firmament.annotations.Subscribe
+import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.ProcessChatEvent
-import moe.nea.firmament.gui.hud.MoulConfigHud
+import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.util.BazaarPriceStrategy
 import moe.nea.firmament.util.FirmFormatters.formatCommas
+import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.StringUtil.parseIntWithComma
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
-import moe.nea.firmament.util.data.ProfileSpecificDataHolder
-import moe.nea.firmament.util.formattedString
+import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.useMatch
 
 object PristineProfitTracker {
@@ -44,19 +41,11 @@ object PristineProfitTracker {
 		val fineId: SkyblockId = SkyblockId("FINE_${name}_GEM")
 	}
 
-	@Serializable
-	data class Data(
-		var maxMoneyPerSecond: Double = 1.0,
-		var maxCollectionPerSecond: Double = 1.0,
-	)
-
-	@Config
-	object DConfig : ProfileSpecificDataHolder<Data>(serializer(), identifier, ::Data)
-
 	@Config
 	object TConfig : ManagedConfig(identifier, Category.MINING) {
-		val timeout by duration("timeout", 0.seconds, 120.seconds) { 30.seconds }
-		val gui by position("position", 100, 30) { Vector2i() }
+		val enabled by toggle("enabled") { true }
+		val timeout by duration("timeout", 5.seconds, 120.seconds) { 30.seconds }
+		val position by position("position", 160, 2 * Theme.LINE_HEIGHT) { Vector2i(5, 240) }
 		val useFineGemstones by toggle("fine-gemstones") { false }
 	}
 
@@ -74,59 +63,43 @@ object PristineProfitTracker {
 	 */
 	val moneyHistogram = Histogram<Double>(10000, 180.seconds)
 
-	object ProfitHud : MoulConfigHud("pristine_profit", TConfig.gui) {
-		@field:Bind
-		var moneyCurrent: Double = 0.0
-
-		@field:Bind
-		var moneyMax: Double = 1.0
-
-		@field:Bind
-		var moneyText = ""
-
-		@field:Bind
-		var collectionCurrent = 0.0
-
-		@field:Bind
-		var collectionMax = 1.0
-
-		@field:Bind
-		var collectionText = ""
-		override fun shouldRender(): Boolean = collectionHistogram.latestUpdate().passedTime() < TConfig.timeout
-	}
-
-	val SECONDS_PER_HOUR = 3600
 	val ROUGHS_PER_FLAWED = 80
 	val FLAWED_PER_FINE = 80
-	val ROUGHS_PER_FINE = ROUGHS_PER_FLAWED * FLAWED_PER_FINE
 
-	fun updateUi() {
-		val collectionPerSecond = collectionHistogram.averagePer({ it }, 1.seconds)
-		val moneyPerSecond = moneyHistogram.averagePer({ it }, 1.seconds)
-		if (collectionPerSecond == null || moneyPerSecond == null) return
-		ProfitHud.collectionCurrent = collectionPerSecond
-		ProfitHud.collectionText = Component.translatableEscape("firmament.pristine-profit.collection",
-		                                                        formatCommas(collectionPerSecond * SECONDS_PER_HOUR,
-		                                                                     1)).formattedString()
-		ProfitHud.moneyCurrent = moneyPerSecond
-		ProfitHud.moneyText = Component.translatableEscape("firmament.pristine-profit.money",
-		                                                   formatCommas(moneyPerSecond * SECONDS_PER_HOUR, 1))
-			.formattedString()
-		val data = DConfig.data
-		if (data.maxCollectionPerSecond < collectionPerSecond && collectionHistogram.oldestUpdate()
-				.passedTime() > 30.seconds
-		) {
-			data.maxCollectionPerSecond = collectionPerSecond
-			DConfig.markDirty()
-		}
-		if (data.maxMoneyPerSecond < moneyPerSecond && moneyHistogram.oldestUpdate().passedTime() > 30.seconds) {
-			data.maxMoneyPerSecond = moneyPerSecond
-			DConfig.markDirty()
-		}
-		ProfitHud.collectionMax = maxOf(data.maxCollectionPerSecond, collectionPerSecond)
-		ProfitHud.moneyMax = maxOf(data.maxMoneyPerSecond, moneyPerSecond)
+	/** Full numbers up to 100,000, then 124K, 1.2M, 12.5M. */
+	fun money(amount: Double): String = when {
+		amount < 100_000 -> formatCommas(amount.toLong())
+		amount < 999_500 -> "${Math.round(amount / 1000)}K"
+		else -> "${Math.round(amount / 100_000) / 10.0}M".replace(".0M", "M")
 	}
 
+	/** A rate from a few seconds of mining says nothing yet. */
+	private val enoughToCount = 10.seconds
+
+	@Subscribe
+	fun onHud(event: HudRenderEvent) {
+		if (!TConfig.enabled || collectionHistogram.latestUpdate().passedTime() >= TConfig.timeout) return
+		val gemstones = collectionHistogram.averagePer({ it }, enoughToCount)
+		val coins = moneyHistogram.averagePer({ it }, enoughToCount)
+		val lines = if (gemstones == null || coins == null) {
+			listOf(tr("firmament.pristine-profit.counting", "Gemstones: counting..."))
+		} else {
+			// The histogram gives the amount per ten seconds
+			val perHour = 1.0 * 3600 / enoughToCount.inWholeSeconds
+			listOf(
+				tr("firmament.pristine-profit.collection", "Gemstones: ${formatCommas((gemstones * perHour).toLong())} an hour"),
+				if (coins > 0) tr("firmament.pristine-profit.money", "Coins: ${money(coins * perHour)} an hour")
+				else tr("firmament.pristine-profit.no-price", "Coins: no price right now"),
+			)
+		}
+		val graphics = event.context
+		graphics.pose().pushMatrix()
+		TConfig.position.applyTransformations(graphics.pose())
+		lines.forEachIndexed { index, line ->
+			graphics.text(MC.font, line, 0, index * Theme.LINE_HEIGHT, Theme.TEXT, true)
+		}
+		graphics.pose().popMatrix()
+	}
 
 	@Subscribe
 	fun onMessage(it: ProcessChatEvent) {
@@ -137,9 +110,7 @@ object PristineProfitTracker {
 				if (TConfig.useFineGemstones) sellingStrategy.getSellPrice(gemstoneKind.fineId) * flawedCount / FLAWED_PER_FINE
 				else sellingStrategy.getSellPrice(gemstoneKind.flawedId) * flawedCount
 			moneyHistogram.record(moneyAmount)
-			val collectionAmount = flawedCount * ROUGHS_PER_FLAWED
-			collectionHistogram.record(collectionAmount.toDouble())
-			updateUi()
+			collectionHistogram.record((flawedCount * ROUGHS_PER_FLAWED).toDouble())
 		}
 	}
 }

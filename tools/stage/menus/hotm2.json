@@ -1,0 +1,118 @@
+{
+ "title": "Heart of the Mountain",
+ "rows": 6,
+ "items": [
+  {
+   "slot": 0,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 6",
+   "lore": []
+  },
+  {
+   "slot": 1,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aMole",
+   "lore": []
+  },
+  {
+   "slot": 3,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aProfessional",
+   "lore": []
+  },
+  {
+   "slot": 9,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 7",
+   "lore": []
+  },
+  {
+   "slot": 10,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aLonesome Miner",
+   "lore": []
+  },
+  {
+   "slot": 12,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aGreat Explorer",
+   "lore": []
+  },
+  {
+   "slot": 18,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 8",
+   "lore": []
+  },
+  {
+   "slot": 19,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aManiac Miner",
+   "lore": []
+  },
+  {
+   "slot": 21,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aSky Mall",
+   "lore": []
+  },
+  {
+   "slot": 27,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 9",
+   "lore": []
+  },
+  {
+   "slot": 28,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aPowder Buff",
+   "lore": []
+  },
+  {
+   "slot": 30,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aBlockhead",
+   "lore": []
+  },
+  {
+   "slot": 36,
+   "id": "minecraft:lime_stained_glass_pane",
+   "count": 1,
+   "name": "§aTier 10",
+   "lore": []
+  },
+  {
+   "slot": 37,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aGemstone Infusion",
+   "lore": []
+  },
+  {
+   "slot": 39,
+   "id": "minecraft:coal",
+   "count": 1,
+   "name": "§aMining Master",
+   "lore": []
+  },
+  {
+   "slot": 8,
+   "id": "minecraft:arrow",
+   "count": 1,
+   "name": "§aScroll down",
+   "lore": []
+  }
+ ]
+}

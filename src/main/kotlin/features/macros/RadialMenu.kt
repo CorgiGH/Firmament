@@ -1,151 +1,154 @@
 package moe.nea.firmament.features.macros
 
-import me.shedaniel.math.Color
 import org.joml.Vector2f
+import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import moe.nea.firmament.Firmament
 import moe.nea.firmament.annotations.Subscribe
-import moe.nea.firmament.events.HudRenderEvent
+import moe.nea.firmament.events.ClientInitEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldKeyboardEvent
 import moe.nea.firmament.events.WorldMouseMoveEvent
-import moe.nea.firmament.features.macros.RadialMenuViewer.RadialMenu
-import moe.nea.firmament.features.macros.RadialMenuViewer.RadialMenuOption
-import moe.nea.firmament.keybindings.SavedKeyBinding
+import moe.nea.firmament.gui.window.Hit
+import moe.nea.firmament.gui.window.Note
+import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.util.MC
-import moe.nea.firmament.util.render.CustomRenderTypes
-import moe.nea.firmament.util.render.drawLine
-import moe.nea.firmament.util.render.gui.pip.RenderCircleProgressRenderer
-import moe.nea.firmament.util.render.lerpAngle
-import moe.nea.firmament.util.render.wrapAngle
-import moe.nea.firmament.util.render.τ
+import moe.nea.firmament.util.tr
 
-object RadialMenuViewer {
-	interface RadialMenu {
-		val key: SavedKeyBinding
-		val options: List<RadialMenuOption>
+/** Where the parts of the wheel are, measured from its middle. The first entry is at the top. */
+object WheelShape {
+	const val OUTER = 64
+	const val INNER = 16
+	private const val NAMES = 74
+
+	fun angle(index: Int, count: Int): Double = -PI / 2 + index * 2 * PI / count
+
+	/** The entry in this direction, or none close to the middle. */
+	fun chosen(dx: Double, dy: Double, count: Int): Int? {
+		if (dx * dx + dy * dy <= INNER * INNER) return null
+		val turned = (atan2(dy, dx) + PI / 2 + PI / count).mod(2 * PI)
+		return (turned * count / (2 * PI)).toInt() % count
 	}
 
-	interface RadialMenuOption {
-		val isEnabled: Boolean
-		fun resolve()
-		fun renderSlice(drawContext: GuiGraphicsExtractor)
-	}
-
-	var activeMenu: RadialMenu? = null
-		set(value) {
-			if (value?.options.isNullOrEmpty()) {
-				field = null
-			} else {
-				field = value
-			}
-			delta = Vector2f(0F, 0F)
+	/** Where a name of this text width goes: outside the circle, growing away from it. */
+	fun label(index: Int, count: Int, width: Int): Hit {
+		val x = cos(angle(index, count))
+		val y = sin(angle(index, count))
+		val left = x * NAMES - when {
+			x > 0.15 -> 0
+			x < -0.15 -> width
+			else -> width / 2
 		}
-	var delta = Vector2f(0F, 0F)
-	val maxSelectionSize = 100F
-
-	@Subscribe
-	fun onMouseMotion(event: WorldMouseMoveEvent) {
-		val menu = activeMenu ?: return
-		event.cancel()
-		delta.add(event.deltaX.toFloat(), event.deltaY.toFloat())
-		val m = delta.lengthSquared()
-		if (m > maxSelectionSize * maxSelectionSize) {
-			delta.mul(maxSelectionSize / sqrt(m))
+		val top = y * NAMES - when {
+			y < -0.9 -> 9
+			y > 0.9 -> 0
+			else -> 4
 		}
+		return Hit("", left.roundToInt() - 3, top.roundToInt() - 2, width + 6, 12)
 	}
-
-	val INNER_CIRCLE_RADIUS = 16
-
-	@Subscribe
-	fun onRender(event: HudRenderEvent) {
-		val menu = activeMenu ?: return
-		val mat = event.context.pose()
-		mat.pushMatrix()
-		mat.translate(
-			(MC.window.guiScaledWidth) / 2F,
-			(MC.window.guiScaledHeight) / 2F,
-		)
-		val sliceWidth = (τ / menu.options.size).toFloat()
-		var selectedAngle = wrapAngle(atan2(delta.y, delta.x))
-		if (delta.lengthSquared() < INNER_CIRCLE_RADIUS * INNER_CIRCLE_RADIUS)
-			selectedAngle = Float.NaN
-		for ((idx, option) in menu.options.withIndex()) {
-			val range = (sliceWidth * idx)..(sliceWidth * (idx + 1))
-			mat.pushMatrix()
-			mat.scale(64F, 64F)
-			val cutout = INNER_CIRCLE_RADIUS / 64F / 2
-			RenderCircleProgressRenderer.extractCircularSlice(
-				event.context,
-				CustomRenderTypes.TRANSLUCENT_CIRCLE_GUI,
-				0F, 1F, 0F, 1F,
-				range,
-				if (selectedAngle in range) 0x70A0A0A0 else 0x70FFFFFF,
-				cutout
-			)
-			mat.popMatrix()
-			mat.pushMatrix()
-			val centreAngle = lerpAngle(range.start, range.endInclusive, 0.5F)
-			val vec = Vector2f(cos(centreAngle), sin(centreAngle)).mul(40F)
-			mat.translate(vec.x, vec.y)
-			option.renderSlice(event.context)
-			mat.popMatrix()
-		}
-		event.context.drawLine(1, 1, delta.x.toInt(), delta.y.toInt(), Color.ofOpaque(0x00FF00))
-		mat.popMatrix()
-	}
-
-	@Subscribe
-	fun onTick(event: TickEvent) {
-		val menu = activeMenu ?: return
-		if (!menu.key.isPressed(true)) {
-			val angle = atan2(delta.y, delta.x)
-
-			val choiceIndex = (wrapAngle(angle) * menu.options.size / τ).toInt()
-			val choice = menu.options[choiceIndex]
-			val selectedAny = delta.lengthSquared() > INNER_CIRCLE_RADIUS * INNER_CIRCLE_RADIUS
-			activeMenu = null
-			if (selectedAny)
-				choice.resolve()
-		}
-	}
-
 }
 
+/** Hold the key, move the mouse to a name, let go. */
 object RadialMacros {
-	lateinit var wheels: List<MacroWheel>
-		private set
+	private var wheels = listOf<MacroWheel>()
+	private var open: MacroWheel? = null
+	private var entries = listOf<CommandAction>()
+	private val mouse = Vector2f()
 
 	fun setWheels(wheels: List<MacroWheel>) {
 		this.wheels = wheels
-		RadialMenuViewer.activeMenu = null
+		open = null
 	}
 
 	@Subscribe
 	fun onOpen(event: WorldKeyboardEvent) {
-		if (RadialMenuViewer.activeMenu != null) return
-		wheels.forEach { wheel ->
-			if (event.matches(wheel.keyBinding, atLeast = true)) {
-				class R(val action: HotkeyAction) : RadialMenuOption {
-					override val isEnabled: Boolean
-						get() = true
+		open?.let {
+			if (event.matches(it.keyBinding, atLeast = true)) event.cancel()
+			return
+		}
+		val wheel = wheels.find { event.matches(it.keyBinding, atLeast = true) } ?: return
+		event.cancel()
+		entries = wheel.options.filterIsInstance<CommandAction>().filter { it.sent.isNotBlank() }
+		if (entries.isEmpty()) {
+			Note.show(tr("firmament.commands.wheel-empty", "Your wheel is empty. Press U, then Commands.").string)
+			return
+		}
+		mouse.zero()
+		open = wheel
+	}
 
-					override fun resolve() {
-						action.execute()
-					}
+	@Subscribe
+	fun onMouseMotion(event: WorldMouseMoveEvent) {
+		if (open == null) return
+		event.cancel()
+		mouse.add(event.deltaX.toFloat(), event.deltaY.toFloat())
+		val length = sqrt(mouse.lengthSquared())
+		if (length > WheelShape.OUTER) mouse.mul(WheelShape.OUTER / length)
+	}
 
-					override fun renderSlice(drawContext: GuiGraphicsExtractor) {
-						drawContext.centeredText(MC.font, action.label, 0, 0, -1)
-					}
+	@Subscribe
+	fun onTick(event: TickEvent) {
+		val wheel = open ?: return
+		if (MC.screen != null) {
+			open = null
+			return
+		}
+		if (wheel.keyBinding.isPressed(true)) return
+		open = null
+		WheelShape.chosen(mouse.x.toDouble(), mouse.y.toDouble(), entries.size)?.let { entries[it].execute() }
+	}
+
+	/** The last thing drawn on the HUD, so that chat lines never lie over the wheel and its names. */
+	@Subscribe
+	fun onInit(event: ClientInitEvent) {
+		HudElementRegistry.addLast(Firmament.identifier("command_wheel")) { graphics, _ -> draw(graphics) }
+	}
+
+	private fun draw(graphics: GuiGraphicsExtractor) {
+		if (open == null || MC.inGameHud.isHidden) return
+		val x = graphics.guiWidth() / 2
+		val y = graphics.guiHeight() / 2
+		val chosen = WheelShape.chosen(mouse.x.toDouble(), mouse.y.toDouble(), entries.size)
+		disc(graphics, x, y, chosen)
+		entries.forEachIndexed { index, entry ->
+			val box = WheelShape.label(index, entries.size, MC.font.width(entry.shortName))
+			graphics.fill(x + box.x, y + box.y, x + box.x + box.width, y + box.y + box.height, Theme.PANEL)
+			graphics.text(
+				MC.font, entry.shortName, x + box.x + 3, y + box.y + 2,
+				if (index == chosen) Theme.GOLD else Theme.TEXT, false
+			)
+		}
+		val dotX = x + mouse.x.roundToInt()
+		val dotY = y + mouse.y.roundToInt()
+		graphics.fill(dotX - 2, dotY - 2, dotX + 2, dotY + 2, Theme.GOLD)
+	}
+
+	/** The ring with one slice per entry, line by line: equal colours next to each other are filled in one go. */
+	private fun disc(graphics: GuiGraphicsExtractor, x: Int, y: Int, chosen: Int?) {
+		val outer = WheelShape.OUTER
+		for (row in -outer until outer) {
+			var start = -outer
+			var color = 0
+			for (column in -outer..outer) {
+				val dx = column + 0.5
+				val dy = row + 0.5
+				val next = if (column == outer || dx * dx + dy * dy > outer * outer) 0
+				else when (val slice = WheelShape.chosen(dx, dy, entries.size)) {
+					null -> 0
+					chosen -> 0xC0FFFFFF.toInt()
+					// Every other one a little darker, so that neighbours can be told apart
+					else -> if (slice % 2 == 0) 0x70808080 else 0x70606060
 				}
-				RadialMenuViewer.activeMenu = object : RadialMenu {
-					override val key: SavedKeyBinding
-						get() = wheel.keyBinding
-					override val options: List<RadialMenuOption> =
-						wheel.options.map { R(it) }
+				if (next != color) {
+					if (color != 0) graphics.fill(x + start, y + row, x + column, y + row + 1, color)
+					start = column
+					color = next
 				}
 			}
 		}

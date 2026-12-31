@@ -1,40 +1,40 @@
 package moe.nea.firmament.features.mining
 
-import me.shedaniel.math.Rectangle
 import kotlinx.serialization.Serializable
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import net.fabricmc.fabric.api.client.screen.v1.Screens
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import net.minecraft.world.level.block.Blocks
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.item.Items
-import net.minecraft.world.inventory.ChestMenu
-import net.minecraft.world.inventory.Slot
-import net.minecraft.network.chat.Component
+import net.minecraft.world.level.block.Blocks
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.commands.thenExecute
 import moe.nea.firmament.events.ChestInventoryUpdateEvent
+import moe.nea.firmament.events.ClientInitEvent
 import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.events.ScreenChangeEvent
+import moe.nea.firmament.events.ScreenRenderPostEvent
 import moe.nea.firmament.events.SlotRenderEvents
-import moe.nea.firmament.mixins.accessor.AccessorHandledScreen
+import moe.nea.firmament.events.TickEvent
+import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.util.ClipboardUtils
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.TemplateUtil
 import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.accessors.castAccessor
-import moe.nea.firmament.util.customgui.CustomGui
-import moe.nea.firmament.util.customgui.customGui
-import moe.nea.firmament.util.mc.CommonTextures
 import moe.nea.firmament.util.mc.SlotUtils.clickRightMouseButton
 import moe.nea.firmament.util.mc.accessor
 import moe.nea.firmament.util.mc.displayNameAccordingToNbt
-import moe.nea.firmament.util.render.drawGuiTexture
+import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
 import moe.nea.firmament.util.useMatch
 
+/** Copies a Heart of the Mountain tree and lights up the one a friend copied. Two buttons above the menu. */
 object HotmPresets {
 	val SHARE_PREFIX = "FIRMHOTM/"
 
@@ -46,144 +46,167 @@ object HotmPresets {
 	@Serializable
 	data class PerkPreset(val perkName: String)
 
-	var hotmCommandSent = TimeMark.farPast()
 	val hotmInventoryName = "Heart of the Mountain"
+	val tierRegex = "Tier (?<tier>[0-9]+)".toPattern()
+	private val allTiers = (1..10).toSet()
 
-	@Subscribe
-	fun onScreenOpen(event: ScreenChangeEvent) {
-		val title = event.new?.title?.unformattedString
-		if (title != hotmInventoryName) return
-		val screen = event.new as? AbstractContainerScreen<*> ?: return
-		val oldHandler = (event.old as? AbstractContainerScreen<*>)?.customGui
-		if (oldHandler is HotmScrollPrompt) {
-			event.new.customGui = oldHandler
-			oldHandler.setNewScreen(screen)
-			return
-		}
-		if (hotmCommandSent.passedTime() > 5.seconds) return
-		hotmCommandSent = TimeMark.farPast()
-		screen.customGui = HotmScrollPrompt(screen)
-	}
+	var highlightedPerks: Set<String> = emptySet()
 
-	class HotmScrollPrompt(var screen: AbstractContainerScreen<*>) : CustomGui() {
-		var bounds = Rectangle(
-			0, 0, 0, 0
-		)
+	/** A tree being read. The menu only shows part of it at once. */
+	private class Reading {
+		val started = TimeMark.now()
+		var changed = TimeMark.now()
+		val tiers = mutableSetOf<Int>()
+		val perks = mutableSetOf<String>()
+		val complete get() = tiers.containsAll(allTiers)
 
-		fun setNewScreen(screen: AbstractContainerScreen<*>) {
-			this.screen = screen
-			onInit()
-			hasScrolled = false
-		}
-
-		override fun render(drawContext: GuiGraphicsExtractor, delta: Float, mouseX: Int, mouseY: Int) {
-			drawContext.drawGuiTexture(
-				CommonTextures.genericWidget(),
-				bounds.x, bounds.y,
-				bounds.width,
-				bounds.height,
-			)
-			drawContext.centeredText(
-				MC.font,
-				if (hasAll) {
-					Component.translatable("firmament.hotmpreset.copied")
-				} else if (!hasScrolled) {
-					Component.translatable("firmament.hotmpreset.scrollprompt")
-				} else {
-					Component.translatable("firmament.hotmpreset.scrolled")
-				},
-				bounds.centerX,
-				bounds.centerY - 5,
-				-1
-			)
-		}
-
-
-		var hasScrolled = false
-		var hasAll = false
-
-		override fun mouseClick(click: MouseButtonEvent, doubled: Boolean): Boolean {
-			if (!hasScrolled) {
-				val slot = screen.menu.getSlot(8)
-				println("Clicking ${slot.item}")
-				slot.clickRightMouseButton(screen.menu)
-			}
-			hasScrolled = true
-			return super.mouseClick(click, doubled)
-		}
-
-		override fun shouldDrawForeground(): Boolean {
-			return false
-		}
-
-		override fun getBounds(): List<Rectangle> {
-			return listOf(bounds)
-		}
-
-		override fun onInit() {
-			bounds = Rectangle(
-				screen.width / 2 - 150,
-				screen.height / 2 - 100,
-				300, 200
-			)
-			val screen = screen.castAccessor()
-			screen.x_Firmament = bounds.x
-			screen.y_Firmament = bounds.y
-			screen.backgroundWidth_Firmament = bounds.width
-			screen.backgroundHeight_Firmament = bounds.height
-		}
-
-		override fun moveSlot(slot: Slot) {
-			slot.x = -10000
-		}
-
-		val coveredRows = mutableSetOf<Int>()
-		val unlockedPerks = mutableSetOf<String>()
-		val allRows = (1..10).toSet()
-
-		fun onNewItems(event: ChestInventoryUpdateEvent) {
-			val handler = screen.menu as? ChestMenu ?: return
-			for (it in handler.slots) {
-				if (it.container is Inventory) continue
-				val stack = it.item
+		fun read(screen: AbstractContainerScreen<*>) {
+			changed = TimeMark.now()
+			for (slot in screen.menu.slots) {
+				if (slot.container is Inventory) continue
+				val stack = slot.item
 				val name = stack.accessor().displayNameAccordingToNbt.unformattedString
 				tierRegex.useMatch(name) {
-					coveredRows.add(group("tier").toInt())
+					tiers.add(group("tier").toInt())
 				}
 				if (stack.item == Items.DIAMOND
 					|| stack.item == Items.EMERALD
 					|| stack.item == Blocks.EMERALD_BLOCK.asItem()
 				) {
-					unlockedPerks.add(name)
+					perks.add(name)
 				}
-			}
-			if (allRows == coveredRows) {
-				ClipboardUtils.setTextContent(
-					TemplateUtil.encodeTemplate(
-					SHARE_PREFIX, HotmPreset(
-					unlockedPerks.map { PerkPreset(it) }
-				)))
-				hasAll = true
 			}
 		}
 	}
 
-	val tierRegex = "Tier (?<tier>[0-9]+)".toPattern()
-	var highlightedPerks: Set<String> = emptySet()
+	private var reading: Reading? = null
+
+	/** Set while the answer to the scroll click is on its way. */
+	private var waiting: TimeMark? = null
+
+	/** What the line under the menu says. */
+	private var status: Component? = null
+
+	/** When /firm exporthotm was typed: the next tree that opens is copied right away. */
+	private var copyOnOpen = TimeMark.farPast()
+
+	private val openTree: AbstractContainerScreen<*>?
+		get() = (MC.screen as? AbstractContainerScreen<*>)?.takeIf { it.title.unformattedString == hotmInventoryName }
+
+	@Subscribe
+	fun onInit(event: ClientInitEvent) {
+		ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+			if (screen is AbstractContainerScreen<*> && screen.title.unformattedString == hotmInventoryName)
+				addButtons(screen)
+		}
+	}
+
+	private fun addButtons(screen: AbstractContainerScreen<*>) {
+		val handled = screen.castAccessor()
+		val left = handled.x_Firmament
+		val y = (handled.y_Firmament - 20).coerceAtLeast(2)
+		val copy = Button.builder(tr("firmament.hotm.copy", "Copy my tree")) { copyTree() }
+			.bounds(left, y, 74, 18).build()
+		val friend = Button.builder(friendLabel()) { button ->
+			toggleFriend()
+			button.message = friendLabel()
+		}.bounds(left + 76, y, handled.backgroundWidth_Firmament - 76, 18).build()
+		Screens.getWidgets(screen).add(copy)
+		Screens.getWidgets(screen).add(friend)
+	}
+
+	private fun friendLabel(): Component =
+		if (highlightedPerks.isEmpty()) tr("firmament.hotm.show", "Show friend's tree")
+		else tr("firmament.hotm.hide", "Hide friend's tree")
+
+	/** One press: copies if the whole tree is on the screen, otherwise clicks the menu's scroll arrow once. */
+	private fun copyTree() {
+		val screen = openTree ?: return
+		val read = reading?.takeIf { it.started.passedTime() < 30.seconds } ?: Reading()
+		read.read(screen)
+		reading = read
+		if (read.complete) return finish(read)
+		status = tr("firmament.hotm.reading", "Reading your tree...")
+		screen.menu.getSlot(8).clickRightMouseButton(screen.menu)
+		waiting = TimeMark.now()
+	}
+
+	private fun finish(read: Reading) {
+		ClipboardUtils.setTextContent(
+			TemplateUtil.encodeTemplate(SHARE_PREFIX, HotmPreset(read.perks.map { PerkPreset(it) }))
+		)
+		status = tr("firmament.hotm.copied", "Your tree is copied. Paste it to your friend in Discord.")
+		reading = null
+		waiting = null
+	}
+
+	private fun friendTree(): Boolean {
+		val template = TemplateUtil.maybeDecodeTemplate<HotmPreset>(SHARE_PREFIX, ClipboardUtils.getTextContents())
+		if (template == null) return false
+		highlightedPerks = template.perks.mapTo(mutableSetOf()) { it.perkName }
+		return true
+	}
+
+	private val nothingToShow
+		get() = tr("firmament.hotm.nothing", "Copy the text your friend sent you, then press this again.")
+
+	private fun toggleFriend() {
+		status = null
+		if (highlightedPerks.isNotEmpty()) highlightedPerks = emptySet()
+		else if (!friendTree()) status = nothingToShow
+		else status = tr("firmament.hotm.shown", "Lit up: what your friend has.")
+	}
 
 	@Subscribe
 	fun onSlotUpdates(event: ChestInventoryUpdateEvent) {
-		val customGui = (event.inventory as? AbstractContainerScreen<*>)?.customGui
-		if (customGui is HotmScrollPrompt) {
-			customGui.onNewItems(event)
+		val read = reading ?: return
+		openTree?.let(read::read)
+	}
+
+	@Subscribe
+	fun onTick(event: TickEvent) {
+		val screen = openTree ?: return
+		if (copyOnOpen.passedTime() < 5.seconds
+			&& screen.menu.slots.any { tierRegex.matcher(it.item.accessor().displayNameAccordingToNbt.unformattedString).matches() }
+		) {
+			copyOnOpen = TimeMark.farPast()
+			copyTree()
+			return
 		}
+		val since = waiting ?: return
+		val read = reading ?: return
+		// The rows arrive one by one, wait until they stop coming
+		if (read.complete && read.changed.passedTime() > 500.milliseconds) {
+			read.read(screen)
+			finish(read)
+		} else if (since.passedTime() > 3.seconds) {
+			waiting = null
+			status = tr("firmament.hotm.incomplete", "Not the whole tree yet. Press \"Copy my tree\" again.")
+		}
+	}
+
+	@Subscribe
+	fun onRender(event: ScreenRenderPostEvent) {
+		val screen = event.screen as? AbstractContainerScreen<*> ?: return
+		if (screen.title.unformattedString != hotmInventoryName) return
+		val text = status ?: return
+		val handled = screen.castAccessor()
+		val width = MC.font.width(text) + 8
+		val x = (screen.width - width) / 2
+		val y = minOf(handled.y_Firmament + handled.backgroundHeight_Firmament + 4, screen.height - 14)
+		event.drawContext.nextStratum()
+		event.drawContext.fill(x, y, x + width, y + 13, Theme.PANEL)
+		event.drawContext.text(MC.font, text, x + 4, y + 3, Theme.TEXT, false)
 	}
 
 	@Subscribe
 	fun resetOnScreen(event: ScreenChangeEvent) {
-		if (event.new != null && event.new.title.unformattedString != hotmInventoryName) {
-			highlightedPerks = emptySet()
-		}
+		val title = event.new?.title?.unformattedString
+		if (title == hotmInventoryName) return
+		reading = null
+		waiting = null
+		status = null
+		if (title != null) highlightedPerks = emptySet()
 	}
 
 	@Subscribe
@@ -199,24 +222,15 @@ object HotmPresets {
 	fun onCommand(event: CommandEvent.SubCommand) {
 		event.subcommand("exporthotm") {
 			thenExecute {
-				hotmCommandSent = TimeMark.now()
+				copyOnOpen = TimeMark.now()
 				MC.sendCommand("hotm")
-				source.sendFeedback(Component.translatable("firmament.hotmpreset.openinghotm"))
 			}
 		}
 		event.subcommand("importhotm") {
 			thenExecute {
-				val template =
-					TemplateUtil.maybeDecodeTemplate<HotmPreset>(SHARE_PREFIX, ClipboardUtils.getTextContents())
-				if (template == null) {
-					source.sendFeedback(Component.translatable("firmament.hotmpreset.failedimport"))
-				} else {
-					highlightedPerks = template.perks.mapTo(mutableSetOf()) { it.perkName }
-					source.sendFeedback(Component.translatable("firmament.hotmpreset.okayimport"))
-					MC.sendCommand("hotm")
-				}
+				if (friendTree()) MC.sendCommand("hotm")
+				else source.sendFeedback(nothingToShow)
 			}
 		}
 	}
-
 }

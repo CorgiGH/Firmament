@@ -1,0 +1,189 @@
+# chat and commands, timers, mining, events
+flat
+island mining_3 mini12A
+board 12/30/26 m12A| Winter 12th| ⏣ Royal Mines|Purse: 18,820,111
+wait 20
+
+# links, /join, timers
+say §9Party §8> §aFriend§f: look https://sky.coflnet.com/item/HYPERION and buy it.
+say §9Party §8> §aFriend§f: https://cdn.discordapp.com/attachments/1/2/shot.png?ex=66 nice
+run join f9
+run join k6
+run join banana
+wait 5
+shot 00-join-errors
+key t
+wait 5
+mouse 17% 83.5%
+wait 5
+shot 00-links
+key esc
+wait 3
+run join f7
+expect sent joininstance CATACOMBS_FLOOR_SEVEN
+run join m3
+expect sent joininstance MASTER_CATACOMBS_FLOOR_THREE
+clear
+run warp is
+expect sent warp island
+run firm timer 5m Pie
+run firm timer 90s
+run firm timer 3s Tea
+wait 100
+key t
+wait 5
+shot 01-chat
+key esc
+wait 5
+shot 02-timers
+
+# commands page
+run firm macros
+wait 10
+shot 03-commands-empty
+hit "Add a key"
+wait 3
+type "/warp hub"
+wait 3
+hit "Pick a key"
+wait 3
+shot 04-press-a-key
+key g
+wait 3
+hit "Add a key"
+wait 3
+type "pets"
+hit "Pick a key"
+wait 3
+key e
+wait 3
+hit "Add to the wheel"
+wait 3
+type "wardrobe"
+hit "Add to the wheel"
+wait 3
+type "pets"
+hit "Add to the wheel"
+wait 3
+type "equipment"
+hit "Add to the wheel"
+wait 3
+type "warp dungeon_hub"
+hit "name" left 0
+wait 3
+type "Wardrobe"
+wait 3
+shot 05-commands
+wheel -10
+wait 10
+hit "Pick a key"
+wait 3
+key v
+wait 5
+shot 06-commands-wheel
+labels
+key esc
+wait 5
+expect screen none
+clear
+key g
+wait 5
+expect sent warp hub
+
+# the wheel
+clear
+key v down
+wait 5
+shot 07-wheel
+mouse 80% 50%
+wait 5
+shot 08-wheel-chosen
+key v up
+wait 5
+labels
+
+# search and delete with undo
+run firm commands
+wait 10
+type "warp"
+wait 5
+shot 09-search
+key esc
+wait 3
+hit "Delete" left 0
+wait 3
+shot 10-deleted
+# the window's own "Undo" shows as a raw key in this build
+hit "ndo"
+wait 3
+key esc
+wait 5
+
+# mining
+say §d§lPRISTINE! §r§fYou found §a☘ Flawed Jade Gemstone §8x3§f!
+wait 100
+say §d§lPRISTINE! §r§fYou found §a☘ Flawed Jade Gemstone §8x5§f!
+shot 11-gems-counting
+wait 110
+say §d§lPRISTINE! §r§fYou found §a☘ Flawed Jade Gemstone §8x4§f!
+wait 5
+shot 12-gems
+menu menus/commissions.json
+wait 10
+shot 13-commissions
+close
+
+menu menus/hotm.json
+wait 40
+shot 14-hotm
+hit "Copy my tree"
+wait 3
+menu menus/hotm2.json
+wait 30
+expect clipboard !nothing
+shot 15-hotm-copied
+copy RklSTUhPVE0veyJwZXJrcyI6W3sicGVya05hbWUiOiJNaW5pbmcgU3BlZWQifSx7InBlcmtOYW1lIjoiRGFpbHkgUG93ZGVyIn0seyJwZXJrTmFtZSI6Ik1vbGUifV19
+hit "Show friend's tree"
+wait 5
+menu menus/hotm.json
+wait 10
+shot 16-hotm-friend
+close
+
+# events
+say [NPC] Carnival Pirateman: Would ye like to do some Fruit Digging?
+say [NPC] Carnival Pirateman: Would ye like to do some Fruit Digging?
+key t
+wait 5
+shot 17-fruit-offer
+key esc
+run firm minesweepertutorial
+wait 10
+shot 18-fruit-guide
+close
+wait 3
+
+# smaller screens
+scale 4
+run firm commands
+wait 10
+shot 19-commands-scale4
+key esc
+wait 5
+key v down
+wait 5
+mouse 50% 20%
+wait 3
+shot 20-wheel-scale4
+key v up
+wait 3
+menu menus/hotm.json
+wait 10
+hit "Copy my tree"
+wait 80
+shot 21-hotm-scale4
+close
+run firm minesweepertutorial
+wait 10
+shot 22-fruit-guide-scale4
+close

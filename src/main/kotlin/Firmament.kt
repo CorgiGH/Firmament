@@ -38,6 +38,7 @@ import moe.nea.firmament.events.ScreenRenderPostEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.registration.registerFirmamentEvents
 import moe.nea.firmament.features.FeatureManager
+import moe.nea.firmament.features.macros.CommandsPage
 import moe.nea.firmament.features.world.gui.PeoplePage
 import moe.nea.firmament.features.world.gui.PlacesPage
 import moe.nea.firmament.features.world.gui.RoutesPage
@@ -140,6 +141,7 @@ object Firmament {
 					ScreenRenderPostEvent.publish(ScreenRenderPostEvent(screen, mouseX, mouseY, tickDelta, drawContext))
 				})
 		})
+		Window.add(CommandsPage)
 		ClientInitEvent.publish(ClientInitEvent())
 		Window.add(PlacesPage)
 		Window.add(PeoplePage)

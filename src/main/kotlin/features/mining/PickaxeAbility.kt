@@ -1,13 +1,14 @@
 package moe.nea.firmament.features.mining
 
-import io.github.notenoughupdates.moulconfig.ChromaColour
+import kotlin.math.PI
+import kotlin.math.atan2
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.util.regex.Pattern
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.toasts.SystemToast
-import net.minecraft.resources.Identifier
 import net.minecraft.util.StringRepresentable
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.DyeColor
@@ -20,6 +21,7 @@ import moe.nea.firmament.events.SlotClickEvent
 import moe.nea.firmament.events.WorldReadyEvent
 import moe.nea.firmament.util.DurabilityBarEvent
 import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.SBData
 import moe.nea.firmament.util.SHORT_NUMBER_FORMAT
 import moe.nea.firmament.util.SkyBlockIsland
@@ -33,7 +35,6 @@ import moe.nea.firmament.util.mc.displayNameAccordingToNbt
 import moe.nea.firmament.util.mc.loreAccordingToNbt
 import moe.nea.firmament.util.parseShortNumber
 import moe.nea.firmament.util.parseTimePattern
-import moe.nea.firmament.util.render.gui.pip.RenderCircleProgressRenderer
 import moe.nea.firmament.util.render.lerp
 import moe.nea.firmament.util.skyblock.AbilityUtils
 import moe.nea.firmament.util.skyblock.DungeonUtil
@@ -67,11 +68,13 @@ object PickaxeAbility {
 		val cooldownEnabled by toggle("ability-cooldown") { false }
 		val disableInDungeons by toggle("disable-in-dungeons") { true }
 		val showOnTools by choice("show-on-tools") { ShowOnTools.PICKAXES_AND_DRILLS }
-		val cooldownScale by integer("ability-scale", 16, 64) { 16 }
-		val cooldownColour by colour("ability-colour") { ChromaColour.fromStaticRGB(187, 54, 44, 128) }
 		val cooldownReadyToast by toggle("ability-cooldown-toast") { false }
-		val drillFuelBar by toggle("fuel-bar") { true }
+		val drillFuelBar by toggle("fuel-bar") { OtherMods.free("pickaxe-info.fuel-bar") }
 	}
+
+	private const val RING_OUTER = 14
+	private const val RING_INNER = 11
+	private val RING_COLOUR = 0x80BB362C.toInt()
 
 	var lobbyJoinTime = TimeMark.farPast()
 	var lastUsage = mutableMapOf<String, TimeMark>()
@@ -153,12 +156,13 @@ object PickaxeAbility {
 		nowAvailable.useMatch(it.unformattedString) {
 			val ability = group("name")
 			lastUsage[ability] = TimeMark.farPast()
-			if (!TConfig.cooldownReadyToast) return
+			// Other things become available too, only pickaxe abilities count
+			if (!TConfig.cooldownReadyToast || ability !in defaultAbilityDurations) return@useMatch
 			SystemToast.add(
 				MC.gui.toastManager(),
 				SystemToast.SystemToastId.NARRATOR_TOGGLE,
-				tr("firmament.pickaxe.ability-ready", "Pickaxe Cooldown"),
-				tr("firmament.pickaxe.ability-ready.desc", "Pickaxe ability is ready!")
+				tr("firmament.pickaxe.ability-ready", "Pickaxe ability"),
+				tr("firmament.pickaxe.ability-ready.desc", "$ability is ready!")
 			)
 		}
 	}
@@ -199,6 +203,30 @@ object PickaxeAbility {
 	val abilitySwitchPattern =
 		Pattern.compile("You selected (?<ability>.*) as your Pickaxe Ability\\. This ability will apply to all of your pickaxes!")
 
+	/** Whether this spot, measured from the crosshair, belongs to the ring. It fills clockwise, from the top. */
+	fun inRing(dx: Double, dy: Double, progress: Double): Boolean {
+		val distance = dx * dx + dy * dy
+		if (distance < RING_INNER * RING_INNER || distance > RING_OUTER * RING_OUTER) return false
+		return (atan2(dy, dx) + PI / 2).mod(2 * PI) <= progress * 2 * PI
+	}
+
+	/** Around the crosshair, line by line: spots next to each other are filled in one go. */
+	private fun drawRing(graphics: GuiGraphicsExtractor, progress: Double) {
+		val x = graphics.guiWidth() / 2
+		val y = graphics.guiHeight() / 2
+		for (row in -RING_OUTER until RING_OUTER) {
+			var start: Int? = null
+			for (column in -RING_OUTER..RING_OUTER) {
+				val inside = column < RING_OUTER && inRing(column + 0.5, row + 0.5, progress)
+				if (inside && start == null) start = column
+				if (!inside && start != null) {
+					graphics.fill(x + start, y + row, x + column, y + row + 1, RING_COLOUR)
+					start = null
+				}
+			}
+		}
+	}
+
 	@Subscribe
 	fun renderHud(event: HudRenderEvent) {
 		if (!TConfig.cooldownEnabled) return
@@ -214,15 +242,6 @@ object PickaxeAbility {
 		if (ability == null || (ao != ability.name && ao != null)) {
 			ability = PickaxeAbilityData(ao ?: return, defaultAbilityDurations[ao] ?: 120.seconds)
 		}
-		event.context.pose().pushMatrix()
-		event.context.pose().translate(MC.window.guiScaledWidth / 2F, MC.window.guiScaledHeight / 2F)
-		event.context.pose().scale(TConfig.cooldownScale.toFloat(), TConfig.cooldownScale.toFloat())
-		RenderCircleProgressRenderer.extractCircle(
-			event.context, Identifier.fromNamespaceAndPath("firmament", "textures/gui/circle.png"),
-			getCooldownPercentage(ability.name, ability.cooldown).toFloat(),
-			0f, 1f, 0f, 1f,
-			TConfig.cooldownColour.getEffectiveColourRGB()
-		)
-		event.context.pose().popMatrix()
+		drawRing(event.context, getCooldownPercentage(ability.name, ability.cooldown))
 	}
 }

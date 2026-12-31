@@ -1,0 +1,13 @@
+# the pickaxe ring (off at the start): first run, turn "ability-cooldown" on in the stage folder, run again with --keep
+flat
+island mining_3 mini12A
+board 12/30/26 m12A| Winter 12th| ⏣ Royal Mines|Purse: 18,820,111
+wait 20
+give menus/pickaxe.json
+wait 10
+say §aYou used your §r§6Mining Speed Boost §r§aPickaxe Ability!
+wait 800
+shot 30-ring
+scale 4
+wait 5
+shot 31-ring-scale4

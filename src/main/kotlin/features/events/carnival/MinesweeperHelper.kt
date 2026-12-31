@@ -1,15 +1,11 @@
 
 package moe.nea.firmament.features.events.carnival
 
-import io.github.notenoughupdates.moulconfig.observer.ObservableList
-import io.github.notenoughupdates.moulconfig.platform.MoulConfigPlatform
-import io.github.notenoughupdates.moulconfig.xml.Bind
 import java.util.UUID
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.LevelAccessor
@@ -24,11 +20,12 @@ import moe.nea.firmament.events.WorldRenderLastEvent
 import moe.nea.firmament.features.debug.DebugLogger
 import moe.nea.firmament.util.LegacyFormattingCode
 import moe.nea.firmament.util.MC
-import moe.nea.firmament.util.MoulConfigUtils
 import moe.nea.firmament.util.ScreenUtil
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.center
-import moe.nea.firmament.util.mc.RequiresComponents
+import moe.nea.firmament.util.clickCommand
+import moe.nea.firmament.util.tr
+import moe.nea.firmament.util.yellow
 import moe.nea.firmament.util.mc.accessor
 import moe.nea.firmament.util.mc.createSkullItem
 import moe.nea.firmament.util.render.RenderInWorldContext
@@ -120,50 +117,17 @@ object MinesweeperHelper {
         val textureUrl = "http://textures.minecraft.net/texture/$textureHash"
         val itemStack = createSkullItem(UUID.randomUUID(), textureUrl)
 			.withMutations { setSkyBlockFirmamentUiId("MINESWEEPER_$name") }
-		@get:Bind("fruitName")
-		val textFruitName = Component.literal(fruitName)
-
-        @Bind
-		@OptIn(RequiresComponents::class)
-        fun getIcon() = MoulConfigPlatform.wrap(itemStack.upgrade())
-
-        @get:Bind("pieceLabel")
-        val pieceLabel = Component.literal(fruitColor.formattingCode + fruitName)
-
-        @get:Bind("boardLabel")
-        val boardLabel = Component.literal("§a$totalPerBoard§7/§rboard")
-
-        @get:Bind("description")
-        val getDescription = Component.literal(buildString {
-            append(specialAbility)
-            if (points >= 0) {
-                append(" Default points: $points.")
-            }
-        }
-)    }
-
-    object TutorialScreen {
-        @get:Bind("pieces")
-        val pieces = ObservableList(Piece.entries.toList().reversed())
-
-        @get:Bind("modes")
-        val modes = ObservableList(DowsingMode.entries.toList())
     }
 
     enum class DowsingMode(
         val itemType: Item,
-        @get:Bind("feature")
         val feature: String,
-        @get:Bind("description")
         val description: String,
     ) {
         MINES(Items.IRON_SHOVEL, "Bomb detection", "Tells you how many bombs are near the block"),
         ANCHOR(Items.DIAMOND_SHOVEL, "Lowest fruit", "Shows you which block nearby contains the lowest scoring fruit"),
         TREASURE(Items.GOLDEN_SHOVEL, "Highest fruit", "Tells you which kind of fruit is the highest scoring nearby"),
         ;
-
-        @Bind("itemType")
-        fun getItemStack() = MoulConfigPlatform.wrap(ItemStack(itemType))
 
         companion object {
             val id = SkyblockId("CARNIVAL_SHOVEL")
@@ -211,9 +175,7 @@ object MinesweeperHelper {
     fun onCommand(event: CommandEvent.SubCommand) {
         event.subcommand("minesweepertutorial") {
             thenExecute {
-                ScreenUtil.setScreenLater(MoulConfigUtils.loadScreen("carnival/minesweeper_tutorial",
-                                                                     TutorialScreen,
-                                                                     null))
+                ScreenUtil.setScreenLater(FruitDiggingGuide())
             }
         }
     }
@@ -225,10 +187,15 @@ object MinesweeperHelper {
 
     @Subscribe
     fun onChat(event: ProcessChatEvent) {
-        if (CarnivalFeatures.TConfig.displayTutorials && event.unformattedString == startGameQuestion) {
-            MC.sendChat(Component.translatable("firmament.carnival.tutorial.minesweeper").withStyle {
-                it.withClickEvent(ClickEvent.RunCommand("/firm minesweepertutorial"))
-            })
+        val seen = CarnivalFeatures.DSeen.data
+        if (!seen.fruitDiggingGuide && event.unformattedString == startGameQuestion) {
+            seen.fruitDiggingGuide = true
+            CarnivalFeatures.DSeen.markDirty()
+            MC.sendChat(
+                tr("firmament.carnival.guide-offer", "New to Fruit Digging? Click here for a short guide.")
+                    .yellow()
+                    .clickCommand("/firm minesweepertutorial")
+            )
         }
         if (!CarnivalFeatures.TConfig.enableBombSolver) {
             gameState = null // TODO: replace this which a watchable property
