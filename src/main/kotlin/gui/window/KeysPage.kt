@@ -15,7 +15,8 @@ object KeysPage : Page {
 
 	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
 		ui.scroll(id, x, y, width, height) { inner, start, w ->
-			val (world, menus) = OwnKey.all().partition { it.isInWorld }
+			// The ones that already do something stand on top.
+			val (world, menus) = OwnKey.all().sortedByDescending { it.start.isBound }.partition { it.isInWorld }
 			var line = start
 			fun put(row: SettingRow) {
 				row.draw(inner, x, line)

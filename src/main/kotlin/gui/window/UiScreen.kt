@@ -168,8 +168,13 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	/** Takes the cursor back to the main field. Returns whether another one was being edited. */
 	protected fun leaveField(): Boolean {
 		val wasEditing = finishField()
-		if (wasEditing) setFocused(fields[mainField]?.box)
+		if (wasEditing) goOnTyping(fields[mainField]?.box)
 		return wasEditing
+	}
+
+	private fun goOnTyping(box: EditBox?) {
+		setFocused(box)
+		box?.moveCursorToEnd(false)
 	}
 
 	private fun editNext(steps: Int) {
@@ -201,7 +206,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		gone.forEach { removeWidget(it.box) }
 		fields.values.removeAll(gone.toSet())
 		val cursor = (edited ?: fields[mainField])?.box
-		if (focused !== cursor) setFocused(cursor)
+		if (focused !== cursor) goOnTyping(cursor)
 		if (areas.lastOrNull { (it.click != null || it.field != null) && isPointed(it) }?.click != null) ui.hand()
 	}
 

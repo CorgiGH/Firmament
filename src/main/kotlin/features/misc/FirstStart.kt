@@ -29,7 +29,14 @@ object FirstStart {
 		var areKeysChecked: Boolean = false,
 		var isWindowKnown: Boolean = false,
 		var greetings: Int = 0,
-	)
+	) {
+		/** Whether to say it at this start, which then counts as said. */
+		internal fun greets(): Boolean {
+			if (isWindowKnown || greetings >= GREETINGS) return false
+			greetings++
+			return true
+		}
+	}
 
 	@Config
 	object DConfig : DataHolder<Data>(serializer(), "first-start", ::Data)
@@ -52,9 +59,7 @@ object FirstStart {
 	fun onTick(event: TickEvent) {
 		if (!SBData.isOnSkyblock || MC.player == null) return
 		if (++ticksOnSkyBlock != TICKS_BEFORE_GREETING) return
-		val data = DConfig.data
-		if (data.isWindowKnown || data.greetings >= GREETINGS) return
-		data.greetings++
+		if (!DConfig.data.greets()) return
 		DConfig.markDirty()
 		MC.sendChat(greeting())
 	}

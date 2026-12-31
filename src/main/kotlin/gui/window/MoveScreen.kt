@@ -35,14 +35,17 @@ class MoveScreen(parent: Screen?, private var marked: String? = null) :
 	private var guideY: Int? = null
 	private val broken = HashSet<String>()
 
+	/** Where the box with the buttons stands. It only leaves when something lies there. */
+	private var panelY: Int? = null
+
 	override fun draw(ui: Ui) {
-		// While something is held the middle of the screen is free.
-		if (things.isEmpty()) nothing(ui) else if (pull == null) help(ui)
 		// The smallest one lies on top, so that it can always be reached.
 		var name: (() -> Unit)? = null
 		for (thing in things.sortedByDescending { it.place.effectiveWidth * it.place.effectiveHeight }) {
 			if (thing(ui, thing)) name = { name(ui, thing) }
 		}
+		// While something is held the middle of the screen is free.
+		if (things.isEmpty()) nothing(ui) else if (pull == null) help(ui)
 		if (pull != null) {
 			guideX?.let { ui.fill(it, 0, 1, height, GUIDE) }
 			guideY?.let { ui.fill(0, it, width, 1, GUIDE) }
@@ -68,8 +71,7 @@ class MoveScreen(parent: Screen?, private var marked: String? = null) :
 		}
 		button(undo, steps.isNotEmpty()) { undo() }
 		button(back, things.any { it.option.isChosen }) {
-			remember(null, things)
-			things.forEach { it.option.reset() }
+			change(things) { it.option.reset() }
 		}
 		button(done, true, Kind.MAIN, ::onClose)
 	}
@@ -85,11 +87,16 @@ class MoveScreen(parent: Screen?, private var marked: String? = null) :
 		}
 	}
 
-	/** A box in the middle of the screen. Returns where the buttons below its [lines] belong. */
+	/** A box in the middle of the screen, or as close to it as there is room. Returns where the buttons below its [lines] belong. */
 	private fun panel(ui: Ui, lines: List<String>, buttons: Int): Int {
 		val w = min(width - 8, maxOf(lines.maxOf(ui::width), buttons) + 20)
 		val h = 32 + lines.size * 12
-		val y = (height - h) / 2
+		val left = (width - w) / 2
+		val inTheWay = things.map { it.place }.filter { it.left < left + w + 4 && it.left + it.effectiveWidth > left - 4 }
+			// The name of a thing stands above it.
+			.map { it.top - 20..it.top + it.effectiveHeight + 4 }
+		val y = Guides.freePlace(panelY, h, height, inTheWay)
+		panelY = y
 		ui.fill((width - w) / 2, y, w, h, Theme.PANEL)
 		ui.outline((width - w) / 2, y, w, h, Theme.LINE)
 		lines.forEachIndexed { index, line ->
@@ -108,10 +115,7 @@ class MoveScreen(parent: Screen?, private var marked: String? = null) :
 		val isPulled = pull?.thing === thing
 		val pointed = ui.area(
 			thing.name.string, x, y, w, h,
-			right = {
-				remember(null, listOf(thing))
-				thing.option.reset()
-			},
+			right = { change(listOf(thing)) { it.option.reset() } },
 			drag = { mouseX, mouseY, done -> drag(thing, mouseX, mouseY, done) },
 			wheel = { resize(thing, it) },
 		) && (pull == null || isPulled)
@@ -157,24 +161,31 @@ class MoveScreen(parent: Screen?, private var marked: String? = null) :
 	}
 
 	private fun resize(thing: MovableHud, wheel: Double) {
-		remember("size of ${thing.option.id}", listOf(thing))
 		marked = thing.option.id
-		thing.place = thing.place.scaledTo(((thing.place.scale * 10).roundToInt() + if (wheel > 0) 1 else -1) / 10F)
+		change(listOf(thing), "size of $marked") {
+			it.place = it.place.scaledTo(((it.place.scale * 10).roundToInt() + if (wheel > 0) 1 else -1) / 10F)
+		}
 	}
 
 	private fun nudge(x: Int, y: Int) {
 		val thing = things.find { it.option.id == marked } ?: return
-		remember("nudge of ${thing.option.id}", listOf(thing))
-		val place = thing.place
-		thing.place = place.movedTo(
-			(place.left + x).coerceIn(0, width - place.effectiveWidth), (place.top + y).coerceIn(0, height - place.effectiveHeight),
-		)
+		change(listOf(thing), "nudge of $marked") {
+			val place = it.place
+			it.place = place.movedTo(
+				(place.left + x).coerceIn(0, (width - place.effectiveWidth).coerceAtLeast(0)),
+				(place.top + y).coerceIn(0, (height - place.effectiveHeight).coerceAtLeast(0)),
+			)
+		}
 	}
 
-	private fun remember(kind: String?, things: List<MovableHud>) {
+	/** Does something with each of [things] in a way that Undo can take back. */
+	private fun change(things: List<MovableHud>, kind: String? = null, action: (MovableHud) -> Unit) {
+		val before = things.map { it to it.place }
+		things.forEach(action)
+		if (before.all { (thing, place) -> thing.place == place }) return
 		val last = steps.lastOrNull()
 		if (kind != null && last?.kind == kind && last.last.passedTime() < 2.seconds) last.last = TimeMark.now()
-		else steps.add(Step(kind, things.map { it to it.place }))
+		else steps.add(Step(kind, before))
 	}
 
 	private fun undo() {

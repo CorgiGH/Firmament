@@ -30,7 +30,7 @@ class OwnKey(
 		fun window() = OwnKey(
 			WindowKey.ID,
 			tr("firmament.key.window", "Open this window").string,
-			tr("firmament.key.window.about", "It stands in the game's own list of keys as well.").string,
+			tr("firmament.key.window.about", "You find it in Options > Controls too.").string,
 			true, WindowKey.start, { WindowKey.key }, { WindowKey.key = it },
 		)
 

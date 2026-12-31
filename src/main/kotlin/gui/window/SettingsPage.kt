@@ -20,6 +20,9 @@ object SettingsPage : Page {
 	/** The rows whose rare settings are shown. */
 	private val opened = HashSet<String>()
 
+	/** The row whose rare settings were just asked for. They have to be in sight. */
+	private var justOpened: String? = null
+
 	/** Where each part starts in the list. */
 	private var starts = listOf<Int>()
 
@@ -44,11 +47,16 @@ object SettingsPage : Page {
 			starts = Catalogue.sections.map { section ->
 				val from = line - start
 				line += inner.heading(section.title, x, line, w)
-				for (row in section.rows) line += block(inner, row, x, line, w)
+				for (row in section.rows) {
+					val height = block(inner, row, x, line, w)
+					if (row.option == justOpened) scroll.reveal(line - start, height)
+					line += height
+				}
 				if (section.id == KEYS) line += put(inner, SettingRows.of(OwnKey.window(), w), x, line)
 				line += 6
 				from
 			}
+			justOpened = null
 			line - 6 - start
 		}
 		wanted?.let { wanted -> jump(scroll, Catalogue.sections.indexOfFirst { it.id == wanted }) }
@@ -67,7 +75,8 @@ object SettingsPage : Page {
 		val sections = Catalogue.sections
 		val places = flow(sections.map { Ui.choiceWidth(it.shortTitle) }, width, 2, Ui.CHOICE_HEIGHT + 2)
 		sections.zip(places).forEachIndexed { index, (section, place) ->
-			ui.choice(section.shortTitle, index == now, x + place.first, y + place.second, section.title) { jump(scroll, index) }
+			val hint = section.title.takeIf { it != section.shortTitle }
+			ui.choice(section.shortTitle, index == now, x + place.first, y + place.second, hint) { jump(scroll, index) }
 		}
 		return places.last().second + Ui.CHOICE_HEIGHT
 	}
@@ -96,7 +105,10 @@ object SettingsPage : Page {
 		) { opened.remove(option) }
 		return SideButton(
 			tr("firmament.settings.more", "More").string, tr("firmament.settings.more.hint", "Rare settings for this.").string,
-		) { opened.add(option) }
+		) {
+			opened.add(option)
+			justOpened = option
+		}
 	}
 
 	private fun move(row: Catalogue.Row): SideButton? {

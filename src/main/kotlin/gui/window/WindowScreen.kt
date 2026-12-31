@@ -166,6 +166,7 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 		return Window.pages().mapNotNull { page ->
 			val rank = when {
 				Words.plain(page.title).startsWith(typed.text) -> 11
+				typed.startWordIn(otherWords(page.id)) -> 14
 				typed.areIn(page.title + " " + otherWords(page.id)) -> 45
 				else -> return@mapNotNull null
 			}
@@ -196,7 +197,7 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 	private fun results(ui: Ui, x: Int, y: Int, w: Int, h: Int) {
 		val found = search()
 		if (found.hits.isEmpty()) {
-			ui.wrapped(tr("firmament.window.nothing", "Nothing found. Try another word.").string, x, y, w)
+			ui.wrapped(tr("firmament.window.nothing", "Nothing found. Try another word, for example price, sprint or lock.").string, x, y, w)
 			return
 		}
 		chosen = chosen.coerceIn(found.hits.indices)
@@ -244,7 +245,10 @@ class WindowScreen(page: String, private var words: String, parent: Screen?) :
 	}
 
 	private fun hint(): String {
-		if (isSearching) return tr("firmament.window.search-hint", "Enter does the marked one. Up and Down pick another. Esc empties the search.").string
+		if (isSearching) {
+			if (search().hits.isEmpty()) return tr("firmament.window.nothing-hint", "Esc empties the search.").string
+			return tr("firmament.window.search-hint", "Enter does the marked one. Up and Down pick another. Esc empties the search.").string
+		}
 		val page = page?.takeIf(::isUsable) ?: return ""
 		return tryOut(page) { page.hint() } ?: ""
 	}

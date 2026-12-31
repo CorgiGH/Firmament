@@ -28,4 +28,16 @@ object Guides {
 		return rests.filter { abs(it.start - free) <= REACH && it.start >= 0 && it.start + size <= window }
 			.minByOrNull { abs(it.start - free) } ?: Rest(free, null)
 	}
+
+	/**
+	 * Where something of this [size] hides nothing: where it stands [now], else as close to the middle as possible, and
+	 * in the middle if there is no room at all.
+	 */
+	fun freePlace(now: Int?, size: Int, window: Int, taken: List<IntRange>): Int {
+		val middle = (window - size) / 2
+		fun isFree(start: Int) =
+			start >= MARGIN && start + size <= window - MARGIN && taken.none { start <= it.last && start + size > it.first }
+		if (now != null && isFree(now)) return now
+		return (0..middle).asSequence().flatMap { sequenceOf(middle + it, middle - it) }.firstOrNull(::isFree) ?: middle
+	}
 }
