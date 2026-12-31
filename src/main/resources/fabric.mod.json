@@ -2,7 +2,7 @@
     "schemaVersion": 1,
     "id": "firmament",
     "version": "${version}",
-    "name": "Firmament",
+    "name": "${mod_name}",
     "description": "All your storage in one window, places to share with friends, recipes and small helpers for Hypixel SkyBlock.",
     "authors": [
         {

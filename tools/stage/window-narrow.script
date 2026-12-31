@@ -1,0 +1,31 @@
+# The window where it is too narrow for the names in the sidebar: 427x240, menu size 3 on a screen of 1280x720.
+# play.py window-narrow.script --jar ... --dir window-narrow --size 1280x720 --seconds 300
+flat
+wait 60
+tab Players|Profile: Lime|SB Level: [120]
+board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
+island mining_3 mini12A
+scale 3
+wait 100
+run firm config
+wait 40
+shot 01-settings
+point "Keys"
+wait 40
+shot 02-name-of-a-picture
+hit "Keys"
+wait 40
+shot 03-keys
+type "price"
+wait 40
+shot 04-search
+key esc
+wait 20
+hit "Move"
+wait 40
+shot 05-move
+key esc
+wait 40
+hit "About"
+wait 40
+shot 06-about

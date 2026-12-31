@@ -1,0 +1,232 @@
+# The window at menu size 2: how to get in, the settings, the keys, moving things, the search, about.
+# play.py window.script --jar ... --dir window --seconds 600
+# The hidden game draws only a few pictures a second, so a change gets 20 to 40 ticks before a picture is taken.
+# A file with nothing but start values is removed, the one before stays as .old: that is how a change back is seen.
+flat
+wait 60
+tab Players|Profile: Lime|SB Level: [120]
+board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
+
+# --- the first start: one line in chat, only on SkyBlock
+wait 100
+expect heard !Ready
+island mining_3 mini12A
+wait 140
+expect file config/firmament/storage/first-start.json "greetings":1
+shot 01-first-start
+key t
+wait 10
+click 185 496
+wait 40
+expect screen WindowScreen
+expect file config/firmament/storage/first-start.json "isWindowKnown":true
+key esc
+wait 20
+expect screen none
+
+# --- U opens it. The letter U does not land in the search, everything typed afterwards does
+key u
+wait 40
+expect screen WindowScreen
+shot 02-opened
+type "sprint"
+wait 40
+shot 03-search
+expect label Always sprint
+key down
+wait 5
+key down
+wait 40
+shot 04-third-hit
+key enter
+wait 40
+expect file config/firmament/fixes.json "auto-sprint-underwater":false
+shot 05-switched-by-enter
+key ctrl down
+key z
+key ctrl up
+wait 40
+expect file config/firmament/fixes.json.old "auto-sprint-underwater":false
+expect label Always sprint: In water too
+key esc
+wait 40
+expect screen WindowScreen
+type "xyzzy"
+wait 40
+shot 06-nothing-found
+key esc
+wait 20
+
+# --- the settings
+hit "Settings"
+wait 40
+shot 07-settings
+hit "Tools"
+wait 40
+shot 08-tools
+hit "Show where Etherwarp lands"
+wait 40
+shot 09-switched-off
+expect file config/firmament/etherwarp-overlay.json "etherwarp-overlay":false
+hit "Undo"
+wait 40
+expect label !Undo
+expect file config/firmament/etherwarp-overlay.json.old "etherwarp-overlay":false
+hit "More"
+wait 40
+shot 10-more
+hit "On screen"
+wait 40
+hit "FPS"
+wait 40
+shot 11-on-screen
+hit "Mining"
+wait 40
+hit "More" left 1
+wait 40
+hit "Hide after" left 1
+wait 40
+shot 12-slider
+expect file config/firmament/pristine-profit.json "timeout"
+hit "Reset"
+wait 40
+expect label !Reset
+hit "Chat"
+wait 40
+hit "More" left 0
+wait 40
+hit "Websites I trust"
+wait 40
+shot 13-text
+type "example.com"
+key enter
+wait 40
+expect file config/firmament/chat-links.json "example.com"
+shot 13b-text-done
+hit "Undo"
+wait 40
+expect file config/firmament/chat-links.json.old "example.com"
+hit "Comfort"
+wait 40
+shot 14-comfort
+wheel -3
+wait 40
+shot 14b-scrolled
+hit "Places" left 0
+wait 40
+shot 15-last-part
+
+# --- the keys
+hit "Keys"
+wait 40
+shot 16-keys
+hit "Show what the Block Zapper takes: Undo the last zap"
+wait 40
+shot 17-press-a-key
+key q
+wait 40
+shot 18-also-used
+expect file config/firmament/block-zapper-overlay.json key.keyboard.q
+hit "Reset"
+wait 40
+hit "Read the chat while walking"
+wait 20
+key ctrl down
+wait 20
+shot 19-ctrl-held
+key b
+key ctrl up
+wait 40
+shot 20-ctrl-b
+expect file config/firmament/fixes.json key.keyboard.b
+hit "Read the chat while walking"
+wait 20
+key esc
+wait 40
+expect screen WindowScreen
+expect file config/firmament/fixes.json.old key.keyboard.b
+hit "Read the chat while walking"
+wait 20
+click 50% 50%
+wait 20
+expect label !Reset
+hit "Open this window"
+wait 20
+key k
+wait 40
+shot 21-another-key
+expect file options.txt key_key.firmament.window:key.keyboard.k
+key esc
+wait 20
+expect screen none
+key u
+wait 20
+expect screen none
+key k
+wait 40
+expect screen WindowScreen
+
+# --- moving things
+hit "Move"
+wait 40
+shot 22-move
+point "FPS"
+wait 20
+shot 23-pointed
+press
+mouse 60% 50%
+wait 10
+mouse 480 300
+wait 20
+shot 24-dragged-to-the-middle
+release
+wait 40
+expect file config/firmament/hud.json fps-count-hud
+wheel 1
+wait 10
+wheel 1
+wait 40
+shot 25-bigger
+hit "FPS" right
+wait 40
+expect file config/firmament/hud.json !fps-count-hud
+shot 26-back
+hit "Undo"
+wait 40
+shot 27-undone
+hit "Put all back"
+wait 40
+expect file config/firmament/hud.json !fps-count-hud
+hit "Undo"
+wait 40
+expect file config/firmament/hud.json fps-count-hud
+hit "Done"
+wait 40
+expect screen WindowScreen
+key esc
+wait 40
+shot 28-in-the-world
+
+# --- about
+run firm config
+wait 40
+hit "About"
+wait 40
+shot 29-about
+
+# --- old names, sentences and other words find it as well
+run firm search hurt cam
+wait 40
+shot 30-old-name
+expect label No shake when I'm hit
+hit "No shake when I'm hit"
+wait 40
+expect file config/firmament/fixes.json "disable-hurt-cam":true
+key esc
+wait 20
+type "keybind"
+wait 40
+shot 31-page-by-other-word
+key enter
+wait 40
+expect label Open this window

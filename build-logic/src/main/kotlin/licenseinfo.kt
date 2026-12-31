@@ -14,6 +14,29 @@ fun LicenseExtension.addExtraLicenseMatchers() {
         spdxLicense.`GPL-3-0-or-later`()
         webPresence = "https://git.nea.moe/nea/Firmament/"
     }
+    // These two become a part of the mod itself, see shadowMe in build.gradle.kts.
+    solo {
+        name = "MoulConfig"
+        description = "A library for settings windows"
+        developer("NotEnoughUpdates contributors")
+        spdxLicense.`LGPL-3-0-or-later`()
+        webPresence = "https://github.com/NotEnoughUpdates/MoulConfig"
+    }
+    solo {
+        name = "RepoParser"
+        description = "Reads the item data of NotEnoughUpdates"
+        developer("Linnea Gräf")
+        spdxLicense.`BSD-2-Clause`()
+        webPresence = "https://github.com/NotEnoughUpdates/RepoParser"
+    }
+    // Brought along in a file that does not say anything about itself.
+    solo {
+        name = "cloth-basic-math"
+        description = "A small library for mathematics"
+        developer("shedaniel")
+        spdxLicense.Unlicense()
+        webPresence = "https://github.com/shedaniel/cloth-basic-math"
+    }
     match {
         if (group == "net.minecraft") useLicense {
             name = "Minecraft"

@@ -5,7 +5,7 @@ import moe.nea.firmament.gui.window.Catalogue
 
 /** What another installed mod already does starts switched off here, so that nothing shows twice. */
 object OtherMods {
-	private val names = mapOf(
+	internal val names = mapOf(
 		"skyblocker" to "Skyblocker",
 		"skyhanni" to "SkyHanni",
 		"sbo" to "SBO",

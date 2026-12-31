@@ -95,10 +95,4 @@ object ErrorUtil {
 		}
 		return nullable
 	}
-
-	fun softUserError(string: String) {
-		if (TestUtil.isInTest)
-			error(string)
-		MC.sendChat(tr("firmament.usererror", "Firmament encountered a user caused error: $string"))
-	}
 }

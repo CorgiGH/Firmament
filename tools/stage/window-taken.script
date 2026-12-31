@@ -1,0 +1,25 @@
+# The first start when something else already uses U: our key stays empty, the line in chat names none, and the page with
+# the keys says who has it. Needs any mod with a key on U beside ours.
+# play.py window-taken.script --jar ... --jar other.jar --dir window-taken --seconds 300
+flat
+wait 60
+tab Players|Profile: Lime|SB Level: [120]
+board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
+island mining_3 mini12A
+wait 140
+expect file options.txt key_key.firmament.window:key.keyboard.unknown
+shot 01-line-without-a-key
+key u
+wait 40
+expect screen none
+run firm config
+wait 40
+hit "Keys"
+wait 40
+shot 02-who-has-it
+hit "Open this window"
+wait 20
+key u
+wait 40
+shot 03-taken-anyway
+expect file options.txt key_key.firmament.window:key.keyboard.u

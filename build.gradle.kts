@@ -244,9 +244,6 @@ dependencies {
 	implementation(libs.mixinextras)
 	include(libs.mixinextras)
 
-	implementation(libs.nealisp)
-	shadowMe(libs.nealisp)
-
 	implementation(libs.fabric.api)
 	runtimeOnly(libs.fabric.api.deprecated)
 
@@ -454,7 +451,9 @@ tasks.assemble { dependsOn(shadowJar) }
 
 
 tasks.processResources {
+	val modName = project.property("mod_name") as String
 	val replacements = listOf(
+		"mod_name" to modName,
 		"version" to project.version.toString(),
 		"minecraft_version" to libs.versions.minecraft.get(),
 		"fabric_kotlin_version" to libs.versions.fabric.kotlin.get(),
@@ -468,11 +467,9 @@ tasks.processResources {
 	from("LICENSES/GPL-3.0-or-later.txt") { rename { "LICENSE-$it" } }
 	exclude("**/*.license")
 	from(tasks.scanLicenses) // TODO: reinstate this
-	from(collectTranslations) {
+	from(files(collectTranslations, "translations/languages/")) {
 		into("assets/firmament/lang")
-	}
-	from(project.files("translations/languages/")) {
-		into("assets/firmament/lang")
+		filter { it.replace("@mod_name@", modName) }
 	}
 }
 

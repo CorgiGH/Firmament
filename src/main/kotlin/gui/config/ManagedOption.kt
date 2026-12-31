@@ -31,9 +31,13 @@ class ManagedOption<T : Any>(
 	/** What stands in the text field of a [StringHandler] while it is empty. */
 	val hint: Component? get() = extraText("hint")
 
+	/** A text is only taken apart once, however often it is drawn. */
+	private val extraTexts = HashMap<String, Component>()
+
 	private fun extraText(kind: String): Component? {
+		element.liveText(this, kind)?.let { return it }
 		val key = "$rawLabelText.$kind"
-		return element.liveText(this, kind) ?: Component.translatable(key).takeIf { Language.getInstance().has(key) }
+		return if (Language.getInstance().has(key)) extraTexts.getOrPut(key) { Component.translatable(key) } else null
 	}
 
 	private var currentValue: T? = null

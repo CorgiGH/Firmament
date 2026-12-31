@@ -5,6 +5,7 @@ package moe.nea.firmament.util
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import moe.nea.firmament.Firmament
 
 object ScreenUtil {
@@ -15,7 +16,8 @@ object ScreenUtil {
     private fun onTick(minecraft: Minecraft) {
         if (nextOpenedGui != null) {
             val p = minecraft.player
-            if (p?.containerMenu != null) {
+            // Without an open menu there is nothing to close, and nothing to tell the server
+            if (p != null && (p.containerMenu !== p.inventoryMenu || MC.screen is AbstractContainerScreen<*>)) {
                 p.closeContainer()
             }
             MC.gui.setScreen(nextOpenedGui)

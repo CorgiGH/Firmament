@@ -65,6 +65,9 @@ object Firmament {
 	}
 	val version: Version by lazy { metadata.version }
 
+	/** What the player calls this mod. It is set in gradle.properties and nowhere else. */
+	val NAME: String by lazy { metadata.name }
+
 	private val DEFAULT_JSON_INDENT = "    "
 
 	@OptIn(ExperimentalSerializationApi::class)
@@ -149,7 +152,7 @@ object Firmament {
 		ResourceLoader.registerBuiltinPack(
 			identifier("transparent_overlay"),
 			modContainer,
-			tr("firmament.resourcepack.transparentoverlay", "Transparent Firmament Overlay"),
+			tr("firmament.resourcepack.transparentoverlay", "$NAME: see-through storage"),
 			PackActivationType.NORMAL
 		)
 		FirmamentRenderSystem.init();

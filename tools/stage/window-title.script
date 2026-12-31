@@ -1,0 +1,5 @@
+# The window from the title screen, through the list of mods and back, and the key in Options > Controls.
+# play.py window-title.script --jar ... --dir window-title --also 'modmenu*' --also 'placeholder-api*' --seconds 300
+title
+wait 100
+shot 01-title

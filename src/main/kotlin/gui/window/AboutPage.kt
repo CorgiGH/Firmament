@@ -1,0 +1,56 @@
+package moe.nea.firmament.gui.window
+
+import moe.nea.firmament.Firmament
+import moe.nea.firmament.annotations.Subscribe
+import moe.nea.firmament.commands.thenExecute
+import moe.nea.firmament.events.CommandEvent
+import moe.nea.firmament.util.MC
+import moe.nea.firmament.util.tr
+
+/** What this is, who made it, and under which licences. */
+object AboutPage : Page {
+	override val id = "about"
+	override val title get() = tr("firmament.about.title", "About").string
+	override val icon = "about"
+
+	private val hasSource by lazy { javaClass.getResource("/META-INF/firmament-source.zip") != null }
+
+	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
+		ui.scroll(id, x, y, width, height) { inner, start, w ->
+			var line = start + 2
+			val name = inner.text(Firmament.NAME, x, line, Theme.GOLD)
+			inner.text(Firmament.version.friendlyString, x + name + 6, line, Theme.SOFT, w - name - 6)
+			line += 14
+			line += inner.wrapped(
+				tr("firmament.about.made-from", "Made from Firmament by Linnea Gräf and contributors, GPL 3 or later.").string,
+				x, line, w, Theme.TEXT,
+			)
+			if (hasSource) line += inner.wrapped(
+				tr("firmament.about.source", "Its source code lies inside the file of the mod: META-INF/firmament-source.zip").string,
+				x, line, w,
+			)
+			line += 6
+			line += inner.heading(tr("firmament.about.libraries", "Made with").string, x, line, w)
+			for (library in Library.all) {
+				val row = row(library, w)
+				row.draw(inner, x, line)
+				line += row.height + 1
+			}
+			line - start
+		}
+	}
+
+	private fun row(library: Library, width: Int): SettingRow {
+		val label = tr("firmament.about.website", "Website").string
+		val button = Control(if (library.website == null) 0 else MC.font.width(label) + 12) { ui, x, y, w ->
+			ui.button(label, x, y, w, hint = library.website) { library.website?.let(ui.screen::openWebsite) }
+		}
+		val about = listOf(library.by, library.licence).filter { it.isNotEmpty() }.joinToString(". ")
+		return SettingRow(library.name, about, listOf(), button, listOf(), width)
+	}
+
+	@Subscribe
+	fun onCommands(event: CommandEvent.SubCommand) {
+		event.subcommand("licenses") { thenExecute { Window.open(id) } }
+	}
+}
