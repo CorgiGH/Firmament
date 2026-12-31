@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.util.MC
 
+/** [DANGER] takes something away. */
 enum class Kind { NORMAL, MAIN, DANGER }
 
 /** Something that can be clicked, as it stood in the last frame. */
@@ -105,7 +106,11 @@ class Ui internal constructor(
 		hint: String? = null,
 		click: () -> Unit,
 	): Boolean {
-		val pointed = area(label, x, y, width, height, hint, click = click.takeIf { enabled }) && enabled
+		val action = if (kind != Kind.DANGER) click else ({
+			screen.deletePause.start()
+			click()
+		})
+		val pointed = area(label, x, y, width, height, hint, click = action.takeIf { enabled }) && enabled
 		val back = when {
 			!enabled -> Theme.SIDE
 			kind == Kind.MAIN -> if (pointed) 0xFFFFD97A.toInt() else Theme.GOLD

@@ -11,6 +11,7 @@ import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.util.Util
 import com.mojang.blaze3d.platform.InputConstants
 import moe.nea.firmament.util.MC
 
@@ -69,6 +70,25 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		}
 	}
 
+	/**
+	 * Where something was deleted, the next row comes up under the mouse. The second click of a double click is not meant
+	 * for that one, and a click that comes before the new picture still meets the rows of the old one. So no click counts
+	 * until the new picture has been there for as long as a double click takes. Times are in milliseconds.
+	 */
+	internal class DeletePause {
+		private var end = Long.MIN_VALUE
+
+		fun start() {
+			end = Long.MAX_VALUE
+		}
+
+		fun drawn(now: Long) {
+			if (end == Long.MAX_VALUE) end = now + 250
+		}
+
+		fun isOn(now: Long): Boolean = now < end
+	}
+
 	/** Takes the next keys and mouse buttons before anything else does. Each answers whether it has what it wanted. */
 	interface Grab {
 		fun pressed(event: KeyEvent): Boolean
@@ -85,6 +105,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	internal val scrolled = ArrayList<Scroll>()
 	private val fields = LinkedHashMap<String, Field>()
 	private val scrolls = HashMap<String, Scroll>()
+	internal val deletePause = DeletePause()
 
 	/** The field being edited, if it is not the main one. The game takes its cursor away before it tells us that we close. */
 	private var edited: Field? = null
@@ -201,6 +222,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		fields.values.forEach { it.isDrawn = false }
 		val ui = Ui(this, graphics, mouseX, mouseY, partial)
 		draw(ui)
+		deletePause.drawn(Util.getMillis())
 		if (edited?.isDrawn == false) leaveField()
 		val gone = fields.values.filter { !it.isDrawn }
 		gone.forEach { removeWidget(it.box) }
@@ -224,6 +246,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	}
 
 	override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
+		if (deletePause.isOn(Util.getMillis())) return true
 		grab?.let {
 			if (it.clicked(event)) grab = null
 			return true
