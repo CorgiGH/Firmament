@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"takesu","version":"1.0.0","name":"Another Map Mod","environment":"client","entrypoints":{"client":["dev.test.takesu.TakesU"]},"depends":{"fabricloader":"*"}}
