@@ -3,7 +3,7 @@
 # The hidden game lives in ../../../../stage (play.py). Result per script on the last lines, pictures in $STAGE_GAMES/tg-all-NAME/screenshots.
 H=$(dirname "$(readlink -f "$0")"); P=$(readlink -f "$H/../../../../stage/play.py"); export STAGE_GAMES=${STAGE_GAMES:-$(dirname "$P")/games}
 J=$(readlink -f "$1"); shift; X=(); [ "${1:-}" = --bare ] && { X=(--bare); shift; }
-A=(places storage chat core items pack chat-ring window window-sizes window-narrow window-taken window-title); [ $# -gt 0 ] && A=("$@")
+A=(places storage chat commands core items pack chat-ring window window-sizes window-narrow window-taken window-title); [ $# -gt 0 ] && A=("$@")
 one() {
 	local n=$1 g=$STAGE_GAMES/tg-all-$1 o=(--jar "$J" --dir "all-$1" --seconds 420 "${X[@]}"); rm -rf "$g"
 	case $n in

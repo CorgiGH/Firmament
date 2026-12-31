@@ -56,6 +56,17 @@ wait 40
 shot 06-nothing-found
 key esc
 wait 20
+type "hide after"
+wait 40
+key enter
+wait 40
+shot 06b-slider-by-enter
+expect file config/firmament/pristine-profit.json "timeout":35000
+hit "Undo"
+wait 40
+expect file config/firmament/pristine-profit.json.old "timeout":35000
+key esc
+wait 20
 
 # --- the settings
 hit "Settings"
@@ -106,6 +117,18 @@ shot 13b-text-done
 hit "Undo"
 wait 40
 expect file config/firmament/chat-links.json.old "example.com"
+# Undo is about the message beside it, also when a text field is left for it
+hit "Clickable links"
+wait 20
+hit "Websites I trust"
+wait 20
+type "example.org"
+hit "Undo"
+wait 40
+shot 13c-undone-beside-a-text
+expect file config/firmament/chat-links.json {"allowed-hosts":"example.org"}
+hit "Undo"
+wait 40
 hit "Comfort"
 wait 40
 shot 14-comfort

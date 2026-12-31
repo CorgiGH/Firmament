@@ -1,0 +1,115 @@
+# The page with the commands: adding, deleting, taking back, what a key does already, and the empty wheel.
+# play.py commands.script --jar ... --dir commands --seconds 420
+flat
+wait 60
+tab Players|Profile: Lime|SB Level: [120]
+board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
+island mining_3 mini12A
+wait 100
+run firm commands
+wait 40
+shot 01-empty
+
+# --- a new row comes in on top, right below its button, with the cursor in it
+hit "Add a key"
+wait 20
+type "storage"
+hit "Add a key"
+wait 20
+type "warp mines"
+hit "Add a key"
+wait 20
+type "warp hub"
+wait 20
+shot 02-three-rows
+expect file config/firmament/storage/macros.json "command":"warp hub","name":""},"keySequence":[{"button":null,"modifiers":{"modifiers":0}}]},{"action":{"type":"command","command":"warp mines"
+
+# --- a double click on x deletes one row, and Undo brings that one back
+hit "x" left 0
+press
+release
+wait 20
+shot 03-double-click
+expect file config/firmament/storage/macros.json !warp hub
+expect file config/firmament/storage/macros.json warp mines
+hit "Undo"
+wait 20
+expect file config/firmament/storage/macros.json warp hub
+
+# --- while something is typed, Ctrl+Z is not about the message below
+hit "x" left 0
+wait 20
+hit "for example: warp hub" left 1
+type "2"
+key ctrl+z
+wait 5
+type "3"
+wait 20
+shot 04-typed-on
+expect file config/firmament/storage/macros.json "storage23"
+expect file config/firmament/storage/macros.json !warp hub
+key enter
+key ctrl+z
+wait 20
+expect file config/firmament/storage/macros.json warp hub
+
+# --- Undo puts back an entry of the wheel and leaves the others as they are now
+hit "Add to the wheel"
+wait 20
+type "pets"
+hit "Add to the wheel"
+wait 20
+type "warp home"
+hit "name" left 1
+type "Home"
+hit "x" left 3
+wait 20
+hit "name" left 0
+type "2"
+hit "Undo"
+wait 20
+shot 05-entry-back
+expect file config/firmament/storage/macros.json "command":"pets","name":""},{"type":"command","command":"warp home","name":"Home2"}
+
+# --- a red line names what the key does already
+hit "Pick a key" left 0
+key e
+wait 10
+hit "Pick a key" left 0
+key shift+u
+wait 10
+hit "Pick a key" left 0
+key e
+wait 10
+hit "Pick a key" left 0
+key v
+wait 20
+shot 06-used-already
+hit "E" left 0
+key shift+e
+wait 20
+shot 07-shift-e-is-free
+
+# --- the empty wheel says where it is filled
+hit "x" left 3
+wait 20
+hit "x" left 3
+wait 20
+key esc
+wait 20
+key v
+wait 10
+shot 08-empty-wheel
+run firm config
+wait 40
+hit "Keys"
+wait 20
+hit "Open this window"
+wait 10
+key esc
+wait 20
+key esc
+wait 20
+key v
+wait 10
+shot 09-empty-wheel-without-a-key

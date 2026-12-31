@@ -42,52 +42,52 @@ run firm macros
 wait 10
 shot 03-commands-empty
 hit "Add a key"
-wait 3
+wait 10
 type "/warp hub"
-wait 3
+wait 10
 hit "Pick a key"
-wait 3
+wait 10
 shot 04-press-a-key
 key g
-wait 3
+wait 10
 hit "Add a key"
-wait 3
+wait 10
 type "pets"
 hit "Pick a key"
-wait 3
+wait 10
 key e
-wait 3
+wait 10
 hit "Add to the wheel"
-wait 3
+wait 10
 type "wardrobe"
 hit "Add to the wheel"
-wait 3
+wait 10
 type "pets"
 hit "Add to the wheel"
-wait 3
+wait 10
 type "equipment"
 hit "Add to the wheel"
-wait 3
+wait 10
 type "warp dungeon_hub"
 hit "name" left 0
-wait 3
+wait 10
 type "Wardrobe"
-wait 3
+wait 10
 shot 05-commands
 wheel -10
 wait 10
 hit "Pick a key"
-wait 3
+wait 10
 key v
-wait 5
+wait 10
 shot 06-commands-wheel
 labels
 key esc
-wait 5
+wait 10
 expect screen none
 clear
 key g
-wait 5
+wait 10
 expect sent warp hub
 
 # the wheel
@@ -123,11 +123,10 @@ wait 5
 shot 09-search
 key esc
 wait 3
-hit "Delete" left 0
-wait 3
+hit "x" left 0
+wait 20
 shot 10-deleted
-# the window's own "Undo" shows as a raw key in this build
-hit "ndo"
+hit "Undo"
 wait 3
 key esc
 wait 5

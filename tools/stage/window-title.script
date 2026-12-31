@@ -59,7 +59,33 @@ wait 40
 shot 11-about
 expect screen WindowScreen
 
-# --- back to the list of mods
+# --- the search offers nothing that needs SkyBlock
+type "129 187 50"
+wait 40
+shot 11b-numbers
+expect label !Save
+expect label !Send
+key esc
+wait 20
+type "be"
+wait 40
+shot 11c-nobody-to-warp-to
+expect label !Warp
+key esc
+wait 20
+
+# --- back to the list of mods, also from a page that the search opened
+key esc
+wait 40
+expect screen ModsScreen
+hit "Configure..."
+wait 40
+type "wheel"
+wait 40
+shot 11d-wheel
+hit "Open" left 1
+wait 40
+expect label Add to the wheel
 key esc
 wait 40
 expect screen ModsScreen
