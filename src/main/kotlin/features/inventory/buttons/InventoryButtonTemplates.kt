@@ -47,7 +47,7 @@ object InventoryButtonTemplates {
 	fun basics(): List<InventoryButton> =
 		listOf("pets", "wardrobe", "storage", "warp home", "warp hub").mapIndexed { index, command ->
 			val choice = choiceFor(command)!!
-			InventoryButton(160 - index * 20, -20, false, false, choice.icon, choice.command)
+			InventoryButton(80 + index * 20, -20, false, false, choice.icon, choice.command)
 		}
 
 	// Preset from NEU

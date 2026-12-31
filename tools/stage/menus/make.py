@@ -34,7 +34,7 @@ GOODS = [
 def page(file, title, rows, seed):
     items = [pane(i) for i in range(9)]
     for n in range((rows - 1) * 9):
-        if (n * 7 + seed) % 3 == 0:
+        if (n * 3 + seed) % 7 < 2:
             continue
         id, name, lore, sb = GOODS[(n + seed) % len(GOODS)]
         uuid = "0c246991-82b4-45dc-9dd1-%012d" % (seed * 100 + n) if n % 4 == 0 else None
@@ -73,4 +73,4 @@ inventory = []
 for slot, (id, name, lore, sb) in zip((0, 1, 2, 10, 11, 20), GOODS):
     inventory.append(item(slot, id, name, lore, sb, "1c246991-82b4-45dc-9dd1-%012d" % slot if slot < 3 else None))
 with open(os.path.join(here, "inventory.json"), "w") as f:
-    json.dump(inventory, f, indent=1, ensure_ascii=False)
+    json.dump({"items": inventory}, f, indent=1, ensure_ascii=False)

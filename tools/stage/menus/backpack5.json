@@ -93,16 +93,16 @@
    }
   },
   {
-   "slot": 12,
-   "id": "minecraft:bow",
-   "count": 4,
-   "name": "§9Runaan's Bow",
+   "slot": 13,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEnchanted Emerald",
    "lore": [
-    "§7Damage: §c+160",
-    "§9§lRARE BOW"
+    "§a§lUNCOMMON"
    ],
    "data": {
-    "id": "RUNAANS_BOW"
+    "id": "ENCHANTED_EMERALD",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000504"
    }
   },
   {
@@ -131,17 +131,16 @@
    }
   },
   {
-   "slot": 17,
-   "id": "minecraft:diamond_pickaxe",
-   "count": 1,
-   "name": "§5Mithril Pickaxe",
+   "slot": 16,
+   "id": "minecraft:diamond_sword",
+   "count": 8,
+   "name": "§6Heroic Hyperion",
    "lore": [
-    "§7Mining Speed: §a+400",
-    "§5§lEPIC PICKAXE"
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
    ],
    "data": {
-    "id": "MITHRIL_PICKAXE",
-    "uuid": "0c246991-82b4-45dc-9dd1-000000000508"
+    "id": "HYPERION"
    }
   },
   {
@@ -184,6 +183,19 @@
    }
   },
   {
+   "slot": 22,
+   "id": "minecraft:diamond_sword",
+   "count": 14,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
+   }
+  },
+  {
    "slot": 23,
    "id": "minecraft:diamond_pickaxe",
    "count": 15,
@@ -197,28 +209,16 @@
    }
   },
   {
-   "slot": 24,
-   "id": "minecraft:bow",
-   "count": 16,
-   "name": "§9Runaan's Bow",
+   "slot": 25,
+   "id": "minecraft:emerald",
+   "count": 1,
+   "name": "§aEnchanted Emerald",
    "lore": [
-    "§7Damage: §c+160",
-    "§9§lRARE BOW"
+    "§a§lUNCOMMON"
    ],
    "data": {
-    "id": "RUNAANS_BOW"
-   }
-  },
-  {
-   "slot": 26,
-   "id": "minecraft:rotten_flesh",
-   "count": 18,
-   "name": "§fRotten Flesh",
-   "lore": [
-    "§f§lCOMMON"
-   ],
-   "data": {
-    "id": "ROTTEN_FLESH"
+    "id": "ENCHANTED_EMERALD",
+    "uuid": "0c246991-82b4-45dc-9dd1-000000000516"
    }
   },
   {
@@ -232,6 +232,19 @@
    ],
    "data": {
     "id": "GOLDEN_TREAT"
+   }
+  },
+  {
+   "slot": 28,
+   "id": "minecraft:diamond_sword",
+   "count": 20,
+   "name": "§6Heroic Hyperion",
+   "lore": [
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
+   ],
+   "data": {
+    "id": "HYPERION"
    }
   },
   {
@@ -274,17 +287,16 @@
    }
   },
   {
-   "slot": 33,
-   "id": "minecraft:golden_apple",
-   "count": 1,
-   "name": "§dGolden Treat",
+   "slot": 34,
+   "id": "minecraft:diamond_sword",
+   "count": 26,
+   "name": "§6Heroic Hyperion",
    "lore": [
-    "§7Used to feed pets.",
-    "§d§lMYTHIC"
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
    ],
    "data": {
-    "id": "GOLDEN_TREAT",
-    "uuid": "0c246991-82b4-45dc-9dd1-000000000524"
+    "id": "HYPERION"
    }
   },
   {

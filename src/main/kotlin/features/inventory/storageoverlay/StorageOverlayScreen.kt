@@ -326,6 +326,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 
 	private fun focus(screen: Screen, box: EditBox?) {
 		// Minecraft only switches typing on when a field gets the focus, not when it already had it.
+		screen.focused = null
 		searchBox.isFocused = false
 		renameBox.isFocused = false
 		screen.focused = box

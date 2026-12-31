@@ -591,17 +591,22 @@ object SlotLocking {
 			tr("firmament.slot-locking.hint-links", "Hold $keyName and drag to your hotbar: link two slots.").string
 	}
 
-	/** The text and, right of it, the x. */
-	private fun hintStart(screenWidth: Int, text: String) = (screenWidth - MC.font.width(text) - 14) / 2
+	/** Where the hint starts: under the inventory and whatever other mods put around it. */
+	private fun hintPlace(screen: InventoryScreen, text: String): Pair<Int, Int> {
+		val accessor = screen.castAccessor()
+		val below = accessor.y_Firmament + accessor.backgroundHeight_Firmament + 32
+		return (screen.width - MC.font.width(text) - 14) / 2 to minOf(below, screen.height - 12)
+	}
 
 	@Subscribe
 	fun onRenderHint(event: ScreenRenderPostEvent) {
-		if (event.screen !is InventoryScreen) return
+		val screen = event.screen as? InventoryScreen ?: return
 		val text = hintText() ?: return
-		val x = hintStart(event.screen.width, text)
-		val y = event.screen.height - 14
-		event.drawContext.text(MC.font, text, x, y, 0xFFAAAAAA.toInt(), true)
-		event.drawContext.text(MC.font, "x", x + MC.font.width(text) + 8, y, -1, true)
+		val (x, y) = hintPlace(screen, text)
+		val width = MC.font.width(text)
+		event.drawContext.fill(x - 4, y - 3, x + width + 18, y + 11, 0xD0000000.toInt())
+		event.drawContext.text(MC.font, text, x, y, 0xFFCCCCCC.toInt(), true)
+		event.drawContext.text(MC.font, "x", x + width + 8, y, -1, true)
 	}
 
 	@Subscribe
@@ -609,8 +614,9 @@ object SlotLocking {
 		val screen = event.screen as? InventoryScreen ?: return
 		if (!screen.menu.carried.isEmpty) return
 		val text = hintText() ?: return
-		val x = hintStart(screen.width, text) + MC.font.width(text) + 5
-		if (event.mouseX >= x && event.mouseX < x + 12 && event.mouseY >= screen.height - 17) closeHint()
+		val (start, y) = hintPlace(screen, text)
+		val x = start + MC.font.width(text) + 5
+		if (event.mouseX >= x && event.mouseX < x + 12 && event.mouseY >= y - 3 && event.mouseY < y + 11) closeHint()
 	}
 
 	// endregion

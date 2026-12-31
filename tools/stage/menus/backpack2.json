@@ -79,16 +79,16 @@
    }
   },
   {
-   "slot": 10,
-   "id": "minecraft:golden_apple",
-   "count": 2,
-   "name": "§dGolden Treat",
+   "slot": 11,
+   "id": "minecraft:diamond_sword",
+   "count": 3,
+   "name": "§6Heroic Hyperion",
    "lore": [
-    "§7Used to feed pets.",
-    "§d§lMYTHIC"
+    "§7Damage: §c+260",
+    "§6§lLEGENDARY SWORD"
    ],
    "data": {
-    "id": "GOLDEN_TREAT"
+    "id": "HYPERION"
    }
   },
   {
@@ -119,15 +119,15 @@
    }
   },
   {
-   "slot": 15,
-   "id": "minecraft:rotten_flesh",
-   "count": 7,
-   "name": "§fRotten Flesh",
+   "slot": 14,
+   "id": "minecraft:emerald",
+   "count": 6,
+   "name": "§aEnchanted Emerald",
    "lore": [
-    "§f§lCOMMON"
+    "§a§lUNCOMMON"
    ],
    "data": {
-    "id": "ROTTEN_FLESH"
+    "id": "ENCHANTED_EMERALD"
    }
   },
   {

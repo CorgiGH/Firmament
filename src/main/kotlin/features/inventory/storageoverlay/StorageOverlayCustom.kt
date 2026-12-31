@@ -98,8 +98,6 @@ class StorageOverlayCustom(
 	}
 
 	override fun render(drawContext: GuiGraphicsExtractor, delta: Float, mouseX: Int, mouseY: Int) {
-		overview.relayout()
-		takeSize()
 		hideCoveredWidgets()
 		overview.draw(
 			drawContext,
@@ -121,6 +119,11 @@ class StorageOverlayCustom(
 	}
 
 	override fun moveSlot(slot: Slot) {
+		// The menu reads its place right after moving the slots, so this is the last moment to change it.
+		if (slot.index == 0) {
+			overview.relayout()
+			takeSize()
+		}
 		val index = slot.containerSlot
 		if (slot.container is Inventory && index in 0..<36) {
 			val (x, y) = overview.getPlayerInventorySlotPosition(index)

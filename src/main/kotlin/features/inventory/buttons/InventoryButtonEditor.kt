@@ -12,6 +12,7 @@ import moe.nea.firmament.gui.window.UiScreen
 import moe.nea.firmament.repo.ExpensiveItemCacheApi
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.ClipboardUtils
+import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.tr
@@ -44,6 +45,11 @@ class InventoryButtonEditor(parent: Screen?) :
 
 	private val gui get() = Rectangle(width / 2 - 88, height / 2 - 83, 176, 166)
 
+	private fun mouse() = Point(
+		MC.instance.mouseHandler.getScaledXPos(MC.window).toInt(),
+		MC.instance.mouseHandler.getScaledYPos(MC.window).toInt(),
+	)
+
 	private fun remember() {
 		history.add(buttons.map { it.copy() })
 	}
@@ -62,7 +68,10 @@ class InventoryButtonEditor(parent: Screen?) :
 			).string,
 			12, 8, width - 24, Theme.TEXT
 		)
-		ui.area("Empty spot", 0, 0, width, height) { addAt(ui.mouseX, ui.mouseY) }
+		ui.area("Empty spot", 0, 0, width, height) {
+			// Where the mouse is now, which can be ahead of where it was when this was drawn.
+			addAt(mouse().x, mouse().y)
+		}
 		ui.fill(gui.x, gui.y, gui.width, gui.height, Theme.SIDE)
 		ui.outline(gui.x, gui.y, gui.width, gui.height, Theme.LINE)
 		ui.area("", gui.x, gui.y, gui.width, gui.height)
