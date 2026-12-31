@@ -12,8 +12,6 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import moe.nea.firmament.Firmament
-import moe.nea.firmament.apis.CollectionResponse
-import moe.nea.firmament.apis.CollectionSkillData
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.net.HttpUtil
@@ -42,9 +40,6 @@ object HypixelStaticData {
 		private set
 	/** Whether an item without a price is really not for sale. */
 	val hasPrices get() = bazaarData.isNotEmpty() && lowestBin.isNotEmpty()
-
-	var collectionData: Map<String, CollectionSkillData> = mapOf()
-		private set
 
 	@Serializable
 	data class BazaarData(
@@ -98,7 +93,6 @@ object HypixelStaticData {
 	}
 
 	fun spawnDataCollectionLoop() {
-		untilItWorks("collections", ::updateCollectionData)
 		untilItWorks("auction house prices") {
 			while (true) {
 				fetchAuctionHousePrices()
@@ -147,11 +141,5 @@ object HypixelStaticData {
 		if (!response.success || response.products.isEmpty()) throw IOException("No Bazaar prices in the answer")
 		bazaarData = response.products
 		bazaarFrom = TimeMark.now()
-	}
-
-	private suspend fun updateCollectionData() {
-		val response = ask<CollectionResponse>("$HYPIXEL/resources/skyblock/collections")
-		if (!response.success) throw IOException("No collections in the answer")
-		collectionData = response.collections
 	}
 }
