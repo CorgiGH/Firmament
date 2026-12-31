@@ -14,10 +14,10 @@ import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.gui.window.Ui
 import moe.nea.firmament.gui.window.UiScreen
 import moe.nea.firmament.gui.window.Window
-import moe.nea.firmament.keybindings.FirmamentKeyBindings
 import moe.nea.firmament.keybindings.GenericInputButton
 import moe.nea.firmament.keybindings.InputModifiers
 import moe.nea.firmament.keybindings.SavedKeyBinding
+import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.tr
 
@@ -238,7 +238,7 @@ object CommandsPage : Page {
 			return tr("firmament.commands.another-key", "another of your keys").string
 		if (data.wheels.any { it !== self && it.keyBinding == key })
 			return tr("firmament.commands.the-wheel", "your wheel").string
-		FirmamentKeyBindings.keyBindings.values.find { it.value == key }?.let {
+		ManagedConfig.everyOption().find { it.value == key }?.let {
 			return Component.translatable("firmament.config.${it.element.name}.${it.propertyName}").string
 		}
 		val name = key.button.toInputKey().name
