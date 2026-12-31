@@ -214,12 +214,13 @@ class PlaceTextTest {
 	@Test
 	fun arrowPointsTheWay() {
 		// Looking south (+z)
-		assertEquals("↑", PlaceText.arrow(0.0, 10.0, 0F))
-		assertEquals("→", PlaceText.arrow(-10.0, 0.0, 0F))
-		assertEquals("←", PlaceText.arrow(10.0, 0.0, 0F))
-		assertEquals("↓", PlaceText.arrow(0.0, -10.0, 0F))
-		assertEquals("↑", PlaceText.arrow(0.0, -10.0, -180F))
-		assertEquals("↗", PlaceText.arrow(-10.0, 10.0, 360F))
+		assertEquals(0, PlaceText.arrow(0.0, 10.0, 0F))
+		assertEquals(2, PlaceText.arrow(-10.0, 0.0, 0F))
+		assertEquals(6, PlaceText.arrow(10.0, 0.0, 0F))
+		assertEquals(4, PlaceText.arrow(0.0, -10.0, 0F))
+		assertEquals(0, PlaceText.arrow(0.0, -10.0, -180F))
+		assertEquals(1, PlaceText.arrow(-10.0, 10.0, 360F))
+		assertEquals(7, PlaceText.arrow(10.0, 10.0, 0F))
 	}
 
 	@Test

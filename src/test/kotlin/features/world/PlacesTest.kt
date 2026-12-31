@@ -132,10 +132,10 @@ class PlacesTest {
 		WindowKey.mapping.setKey(window.button.toInputKey())
 		assertEquals("$save saves the spot you stand on. $send sends it.", PlacesPage.hint())
 		RouteRunner.record()
-		assertEquals("New route: 0 stops. $save adds a stop here. $window finishes.", RouteRunner.topLine()?.first)
+		assertEquals("New route: 0 stops. $save adds a stop here. $window finishes.", RouteRunner.topLine()?.text)
 		assertEquals("1 stop", RouteRunner.stops(1))
 		NavigationHelper.targetWaypoint = NavigableWaypoint.Spot("Barn", BlockPos.ZERO, SkyBlockIsland.GARDEN, Places.BLUE)
-		assertEquals("Barn is in the Garden. Press $window, then Warp.", NavigationHelper.topLine()?.first)
+		assertEquals("Barn is in the Garden. Press $window, then Warp.", NavigationHelper.topLine()?.text)
 	}
 
 	@Test
@@ -149,9 +149,9 @@ class PlacesTest {
 		assertEquals("${Places.TConfig.saveKey} saves the spot you stand on.", PlacesPage.hint())
 		WindowKey.mapping.setKey(InputConstants.UNKNOWN)
 		RouteRunner.record()
-		assertEquals("New route: 0 stops. ${Places.TConfig.saveKey} adds a stop here. Open the window to finish.", RouteRunner.topLine()?.first)
+		assertEquals("New route: 0 stops. ${Places.TConfig.saveKey} adds a stop here. Open the window to finish.", RouteRunner.topLine()?.text)
 		NavigationHelper.targetWaypoint = NavigableWaypoint.Spot("Barn", BlockPos.ZERO, SkyBlockIsland.GARDEN, Places.BLUE)
-		assertEquals("Barn is in the Garden. Open Places to warp.", NavigationHelper.topLine()?.first)
+		assertEquals("Barn is in the Garden. Open Places to warp.", NavigationHelper.topLine()?.text)
 	}
 
 	@Test

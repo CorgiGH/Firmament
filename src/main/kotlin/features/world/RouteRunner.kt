@@ -115,28 +115,29 @@ object RouteRunner {
 		index = PlaceText.nextStop(route.stops, index, player.x, player.y, player.z)
 	}
 
-	fun topLine(): Pair<String, Int>? {
+	fun topLine(): NavigationHelper.TopLine? {
 		recording?.let { route ->
-			return listOfNotNull(
+			val text = listOfNotNull(
 				tr("firmament.places.route.recording", "New route: ${stops(route.stops.size)}."),
 				Places.TConfig.saveKey.named { tr("firmament.places.route.recording.add", "$it adds a stop here.") },
 				WindowKey.key.named { tr("firmament.places.route.recording.finish", "$it finishes.") }
 					?: tr("firmament.places.route.recording.finish-no-key", "Open the window to finish."),
-			).joinToString(" ") { it.string } to Places.GREEN
+			).joinToString(" ") { it.string }
+			return NavigationHelper.TopLine(text, Places.GREEN)
 		}
 		val route = active ?: return null
 		if (!Places.onIsland(route.island)) {
 			val where = PlaceText.islandName(route.island)
-			return tr("firmament.places.route.elsewhere", "${route.name} is in the $where.")
-				.string.replace("the The ", "the ") to Places.GREEN
+			val text = tr("firmament.places.route.elsewhere", "${route.name} is in the $where.")
+			return NavigationHelper.TopLine(text.string.replace("the The ", "the "), Places.GREEN)
 		}
 		val stop = route.stops.getOrNull(index) ?: return null
 		val player = MC.player ?: return null
 		val to = BlockPos(stop.x, stop.y, stop.z).center()
 		val arrow = PlaceText.arrow(to.x - player.x, to.z - player.z, player.yRot)
 		val distance = FirmFormatters.formatDistance(player.position().distanceTo(to))
-		val line = tr("firmament.places.route.stop", "Stop ${index + 1} of ${route.stops.size}, $distance").string
-		return "$arrow $line" to Places.GREEN
+		val text = tr("firmament.places.route.stop", "Stop ${index + 1} of ${route.stops.size}, $distance")
+		return NavigationHelper.TopLine(text.string, Places.GREEN, arrow)
 	}
 
 	@Subscribe

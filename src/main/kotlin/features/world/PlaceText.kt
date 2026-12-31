@@ -151,11 +151,13 @@ object PlaceText {
 		return "x: $x, y: $y, z: $z | ${cleanName(name)}$where"
 	}
 
-	/** An arrow towards a spot, seen from where the player looks. [yaw] is Minecraft's: 0 is south, 90 is west. */
-	fun arrow(dx: Double, dz: Double, yaw: Float): String {
+	/**
+	 * Where a spot lies, seen from where the player looks, in eighths of a turn: 0 is ahead, 2 right, 4 behind and 6 left.
+	 * [yaw] is Minecraft's: 0 is south, 90 is west.
+	 */
+	fun arrow(dx: Double, dz: Double, yaw: Float): Int {
 		val towards = Math.toDegrees(atan2(-dx, dz))
-		val eighth = ((towards - yaw) / 45).roundToInt().mod(8)
-		return "↑↗→↘↓↙←↖"[eighth].toString()
+		return ((towards - yaw) / 45).roundToInt().mod(8)
 	}
 
 	private val clock = Regex("\\b\\d{1,2}:\\d{2}[ap]m\\b")

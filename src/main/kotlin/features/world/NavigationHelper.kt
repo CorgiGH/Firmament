@@ -2,11 +2,13 @@ package moe.nea.firmament.features.world
 
 import io.github.moulberry.repo.constants.Islands
 import me.shedaniel.math.Color
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Position
 import net.minecraft.core.Vec3i
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.AABB
+import moe.nea.firmament.Firmament
 import moe.nea.firmament.util.center
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.HudRenderEvent
@@ -117,8 +119,11 @@ object NavigationHelper {
     val startsWithWarp: Boolean
         get() = targetWaypoint?.let { SBData.isOnSkyblock && !Places.onIsland(it.island.locrawMode) && it.canWarp } == true
 
+    /** [arrow] is one of [PlaceText.arrow], where the way can be shown. */
+    data class TopLine(val text: String, val color: Int, val arrow: Int? = null)
+
     /** The one line at the top that says where to. Null while nothing is shown. */
-    fun topLine(): Pair<String, Int>? {
+    fun topLine(): TopLine? {
         if (!SBData.isOnSkyblock) return null
         val tp = targetWaypoint ?: return RouteRunner.topLine()
         val island = tp.island.locrawMode
@@ -127,7 +132,7 @@ object NavigationHelper {
             val to = tp.position.center()
             val arrow = PlaceText.arrow(to.x - player.x, to.z - player.z, player.yRot)
             val distance = FirmFormatters.formatDistance(player.position().distanceTo(to))
-            return "$arrow ${tp.name}  $distance" to tp.color
+            return TopLine("${tp.name}  $distance", tp.color, arrow)
         }
         val where = PlaceText.islandName(island)
         val text = if (tp.needsVisit) {
@@ -147,19 +152,24 @@ object NavigationHelper {
                 else tr("firmament.places.no-warps-yet", "${tp.name} is in the $where. The list of warps is still missing.")
             }
         }
-        return text.string.replace("the The ", "the ") to tp.color
+        return TopLine(text.string.replace("the The ", "the "), tp.color)
     }
+
+    /** All eight arrows side by side. The font of the game has the diagonal ones at half the size, hardly to be seen. */
+    private val arrows = Firmament.identifier("textures/gui/window/arrows.png")
 
     @Subscribe
     fun drawTopLine(event: HudRenderEvent) {
-        val (text, color) = topLine() ?: return
-        val width = MC.font.width(text) + 10
+        val (text, color, arrow) = topLine() ?: return
+        val arrowWidth = if (arrow == null) 0 else 13
+        val width = arrowWidth + MC.font.width(text) + 10
         val x = (event.context.guiWidth() - width) / 2
         // Under the boss bar, which most of SkyBlock shows.
         val y = 24
         event.context.fill(x, y, x + width, y + 13, 0xC0141228.toInt())
         event.context.fill(x, y + 12, x + width, y + 13, color or (0xFF shl 24))
-        event.context.text(MC.font, text, x + 5, y + 2, Theme.TEXT, true)
+        if (arrow != null) event.context.blit(RenderPipelines.GUI_TEXTURED, arrows, x + 5, y + 1, arrow * 9F, 0F, 9, 9, 72, 9)
+        event.context.text(MC.font, text, x + 5 + arrowWidth, y + 2, Theme.TEXT, true)
     }
 
     /** Warps as close as possible to the target and keeps showing the way. */
