@@ -285,7 +285,10 @@ object SlotLocking {
 		val locked = items.withIndex().filter { (index, stack) ->
 			val accessor = stack.accessor()
 			(index in (lockedSlots ?: setOf()) || isLockedItem(accessor))
-				&& accessor.skyBlockId?.let { HypixelStaticData.hasBazaarStock(it.asBazaarStock) } == true
+				&& accessor.skyBlockId?.let {
+					// Without prices nobody knows what the Bazaar takes. Rather ask once too often.
+					HypixelStaticData.bazaarData.isEmpty() || HypixelStaticData.hasBazaarStock(it.asBazaarStock)
+				} == true
 		}
 		if (locked.isEmpty()) return
 		if (askedToSell.passedTime() < 5.seconds) {

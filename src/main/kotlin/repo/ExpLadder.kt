@@ -26,7 +26,7 @@ object ExpLadders : IReloadable {
     data class ExpLadder(
         val individualLevelCost: List<Long>,
     ) {
-        val cumulativeLevelCost = individualLevelCost.runningFold(0F) { a, b -> a + b }.map { it.toLong() }
+        val cumulativeLevelCost = individualLevelCost.runningFold(0L, Long::plus)
         fun getPetLevel(currentExp: Double): PetLevel {
             val currentOneIndexedLevel = cumulativeLevelCost.indexOfLast { it <= currentExp } + 1
             val expForNextLevel = if (currentOneIndexedLevel > individualLevelCost.size) { // Max leveled pet

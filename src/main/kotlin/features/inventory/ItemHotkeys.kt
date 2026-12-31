@@ -45,6 +45,7 @@ object ItemHotkeys {
 		event.cancel()
 		val command = lookUpCommand(item, stack.displayNameAccordingToNbt.unformattedString)
 		if (command != null) MC.sendCommand(command)
+		else if (!HypixelStaticData.hasPrices) Note.show(PriceData.nothingNow().string)
 		else Note.show(tr("firmament.item-hotkeys.not-sold", "Not sold on the Bazaar or Auction House.").string)
 	}
 }

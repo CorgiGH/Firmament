@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Items
 import moe.nea.firmament.features.inventory.ItemHotkeys
 import moe.nea.firmament.features.inventory.PriceData
+import moe.nea.firmament.repo.ExpensiveItemCacheApi
 import moe.nea.firmament.repo.HypixelStaticData
 import moe.nea.firmament.repo.ItemOrder
 import moe.nea.firmament.repo.SBItemStack
@@ -45,8 +46,9 @@ object SBLookUpPage : SBPage<SBItemStack>("look_up", tr("firmament.category.look
 		}
 	}
 
+	@OptIn(ExpensiveItemCacheApi::class)
 	private fun priceOf(item: SBItemStack): Component? {
-		val price = PriceData.priceOf(item.skyblockId)
+		val price = PriceData.priceOf(item.skyblockId, item.asImmutableItemStack())
 		if (price != null) {
 			val line = Component.empty().append(price.place.copy().withColor(Ink.GOLD.color)).append(" ").append(price.numbers)
 			price.age?.let { line.append(" ").append(it.copy().withColor(Ink.SOFT.color)) }
