@@ -9,7 +9,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.zip.ZipFile
+import org.apache.commons.compress.archivers.zip.ZipFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.runInterruptible
@@ -129,12 +129,14 @@ open class RepoDownloader(
 
 	private fun unpack(zip: Path, progress: (Int) -> Unit) {
 		incoming.toFile().deleteRecursively()
-		ZipFile(zip.toFile()).use { archive ->
-			val files = archive.entries().asSequence().filter { !it.isDirectory }.toList()
+		val root = incoming.toAbsolutePath().normalize()
+		ZipFile.builder().setPath(zip).get().use { archive ->
+			val files = archive.entries.toList().filter { !it.isDirectory }
 			for ((index, file) in files.withIndex()) {
-				// Everything lies in one folder that is named after the version.
-				val target = incoming.resolve(file.name.substringAfter('/')).normalize()
-				if (!target.startsWith(incoming)) throw IOException("${file.name} does not belong to the item data")
+				if (file.isUnixSymlink) throw IOException("${file.name} is a link and not a file")
+				// Everything lies in one folder that is named after the version. What counts is where a file ends up.
+				val target = root.resolve(file.name.substringAfter('/')).normalize()
+				if (!target.startsWith(root)) throw IOException("${file.name} does not belong to the item data")
 				target.createParentDirectories()
 				archive.getInputStream(file).use { Files.copy(it, target) }
 				progress(100 * index / files.size)

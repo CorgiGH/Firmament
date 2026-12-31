@@ -3,13 +3,15 @@ package moe.nea.firmament.test.repo
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executors
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
+import org.apache.commons.compress.archivers.zip.UnixStat
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,7 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import kotlinx.coroutines.runBlocking
 import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.moveTo
 import kotlin.io.path.readText
@@ -33,7 +34,8 @@ import moe.nea.firmament.repo.RepoDownloader
 /** Against a small server on this computer that stands in for the real one. */
 class RepoDownloaderTest {
 	@TempDir
-	lateinit var folder: Path
+	lateinit var game: Path
+	private val folder get() = game.resolve("data")
 	private lateinit var server: HttpServer
 	private lateinit var downloader: RepoDownloader
 
@@ -45,11 +47,12 @@ class RepoDownloaderTest {
 
 	private fun itemNames(prefix: String) = List(12) { "${prefix}_$it" }
 
-	private fun zipOf(items: List<String>, vararg more: String) = ByteArrayOutputStream().also { bytes ->
-		ZipOutputStream(bytes).use { zip ->
-			fun add(name: String, text: String) {
-				zip.putNextEntry(ZipEntry("items-first/$name"))
+	private fun zipOf(items: List<String>, vararg more: String, link: String? = null) = ByteArrayOutputStream().also { bytes ->
+		ZipArchiveOutputStream(bytes).use { zip ->
+			fun add(name: String, text: String, mode: Int = UnixStat.FILE_FLAG or UnixStat.DEFAULT_FILE_PERM) {
+				zip.putArchiveEntry(ZipArchiveEntry("items-first/$name").apply { unixMode = mode })
 				zip.write(text.toByteArray())
+				zip.closeArchiveEntry()
 			}
 			listOf("bonuses", "parents", "enchants", "essencecosts", "misc", "leveling", "pets", "petnums")
 				.forEach { add("constants/$it.json", "{}") }
@@ -61,6 +64,7 @@ class RepoDownloaderTest {
 				)
 			}
 			more.forEach { add(it, "") }
+			if (link != null) add(link, "../../mods", UnixStat.LINK_FLAG or UnixStat.DEFAULT_LINK_PERM)
 		}
 	}.toByteArray()
 
@@ -154,12 +158,37 @@ class RepoDownloaderTest {
 		assertFails("not an archive") { archive = "<html>Sorry</html>".toByteArray() }
 		assertFails("half an archive") { archive = zipOf(itemNames("NEW")).let { it.copyOf(it.size / 2) } }
 		assertFails("hardly any items") { archive = zipOf(listOf("NEW")) }
-		assertFails("a file outside of the folder") { archive = zipOf(itemNames("NEW"), "../../../outside.txt") }
-		assertFalse(folder.resolveSibling("outside.txt").exists())
 		assertFails("silence") {
 			archive = zipOf(itemNames("NEW"))
 			isSilent = true
 		}
+	}
+
+	@Test
+	fun `nothing is written outside of the folder for the new data`() {
+		update()
+		version = "second"
+		val names = listOf(
+			"../../mods/evil.jar",
+			"items/../../../mods/evil.jar",
+			"../repo-extracted/items/evil.json",
+			folder.resolve("evil.jar").toString(),
+		)
+		for (name in names) {
+			archive = zipOf(itemNames("NEW"), name)
+			assertThrows(IOException::class.java, { update() }, name)
+			assertStillOld()
+			assertEquals(listOf(folder), game.listDirectoryEntries(), name)
+		}
+	}
+
+	@Test
+	fun `an archive with a link in it is refused`() {
+		update()
+		version = "second"
+		archive = zipOf(itemNames("NEW"), link = "mods")
+		assertThrows(IOException::class.java) { update() }
+		assertStillOld()
 	}
 
 	@Test
