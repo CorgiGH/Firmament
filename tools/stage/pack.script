@@ -1,0 +1,20 @@
+# Do the items of the list wear the pictures of Hypixel's own resource pack? And does the tip lie under the text of an item?
+flat
+server gamemode survival @a
+give menus/items-inventory.json
+wait 20
+island hub mini1A
+wait 300
+key e
+wait 60
+shot 01-list
+slot 37
+key shift down
+wait 3
+shot 02-text-over-tip
+key shift up
+key r
+wait 10
+mouse 480 500
+wait 3
+shot 03-recipe

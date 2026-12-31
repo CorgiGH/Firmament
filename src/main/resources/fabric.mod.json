@@ -8,7 +8,7 @@
         {
             "name": "Linnea Gräf",
             "contact": {
-                "email": "nea@nea.moe"
+                "homepage": "https://github.com/FirmamentMC/Firmament"
             }
         }
     ],
@@ -45,7 +45,7 @@
     "depends": {
         "fabric-api": ">=${fabric_api_version}",
         "fabric-language-kotlin": ">=${fabric_kotlin_version}",
-        "minecraft": ">=${minecraft_version}"
+        "minecraft": "~${minecraft_version}"
     },
     "custom": {
         "mc-publish": {
