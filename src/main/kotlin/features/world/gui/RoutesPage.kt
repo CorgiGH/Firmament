@@ -35,8 +35,11 @@ object RoutesPage : Page {
 
 	private fun isEdited(route: Route) = editing?.id == route.id
 
-	/** What the search goes by. With its new name an open row would vanish while the player is still at it. */
-	private fun listed(route: Route): Route = editing?.takeIf { it.id == route.id } ?: route
+	/** Opens the row of [route] for typing. */
+	internal fun edit(route: Route) {
+		Places.changed()
+		editing = route.copy()
+	}
 
 	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
 		val new = tr("firmament.routes.new", "New route").string
@@ -113,10 +116,7 @@ object RoutesPage : Page {
 					val stops = route.stops.map { PlaceText.PastedStop(it.x, it.y, it.z, island = route.island) }
 					PlacesPage.copy(PlaceText.share(PlaceText.Shared(stops, route.name)), stops.size)
 				},
-				RowButton(tr("firmament.places.edit", "Edit").string) {
-					Places.changed()
-					editing = route.copy()
-				},
+				RowButton(tr("firmament.places.edit", "Edit").string) { edit(route) },
 				PlacesPage.deleteButton { delete(route) },
 			),
 			nameColor = if (running) Theme.ON else Theme.TEXT,
@@ -163,7 +163,10 @@ object RoutesPage : Page {
 
 	override fun search(words: String): List<SearchHit> {
 		if (PlaceText.typedPosition(words) != null) return emptyList()
-		return Places.data.routes.filter { listed(it).name.contains(words, ignoreCase = true) }.map { route ->
+		// By its old name too, or an open row would vanish while the player is still at it.
+		return Places.data.routes.filter { route ->
+			listOfNotNull(route, editing?.takeIf { it.id == route.id }).any { it.name.contains(words, ignoreCase = true) }
+		}.map { route ->
 			SearchHit(title, 20, { height(route, it) }, { ui, x, y, width -> routeRow(ui, route, x, y, width) }) { start(route) }
 		}
 	}

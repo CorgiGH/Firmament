@@ -21,6 +21,7 @@ import moe.nea.firmament.gui.window.Ui
 import moe.nea.firmament.gui.window.UiScreen
 import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.gui.window.WindowScreen
+import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.ClipboardUtils
 import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.MC
@@ -62,8 +63,8 @@ object PlacesPage : Page {
 	private fun isEdited(place: Place) = editing?.id == place.id
 
 	/**
-	 * What the lists and the search go by. With its new name or numbers an open row would move away from under the
-	 * cursor, and what is typed next would land in the search field.
+	 * What the lists go by, and the search before the new name. With its new name or numbers an open row would move away
+	 * from under the cursor, and what is typed next would land in the search field.
 	 */
 	private fun listed(place: Place): Place = editing?.takeIf { it.id == place.id } ?: place
 
@@ -80,7 +81,7 @@ object PlacesPage : Page {
 		ClipboardUtils.setTextContent(text)
 		val said = tr(
 			"firmament.places.copied",
-			"Copied $stops stops. Paste it in Discord. Your friend opens Places and presses Paste.",
+			"Copied ${RouteRunner.stops(stops)}. Paste it in Discord. Your friend opens Places and presses Paste.",
 		).string
 		Window.say(said)
 		if (MC.screen == null) MC.sendChat(Component.literal(said))
@@ -265,6 +266,11 @@ object PlacesPage : Page {
 		val hint = when {
 			warp -> tr("firmament.places.warp.hint", "Warps you there, then shows the way.").string
 			Places.isHere(island, target.lobby) -> tr("firmament.places.go.hint", "Shows the way with a beam.").string
+			// To a friend's own island neither a party warp nor a warp of the list would lead.
+			!target.needsVisit && Places.onIsland(island) ->
+				tr("firmament.places.go.other-lobby", "It is in another lobby of this island. Ask for a party warp.").string
+			!target.needsVisit && !RepoManager.itemData.loaded ->
+				tr("firmament.places.go.no-warps-yet", "The list of warps is still missing. The beam shows up once you are on that island.").string
 			else -> tr("firmament.places.go.no-warp", "No warp goes there. The beam shows up once you are on that island.").string
 		}
 		return RowButton(label, hint) { go(target) }
@@ -393,14 +399,15 @@ object PlacesPage : Page {
 		if (typed != null) return listOf(typedHit(typed))
 		val wanted = words.lowercase().split(' ').filter { it.isNotEmpty() }
 		fun matches(text: String) = wanted.all { it in text.lowercase() }
-		val places = Places.data.places.filter { matches(listed(it).name + " " + PlaceText.islandName(it.island)) }
-			.map { place ->
-				val old = Places.isOldLobby(place)
-				val height = { width: Int -> if (isEdited(place)) EDIT_ROW + 1 else row(place).height(width) }
-				SearchHit(group, if (listed(place).name.startsWith(words, true)) 10 else 11, height, { ui, x, y, width ->
-					placeRow(ui, place, x, y, width)
-				}) { if (!old) go(place.waypoint()) }
-			}
+		val places = Places.data.places.mapNotNull { place ->
+			val name = listOf(listed(place).name, place.name)
+				.find { matches(it + " " + PlaceText.islandName(place.island)) } ?: return@mapNotNull null
+			val old = Places.isOldLobby(place)
+			val height = { width: Int -> if (isEdited(place)) EDIT_ROW + 1 else row(place).height(width) }
+			SearchHit(group, if (name.startsWith(words, true)) 10 else 11, height, { ui, x, y, width ->
+				placeRow(ui, place, x, y, width)
+			}) { if (!old) go(place.waypoint()) }
+		}
 		val friends = TemporaryWaypoints.spots.filter { matches(it.label) }.map { spot ->
 			SearchHit(group, 12, { row(spot).height(it) }, { ui, x, y, width -> row(spot).draw(ui, x, y, width) }) { go(spot.waypoint()) }
 		}
@@ -419,11 +426,7 @@ object PlacesPage : Page {
 				name, name, away,
 				listOf(
 					goButton(target),
-					RowButton(tr("firmament.places.keep", "Save").string) {
-						val known = Places.at(pos)
-						val place = known ?: Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
-						Window.say(Places.savedText(place, isNew = known == null))
-					},
+					RowButton(tr("firmament.places.keep", "Save").string) { Waypoints.save(pos) },
 					RowButton(tr("firmament.places.send", "Send").string) {
 						Sharing.send(Sharing.Outgoing("Spot", pos, Places.island, Places.server))
 					},

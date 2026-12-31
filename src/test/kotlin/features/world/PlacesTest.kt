@@ -13,12 +13,14 @@ import moe.nea.firmament.features.world.NavigableWaypoint
 import moe.nea.firmament.features.world.NavigationHelper
 import moe.nea.firmament.features.world.Place
 import moe.nea.firmament.features.world.Places
+import moe.nea.firmament.features.world.Route
 import moe.nea.firmament.features.world.RouteRunner
 import moe.nea.firmament.features.world.Sharing
 import moe.nea.firmament.features.world.TemporaryWaypoints
 import moe.nea.firmament.features.world.TemporaryWaypoints.FriendSpot
 import moe.nea.firmament.features.world.gui.PeoplePage
 import moe.nea.firmament.features.world.gui.PlacesPage
+import moe.nea.firmament.features.world.gui.RoutesPage
 import moe.nea.firmament.gui.config.ManagedOption
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
 import moe.nea.firmament.keybindings.SavedKeyBinding
@@ -26,6 +28,7 @@ import moe.nea.firmament.keybindings.WindowKey
 import moe.nea.firmament.test.testutil.EnglishTexts
 import moe.nea.firmament.util.Locraw
 import moe.nea.firmament.util.SBData
+import moe.nea.firmament.util.ScoreboardUtil
 import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.TimeMark
 import moe.nea.firmament.util.data.ManagedConfig
@@ -56,7 +59,11 @@ class PlacesTest {
 		RouteRunner.finishRecording()
 		TemporaryWaypoints.spots.clear()
 		NPCWaypoints.allNpcWaypoints = people
+		ScoreboardUtil.simplifiedScoreboardLines = listOf()
+		PlacesPage.closed()
+		RoutesPage.closed()
 		places.clear()
+		Places.data.routes.clear()
 		key("places.save-key").reset()
 		key("places.send-key").reset()
 		WindowKey.mapping.setKey(WindowKey.start.button.toInputKey())
@@ -103,6 +110,50 @@ class PlacesTest {
 		assertFalse(places[0].waypoint().canWarp)
 		assertTrue(places[0].waypoint().needsVisit)
 		assertTrue(places[1].waypoint().canWarp)
+	}
+
+	@Test
+	fun `an open row is found by its new name, and by the old one until it is closed`() {
+		val place = Place(1, "Royal corner", Places.GREEN, "mining_3", 1, 2, 3)
+		places.add(place)
+		PlacesPage.edit(place)
+		place.name = "Corner shop"
+		assertEquals(1, PlacesPage.search("shop").size)
+		assertEquals(1, PlacesPage.search("royal").size)
+		assertEquals(11, PlacesPage.search("corner").single().rank, "the row stays where it is")
+		PlacesPage.closed()
+		assertEquals(10, PlacesPage.search("corner").single().rank)
+		assertEquals(0, PlacesPage.search("royal").size)
+
+		val route = Route(1, "Route 1", "mining_3")
+		Places.data.routes.add(route)
+		RoutesPage.edit(route)
+		route.name = "Gold loop"
+		assertEquals(1, RoutesPage.search("gold").size)
+		assertEquals(1, RoutesPage.search("route 1").size)
+		RoutesPage.closed()
+		assertEquals(0, RoutesPage.search("route 1").size)
+	}
+
+	@Test
+	fun `the area gives its name only to the spot the player stands on`() {
+		ScoreboardUtil.simplifiedScoreboardLines = listOf(" 7:50am", " ⏣ Royal Mines")
+		assertEquals("Spot 1", Places.suggestName(BlockPos(129, 187, 50)))
+	}
+
+	@Test
+	fun `Go says why there is no beam yet`() {
+		fun hint(island: String, lobby: String? = null, visit: Boolean = false) =
+			PlacesPage.goButton(NavigableWaypoint.Spot("Topaz", BlockPos.ZERO, Places.skyBlockIsland(island), Places.YELLOW, lobby, visit)).hint
+		standOn("crystal_hollows", "mini1A")
+		assertEquals("Shows the way with a beam.", hint("crystal_hollows", "mini1A"))
+		assertEquals("It is in another lobby of this island. Ask for a party warp.", hint("crystal_hollows", "mini99Z"))
+		assertEquals("Warps you there, then shows the way.", hint("combat_1"))
+		val noWarp = "No warp goes there. The beam shows up once you are on that island."
+		assertEquals(noWarp, hint("mineshaft"))
+		assertEquals(noWarp, hint("dynamic", "mini9Z", visit = true))
+		standOn("dynamic", "mini1A")
+		assertEquals(noWarp, hint("dynamic", "mini9Z", visit = true))
 	}
 
 	@Test

@@ -121,10 +121,10 @@ object Places {
 		if (isNew) tr("firmament.places.saved-short", "Saved '${place.name}'").string
 		else tr("firmament.places.already", "Already saved as '${place.name}'").string
 
-	/** The name a new spot at the player gets: the area of the scoreboard. */
-	fun suggestName(): String {
+	/** The name a new spot gets: the area of the scoreboard, but that is only true for where the player stands. */
+	fun suggestName(pos: BlockPos): String {
 		val taken = data.places.filter { onIsland(it.island) }.map { it.name }
-		val area = PlaceText.areaName(ScoreboardUtil.simplifiedScoreboardLines)
+		val area = if (pos == MC.player?.blockPosition()) PlaceText.areaName(ScoreboardUtil.simplifiedScoreboardLines) else null
 		return if (area != null) PlaceText.freeName(area, taken)
 		else PlaceText.freeName("Spot", taken, numberFirst = true)
 	}

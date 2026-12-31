@@ -20,6 +20,7 @@ import moe.nea.firmament.features.world.gui.PlacesPage
 import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.keybindings.InputModifiers
 import moe.nea.firmament.gui.window.Window
+import moe.nea.firmament.gui.window.WindowScreen
 import moe.nea.firmament.util.CommonSoundEffects
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SBData
@@ -57,15 +58,18 @@ object Waypoints {
 		save(pos)
 	}
 
-	private fun save(pos: BlockPos) {
+	fun save(pos: BlockPos) {
 		Places.at(pos)?.let {
 			Note.show(Places.savedText(it, isNew = false))
 			return
 		}
-		val place = Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
+		val place = Places.add(Places.suggestName(pos), Places.GREEN, pos, Places.island, Places.lobby)
 		CommonSoundEffects.playDing()
+		val text = Places.savedText(place, isNew = true)
+		// The window has the buttons of the chat line itself.
+		if (MC.screen is WindowScreen) return Window.say(text) { takeBack(place) }
+		Note.show(text)
 		val saved = tr("firmament.places.saved", "Saved '${place.name}' (${pos.x} ${pos.y} ${pos.z}).").string
-		Note.show(Places.savedText(place, isNew = true))
 		MC.sendChat(
 			Component.literal(saved).append(" ")
 				.append(TemporaryWaypoints.chatButton("[Rename]", "/firm spot rename ${place.id}", "Give it your own name"))
@@ -74,6 +78,11 @@ object Waypoints {
 				.append(" ")
 				.append(TemporaryWaypoints.chatButton("[Undo]", "/firm spot undo ${place.id}", "Delete it again"))
 		)
+	}
+
+	private fun takeBack(place: Place) {
+		Places.data.places.remove(place)
+		Places.changed()
 	}
 
 	@Subscribe
@@ -137,8 +146,7 @@ object Waypoints {
 			action("send") { id -> Places.byId(id)?.let { Sharing.send(Sharing.of(it)) } ?: gone() }
 			action("undo") { id ->
 				val place = Places.byId(id) ?: return@action gone()
-				Places.data.places.remove(place)
-				Places.changed()
+				takeBack(place)
 				Note.show(tr("firmament.places.deleted", "Deleted '${place.name}'").string)
 			}
 		}

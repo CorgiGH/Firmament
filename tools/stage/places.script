@@ -110,7 +110,7 @@ wait 10
 type "royal"
 wait 10
 shot 11-search-places
-# with its new name the search would not find it any more: the open row stays until Done
+# an open row is found by its old name, or it would vanish while I type, and by its new one
 hit "Edit" left 0
 wait 10
 type "Titan"
@@ -126,6 +126,16 @@ key enter
 wait 40
 expect file config/firmament/storage/places.json "name":"Titan spot"
 expect file config/firmament/storage/places.json "x":21
+key esc
+wait 10
+type "titan"
+wait 10
+shot 32-found-by-its-new-name
+expect label Done
+key esc
+wait 10
+type "royal"
+wait 10
 hit "Done"
 wait 10
 expect label !Titan spot
@@ -197,6 +207,28 @@ wait 10
 expect label Warp
 expect label Copy all
 shot 21-places-in-hub
+# saved from the window: it says so in its bottom line, with Undo, and not in chat
+board 12/31/26 m77AB| Winter 13th| 7:50am ☀|  Village|Purse: 18,820,111
+wait 10
+clear
+hit "Save this spot"
+wait 40
+shot 33-saved-from-the-window
+expect heard !Saved
+expect file config/firmament/storage/places.json Village
+hit "Undo"
+wait 40
+expect file config/firmament/storage/places.json !Village
+# the name of the area only fits where I stand: typed coordinates get a number
+type "129 101 50"
+wait 10
+hit "Save" left 0
+wait 40
+shot 34-typed-spot-saved
+expect file config/firmament/storage/places.json !Village
+expect file config/firmament/storage/places.json Spot 1
+key esc
+wait 10
 key esc
 wait 5
 # a spot on a friend's own island: no warp, it would lead to the player's
