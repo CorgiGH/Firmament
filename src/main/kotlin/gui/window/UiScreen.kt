@@ -86,16 +86,20 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	protected open fun enter() {}
 	protected open fun escape() = onClose()
 
+	/** Runs again whenever the size changes. The fields come back with the next frame, as wide as they are then. */
+	override fun init() {
+		fields.clear()
+	}
+
 	fun scroll(key: String): Scroll = scrolls.getOrPut(key, ::Scroll)
 
-	internal fun field(key: String, value: String, hint: String, max: Int): Field {
+	internal fun field(key: String, value: String, hint: String, max: Int, width: Int): Field {
 		val field = fields.getOrPut(key) {
-			val box = EditBox(font, 0, 0, 10, 9, Component.literal(hint))
+			val box = EditBox(font, 0, 0, width, 9, Component.literal(hint))
 			box.setBordered(false)
 			box.setMaxLength(max)
 			box.setTextShadow(false)
 			box.setTextColor(Theme.TEXT)
-			box.setHint(Component.literal(hint).withColor(Theme.OFF))
 			box.value = value
 			val new = Field(box)
 			box.setResponder { if (box.isFocused) new.changed(it) }
@@ -114,6 +118,11 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		setFocused(field.box)
 		field.box.moveCursorToEnd(false)
 		field.box.setHighlightPos(0)
+	}
+
+	/** Puts [text] into a field, also while the cursor is in it. */
+	fun write(key: String, text: String) {
+		fields[key]?.box?.value = text
 	}
 
 	private fun edited(): Field? = fields.values.find { it.box === focused }
