@@ -9,6 +9,7 @@ import moe.nea.firmament.gui.window.SearchHit
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.gui.window.Ui
 import moe.nea.firmament.util.FirmFormatters
+import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.tr
 
 /** Everybody in SkyBlock who has a place to stand. */
@@ -20,10 +21,13 @@ object PeoplePage : Page {
 
 	override fun hint(): String = tr("firmament.people.hint", "Click somebody to be shown the way. Type to search.").string
 
+	/** Some people of the Hub stand in the Rift once more. Of two with the same name that one is rarely meant. */
+	private val byName = compareBy<NavigableWaypoint> { it.name }.thenBy { it.island == SkyBlockIsland.RIFT }
+
 	/** This island first and closest on top, then the others from A to Z. */
 	private fun sorted(): List<NavigableWaypoint> {
 		val (here, away) = NPCWaypoints.allNpcWaypoints.partition { Places.onIsland(it.island.locrawMode) }
-		return here.sortedBy { Places.distance(it.position) ?: 0.0 } + away.sortedBy { it.name }
+		return here.sortedBy { Places.distance(it.position) ?: 0.0 } + away.sortedWith(byName)
 	}
 
 	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
@@ -58,19 +62,20 @@ object PeoplePage : Page {
 		ui.button(button.label, x + width - buttonWidth, y + 2, button.width, hint = button.hint, click = button.click)
 	}
 
-	override fun search(words: String): List<SearchHit> {
+	internal fun find(words: String): List<NavigableWaypoint> {
 		if (words.length < 2 || PlaceText.typedPosition(words) != null) return emptyList()
 		val wanted = words.lowercase().split(' ').filter { it.isNotEmpty() }
 		return NPCWaypoints.allNpcWaypoints
 			.filter { person -> wanted.all { it in person.name.lowercase() } }
 			.sortedWith(compareBy<NavigableWaypoint> { !it.name.startsWith(words, true) }
 				            .thenBy { !Places.onIsland(it.island.locrawMode) }
-				            .thenBy { it.name })
+				            .then(byName))
 			.take(30)
-			.map { person ->
-				SearchHit(title, if (person.name.startsWith(words, true)) 9 else 30, ROW + 1, { ui, x, y, width ->
-					row(ui, person, x, y, width)
-				}) { PlacesPage.go(person) }
-			}
+	}
+
+	override fun search(words: String): List<SearchHit> = find(words).map { person ->
+		SearchHit(title, if (person.name.startsWith(words, true)) 9 else 30, ROW + 1, { ui, x, y, width ->
+			row(ui, person, x, y, width)
+		}) { PlacesPage.go(person) }
 	}
 }
