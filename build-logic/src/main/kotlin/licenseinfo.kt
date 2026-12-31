@@ -29,6 +29,14 @@ fun LicenseExtension.addExtraLicenseMatchers() {
         spdxLicense.`BSD-2-Clause`()
         webPresence = "https://github.com/NotEnoughUpdates/RepoParser"
     }
+    // Brought along in a file that does not say anything about itself.
+    solo {
+        name = "cloth-basic-math"
+        description = "A small library for mathematics"
+        developer("shedaniel")
+        spdxLicense.Unlicense()
+        webPresence = "https://github.com/shedaniel/cloth-basic-math"
+    }
     match {
         if (group == "net.minecraft") useLicense {
             name = "Minecraft"

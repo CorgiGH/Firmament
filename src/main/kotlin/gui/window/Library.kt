@@ -26,7 +26,7 @@ class Library(val name: String, val by: String, val licence: String, val website
 
 	companion object {
 		/** What was built into the mod itself, then the other mods its file brings along. */
-		val all: List<Library> by lazy { builtIn() + broughtAlong() }
+		val all: List<Library> by lazy { (builtIn() + broughtAlong()).distinctBy { it.name } }
 
 		@OptIn(ExperimentalSerializationApi::class)
 		private fun builtIn(): List<Library> = ErrorUtil.catch("Could not read the licences") {

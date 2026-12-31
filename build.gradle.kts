@@ -244,9 +244,6 @@ dependencies {
 	implementation(libs.mixinextras)
 	include(libs.mixinextras)
 
-	implementation(libs.nealisp)
-	shadowMe(libs.nealisp)
-
 	implementation(libs.fabric.api)
 	runtimeOnly(libs.fabric.api.deprecated)
 
@@ -450,12 +447,9 @@ tasks.processResources {
 	}
 	exclude("**/*.license")
 	from(tasks.scanLicenses) // TODO: reinstate this
-	from(collectTranslations) {
+	from(files(collectTranslations, "translations/languages/")) {
 		into("assets/firmament/lang")
 		filter { it.replace("@mod_name@", modName) }
-	}
-	from(project.files("translations/languages/")) {
-		into("assets/firmament/lang")
 	}
 }
 
