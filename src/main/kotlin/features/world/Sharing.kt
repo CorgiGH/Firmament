@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos
 import moe.nea.firmament.features.world.gui.SendScreen
 import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.gui.window.UiScreen
-import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.ScoreboardUtil
 import moe.nea.firmament.util.ScreenUtil
@@ -42,7 +41,7 @@ object Sharing {
 	/** One press, one message. Without a party the player picks who gets it. */
 	fun send(spot: Outgoing) {
 		if (inParty) {
-			if (command("pc ${spot.message}")) told(tr("firmament.places.sent-party", "Sent to your party").string)
+			if (command("pc ${spot.message}")) Note.show(tr("firmament.places.sent-party", "Sent to your party").string)
 		} else {
 			openPicker(spot)
 		}
@@ -58,13 +57,7 @@ object Sharing {
 	fun sendTo(name: String, spot: Outgoing): Boolean {
 		if (!command("msg $name ${spot.message}")) return false
 		wroteWith(name)
-		told(tr("firmament.places.sent-to", "Sent to $name").string)
 		return true
-	}
-
-	private fun told(text: String) {
-		Note.show(text)
-		Window.say(text)
 	}
 
 	private fun command(command: String): Boolean {

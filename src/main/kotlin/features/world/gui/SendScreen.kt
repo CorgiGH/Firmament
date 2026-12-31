@@ -5,6 +5,7 @@ import net.minecraft.client.input.KeyEvent
 import com.mojang.blaze3d.platform.InputConstants
 import moe.nea.firmament.features.world.Places
 import moe.nea.firmament.features.world.Sharing
+import moe.nea.firmament.gui.window.Note
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.gui.window.Ui
 import moe.nea.firmament.gui.window.UiScreen
@@ -56,7 +57,10 @@ class SendScreen(private val spot: Sharing.Outgoing, parent: Screen?) :
 		if (typed.isEmpty()) people.getOrNull(chosen) else typed.takeIf { it.matches(Regex("\\w{1,16}")) }
 
 	private fun send(name: String) {
-		if (Sharing.sendTo(name, spot)) onClose()
+		if (!Sharing.sendTo(name, spot)) return
+		// First back to the window, if this came from there: then its bottom line says it.
+		onClose()
+		Note.show(tr("firmament.places.sent-to", "Sent to $name").string)
 	}
 
 	override fun enter() {
