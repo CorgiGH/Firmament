@@ -1,5 +1,6 @@
 package moe.nea.firmament.repo
 
+import com.google.gson.JsonObject
 import java.math.BigDecimal
 import java.math.RoundingMode
 import moe.nea.firmament.util.FirmFormatters
@@ -12,6 +13,20 @@ object RecipeText {
 	/** What the player must have unlocked, "Blaze Rod VII" for example. Null if nothing. */
 	fun condition(text: String?): String? =
 		text?.removeColorCodes()?.trim()?.replace(conditionStart, "")?.ifEmpty { null }
+
+	private val slayers = mapOf(
+		"ZOMBIE" to "Zombie", "SPIDER" to "Spider", "WOLF" to "Wolf", "EMAN" to "Enderman", "BLAZE" to "Blaze",
+	)
+	private val slayerOnItem = "Requires (\\w+ Slayer \\d+)".toRegex()
+
+	/** "Enderman Slayer 6", for the items that only say so in a field of their own. Null if it takes no slayer. */
+	fun slayer(itemFile: JsonObject?): String? {
+		val (boss, level) = itemFile?.get("slayer_req")?.asString?.split("_")?.takeIf { it.size == 2 } ?: return null
+		// The field is not always right, the text on the item is.
+		return itemFile.getAsJsonArray("lore")
+			?.firstNotNullOfOrNull { slayerOnItem.find(it.asString.removeColorCodes())?.groupValues?.get(1) }
+			?: slayers[boss]?.let { "$it Slayer $level" }
+	}
 
 	/** A seller or a monster without what the item data writes behind the name. */
 	fun sellerName(displayName: String): String =

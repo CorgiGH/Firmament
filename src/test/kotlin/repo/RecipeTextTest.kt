@@ -1,9 +1,12 @@
 package moe.nea.firmament.test.repo
 
+import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import moe.nea.firmament.repo.RecipeText
+import moe.nea.firmament.repo.RepoManager
+import moe.nea.firmament.util.SkyblockId
 
 class RecipeTextTest {
 	@Test
@@ -14,6 +17,21 @@ class RecipeTextTest {
 		assertNull(RecipeText.condition(""))
 		assertNull(RecipeText.condition(null))
 		assertNull(RecipeText.condition("Requires: "))
+	}
+
+	@Test
+	fun `a slayer that only the item data names`() {
+		fun slayer(item: String) = RecipeText.slayer(RepoManager.getItemFile(SkyblockId(item)))
+		assertEquals("Enderman Slayer 6", slayer("ASPECT_OF_THE_VOID"))
+		assertEquals("Enderman Slayer 1", slayer("VOIDWALKER_KATANA"))
+		assertNull(slayer("ENCHANTED_DIAMOND"))
+		assertNull(slayer("NO_SUCH_ITEM"))
+	}
+
+	@Test
+	fun `the text on an item knows better which slayer it takes`() {
+		val file = """{"slayer_req":"SPIDER_6","lore":["§8Weapon","§4☠ §cRequires §5Spider Slayer 4§c."]}"""
+		assertEquals("Spider Slayer 4", RecipeText.slayer(JsonParser.parseString(file).asJsonObject))
 	}
 
 	@Test
