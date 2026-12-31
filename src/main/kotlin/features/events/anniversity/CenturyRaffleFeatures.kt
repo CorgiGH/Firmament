@@ -21,7 +21,7 @@ import moe.nea.firmament.util.skyblock.SkyBlockItems
 
 object CenturyRaffleFeatures {
 	@Config
-	object TConfig : ManagedConfig("centuryraffle", Category.EVENTS) {
+	object TConfig : ManagedConfig("centuryraffle") {
 		val highlightPlayersForSlice by toggle("highlight-cake-players") { OtherMods.free("centuryraffle.highlight-cake-players") }
 		val highlightAllPlayers by toggle("highlight-all-cake-players") { false }
 	}

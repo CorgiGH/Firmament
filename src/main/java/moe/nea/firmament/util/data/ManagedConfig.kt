@@ -1,6 +1,5 @@
 package moe.nea.firmament.util.data
 
-import io.github.notenoughupdates.moulconfig.ChromaColour
 import org.joml.Vector2i
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -14,7 +13,6 @@ import moe.nea.firmament.Firmament
 import moe.nea.firmament.gui.config.BooleanHandler
 import moe.nea.firmament.gui.config.ChoiceHandler
 import moe.nea.firmament.gui.config.ClickHandler
-import moe.nea.firmament.gui.config.ColourHandler
 import moe.nea.firmament.gui.config.DurationHandler
 import moe.nea.firmament.gui.config.HudMeta
 import moe.nea.firmament.gui.config.HudMetaHandler
@@ -32,23 +30,8 @@ import moe.nea.firmament.keybindings.SavedKeyBinding
  */
 abstract class ManagedConfig(
 	override val name: String,
-	@Suppress("UNUSED_PARAMETER") category: Category? = null,
 	private val isForDebugging: Boolean = false,
 ) : IDataHolder<Unit>() {
-	enum class Category {
-		// Böse Kategorie, nicht benutzten lol
-		MISC,
-		CHAT,
-		INVENTORY,
-		ITEMS,
-		MINING,
-		GARDEN,
-		EVENTS,
-		INTEGRATIONS,
-		META,
-		DEV,
-	}
-
 	companion object {
 		private val groups = LinkedHashMap<String, ManagedConfig>()
 
@@ -113,10 +96,6 @@ abstract class ManagedConfig(
 
 	protected fun toggle(propertyName: String, default: () -> Boolean): ManagedOption<Boolean> {
 		return option(propertyName, default, BooleanHandler)
-	}
-
-	protected fun colour(propertyName: String, default: () -> ChromaColour): ManagedOption<ChromaColour> {
-		return option(propertyName, default, ColourHandler)
 	}
 
 	protected fun <E> choice(

@@ -25,7 +25,7 @@ object PriceData {
 		get() = "price-data"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val tooltipEnabled by toggle("enable-always") { OtherMods.free("price-data.enable-always") }
 	}
 

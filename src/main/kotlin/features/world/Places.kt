@@ -64,7 +64,7 @@ object Places {
 	object DConfig : DataHolder<Data>(serializer(), "places", ::Data)
 
 	@Config
-	object TConfig : ManagedConfig("places", Category.MISC) {
+	object TConfig : ManagedConfig("places") {
 		val friendSpots by toggle("friend-spots") { true }
 		val saveKey by keyBindingWithOutDefaultModifiers("save-key") {
 			SavedKeyBinding.keyWithMods(InputConstants.KEY_U, InputModifiers.of(shift = true))

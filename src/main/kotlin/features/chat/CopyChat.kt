@@ -24,7 +24,7 @@ object CopyChat {
 		get() = "copy-chat"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.CHAT) {
+	object TConfig : ManagedConfig(identifier) {
 		val copyChat by toggle("copy-chat") { false }
 	}
 

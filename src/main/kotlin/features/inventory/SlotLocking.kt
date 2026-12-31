@@ -146,7 +146,7 @@ object SlotLocking {
 
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val slotBind by keyBinding("bind") { InputConstants.KEY_L }
 		val tapLocks by toggle("tap-locks") { OtherMods.free("slot-locking.tap-locks") }
 		val allowDroppingInDungeons by toggle("drop-in-dungeons") { true }

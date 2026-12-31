@@ -28,7 +28,7 @@ object StorageOverlay {
 		get() = "storage-overlay"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val alwaysReplace by toggle("always-replace") { true }
 	}
 

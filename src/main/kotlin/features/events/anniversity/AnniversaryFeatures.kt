@@ -36,7 +36,7 @@ object AnniversaryFeatures {
 		get() = "anniversary"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.EVENTS) {
+	object TConfig : ManagedConfig(identifier) {
 		val enableShinyPigTracker by toggle("shiny-pigs") { true }
 		val trackPigCooldown by position(
 			"pig-hud", 160, 3 * Theme.LINE_HEIGHT,

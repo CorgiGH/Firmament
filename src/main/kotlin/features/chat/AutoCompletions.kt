@@ -21,7 +21,7 @@ import moe.nea.firmament.util.tr
 object AutoCompletions {
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.CHAT) {
+	object TConfig : ManagedConfig(identifier) {
 		val provideWarpTabCompletion by toggle("warp-complete") { OtherMods.free("auto-completions.warp-complete") }
 		val replaceWarpIsByWarpIsland by toggle("warp-is") { true }
 		override fun onChange(option: ManagedOption<*>) {

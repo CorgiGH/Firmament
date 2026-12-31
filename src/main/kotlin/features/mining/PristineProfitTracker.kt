@@ -45,7 +45,7 @@ object PristineProfitTracker {
 	}
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.MINING) {
+	object TConfig : ManagedConfig(identifier) {
 		val enabled by toggle("enabled") { true }
 		val timeout by duration("timeout", 5.seconds, 120.seconds) { 30.seconds }
 		val position by position(

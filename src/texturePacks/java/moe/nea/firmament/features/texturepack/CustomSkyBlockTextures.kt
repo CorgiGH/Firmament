@@ -28,7 +28,7 @@ object CustomSkyBlockTextures {
 		get() = "custom-skyblock-textures"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INTEGRATIONS) { // TODO: should this be its own thing?
+	object TConfig : ManagedConfig(identifier) { // TODO: should this be its own thing?
 		val enabled by toggle("enabled") { true }
 
 		/** Works at once, also for what is already on the screen. */

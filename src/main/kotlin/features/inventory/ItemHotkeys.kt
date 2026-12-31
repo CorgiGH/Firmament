@@ -20,7 +20,7 @@ import moe.nea.firmament.util.unformattedString
 
 object ItemHotkeys {
 	@Config
-	object TConfig : ManagedConfig("item-hotkeys", Category.INVENTORY) {
+	object TConfig : ManagedConfig("item-hotkeys") {
 		val openGlobalTradeInterface by keyBindingWithDefaultUnbound("global-trade-interface")
 	}
 

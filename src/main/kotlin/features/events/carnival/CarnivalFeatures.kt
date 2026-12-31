@@ -9,7 +9,7 @@ import moe.nea.firmament.util.data.ManagedConfig
 
 object CarnivalFeatures {
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.EVENTS) {
+	object TConfig : ManagedConfig(identifier) {
 		val enableBombSolver by toggle("bombs-solver") { OtherMods.free("carnival.bombs-solver") }
 	}
 

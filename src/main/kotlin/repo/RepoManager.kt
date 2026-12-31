@@ -27,7 +27,7 @@ import moe.nea.firmament.util.data.ManagedConfig
 
 object RepoManager {
 	@Config
-	object TConfig : ManagedConfig("repo", Category.ITEMS) {
+	object TConfig : ManagedConfig("repo") {
 		val itemList by choice("item-list") { ItemListChoice.AUTOMATIC }
 		val itemGroups by toggle("item-groups") { true }
 		val redownload by button("redownload") { launchUpdate() }

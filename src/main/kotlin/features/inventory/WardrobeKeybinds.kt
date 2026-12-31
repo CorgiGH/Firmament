@@ -14,7 +14,7 @@ import moe.nea.firmament.util.mc.SlotUtils.clickLeftMouseButton
 
 object WardrobeKeybinds {
 	@Config
-	object TConfig : ManagedConfig("wardrobe-keybinds", Category.INVENTORY) {
+	object TConfig : ManagedConfig("wardrobe-keybinds") {
 		val wardrobeKeybinds by toggle("wardrobe-keybinds") { OtherMods.free("wardrobe-keybinds.wardrobe-keybinds") }
 	}
 

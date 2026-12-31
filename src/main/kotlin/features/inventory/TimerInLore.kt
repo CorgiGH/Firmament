@@ -22,7 +22,7 @@ import moe.nea.firmament.util.unformattedString
 
 object TimerInLore {
 	@Config
-	object TConfig : ManagedConfig("lore-timers", Category.INVENTORY) {
+	object TConfig : ManagedConfig("lore-timers") {
 		val showTimers by toggle("show") { true }
 	}
 

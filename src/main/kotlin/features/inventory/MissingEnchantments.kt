@@ -26,7 +26,7 @@ object MissingEnchantments {
 	}
 
 	@Config
-	object TConfig : ManagedConfig("missing-enchantments", Category.INVENTORY) {
+	object TConfig : ManagedConfig("missing-enchantments") {
 		val enabled by toggle("enabled") { true }
 	}
 

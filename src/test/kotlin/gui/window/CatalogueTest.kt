@@ -12,45 +12,7 @@ import moe.nea.firmament.util.data.ManagedConfig
 
 class CatalogueTest {
 	companion object {
-		/** How the keys of all texts begin that the other parts still replace. Empty once they are merged. */
-		private val notMergedYet = listOf(
-			"firmament.config.anniversary",
-			"firmament.config.auto-completions",
-			"firmament.config.carnival",
-			"firmament.config.centuryraffle",
-			"firmament.config.chat-links",
-			"firmament.config.commissions",
-			"firmament.config.copy-chat",
-			"firmament.config.custom-skyblock-textures",
-			"firmament.config.diana",
-			"firmament.config.fairy-souls",
-			"firmament.config.inventory-buttons-config",
-			"firmament.config.item-hotkeys",
-			"firmament.config.item-rarity-cosmetics",
-			"firmament.config.junk-highlighter",
-			"firmament.config.lore-timers",
-			"firmament.config.missing-enchantments",
-			"firmament.config.party-commands",
-			"firmament.config.pets",
-			"firmament.config.pickaxe-info",
-			"firmament.config.places",
-			"firmament.config.price-data",
-			"firmament.config.pristine-profit",
-			"firmament.config.quick-commands",
-			"firmament.config.repo",
-			"firmament.config.save-cursor-position",
-			"firmament.config.slot-locking",
-			"firmament.config.storage-overlay",
-			"firmament.config.wardrobe-keybinds",
-			"firmament.config.waypoints",
-			"firmament.price.",
-			"firmament.protectitem.",
-			"firmament.reiwarning.",
-			"firmament.repo.",
-			"firmament.slot-locking.",
-			"firmament.tooltip.",
-		)
-		private val rows = Catalogue.sections.flatMap { it.rows }.filter { isMerged("firmament.config.${it.option}") }
+		private val rows = Catalogue.sections.flatMap { it.rows }
 		private val shown = rows.flatMap { listOf(it.option, *it.more) }
 		private val texts: Map<String, String> =
 			Json.decodeFromString(ItemResources.loadString("assets/firmament/lang/en_us.json"))
@@ -68,8 +30,6 @@ class CatalogueTest {
 			"firmament.repo.reload.",
 		)
 
-		private fun isMerged(key: String) = notMergedYet.none(key::startsWith)
-
 		@JvmStatic
 		@BeforeAll
 		fun loadOptions() {
@@ -79,7 +39,7 @@ class CatalogueTest {
 
 	@Test
 	fun testEverySettingStandsOnThePageOnce() {
-		val options = ManagedConfig.everyOption().map { it.id }.filter { isMerged("firmament.config.$it") }
+		val options = ManagedConfig.everyOption().map { it.id }
 		Assertions.assertEquals(options.sorted(), (shown + rows.mapNotNull { it.move }).sorted())
 	}
 
@@ -120,7 +80,7 @@ class CatalogueTest {
 			"places.friend-spots",
 		)
 		Assertions.assertEquals(
-			on.filter { isMerged("firmament.config.$it") },
+			on,
 			shown.filter { ManagedConfig.findOption(it)?.default() == true },
 		)
 	}
@@ -134,7 +94,7 @@ class CatalogueTest {
 		Assertions.assertEquals(
 			listOf<String>(),
 			texts.keys.filter { key ->
-				key.startsWith("firmament.config.") && key.count { it == '.' } > 2 && isMerged(key) &&
+				key.startsWith("firmament.config.") && key.count { it == '.' } > 2 &&
 					forDevelopers.none(key::startsWith) && possible.none { key == it || key.startsWith("$it.") }
 			}
 		)
@@ -156,7 +116,7 @@ class CatalogueTest {
 		val said = texts.filterKeys { key ->
 			// What the search takes is never shown.
 			val isTyped = key.endsWith(".search") || key.startsWith("firmament.window.words.")
-			!isTyped && isMerged(key) && forDevelopers.none(key::startsWith)
+			!isTyped && forDevelopers.none(key::startsWith)
 		}
 		Assertions.assertEquals(mapOf<String, String>(), said.filterValues(unknown::containsMatchIn))
 	}

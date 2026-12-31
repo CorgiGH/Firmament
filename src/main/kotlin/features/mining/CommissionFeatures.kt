@@ -13,7 +13,7 @@ import moe.nea.firmament.util.unformattedString
 
 object CommissionFeatures {
 	@Config
-	object TConfig : ManagedConfig("commissions", Category.MINING) {
+	object TConfig : ManagedConfig("commissions") {
 		val highlightCompletedCommissions by toggle("highlight-completed") { OtherMods.free("commissions.highlight-completed") }
 	}
 

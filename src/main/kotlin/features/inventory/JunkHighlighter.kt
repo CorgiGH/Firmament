@@ -16,7 +16,7 @@ object JunkHighlighter {
 		get() = "junk-highlighter"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val highlightBind by keyBindingWithOutDefaultModifiers("highlight") { SavedKeyBinding.unbound() }
 		val words by string("words") { "" }
 	}

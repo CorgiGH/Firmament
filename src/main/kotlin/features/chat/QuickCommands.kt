@@ -27,7 +27,7 @@ object QuickCommands {
 		get() = "quick-commands"
 
 	@Config
-	object TConfig : ManagedConfig("quick-commands", Category.CHAT) {
+	object TConfig : ManagedConfig("quick-commands") {
 		val enableJoin by toggle("join") { true }
 		val enableDh by toggle("dh") { true }
 		override fun onChange(option: ManagedOption<*>) {

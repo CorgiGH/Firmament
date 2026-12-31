@@ -11,7 +11,7 @@ object DianaWaypoints {
 	val identifier get() = "diana"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.EVENTS) {
+	object TConfig : ManagedConfig(identifier) {
 		val ancestralSpadeSolver by toggle("ancestral-spade") { OtherMods.free("diana.ancestral-spade") }
 		val ancestralSpadeTeleport by keyBindingWithDefaultUnbound("ancestral-teleport")
 		val nearbyWaypoints by toggle("nearby-waypoints") { OtherMods.free("diana.nearby-waypoints") }

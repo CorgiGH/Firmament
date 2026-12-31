@@ -44,7 +44,7 @@ object PetFeatures {
 		get() = "pets"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val highlightEquippedPet by toggle("highlight-pet") { OtherMods.free("pets.highlight-pet") }
 		val petOverlay by toggle("pet-overlay") { false }
 		val petOverlayHud by position(

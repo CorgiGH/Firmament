@@ -38,7 +38,7 @@ object FairySouls {
 	object DConfig : ProfileSpecificDataHolder<Data>(serializer(), "found-fairysouls", ::Data)
 
 	@Config
-	object TConfig : ManagedConfig("fairy-souls", Category.MISC) {
+	object TConfig : ManagedConfig("fairy-souls") {
 		val displaySouls by toggle("show") { false }
 		val foundHere by button("found-here") { markIslandFound() }
 		val resetSouls by button("reset") { forgetFoundSouls() }

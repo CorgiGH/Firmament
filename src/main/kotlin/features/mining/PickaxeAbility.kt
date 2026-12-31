@@ -64,7 +64,7 @@ object PickaxeAbility {
 	}
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.MINING) {
+	object TConfig : ManagedConfig(identifier) {
 		val cooldownEnabled by toggle("ability-cooldown") { false }
 		val disableInDungeons by toggle("disable-in-dungeons") { true }
 		val showOnTools by choice("show-on-tools") { ShowOnTools.PICKAXES_AND_DRILLS }

@@ -19,7 +19,7 @@ object ItemRarityCosmetics {
 		get() = "item-rarity-cosmetics"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val showItemRarityBackground by toggle("background") { false }
 	}
 

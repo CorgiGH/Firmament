@@ -28,7 +28,7 @@ import moe.nea.firmament.util.tr
 object InventoryButtons {
 
 	@Config
-	object TConfig : ManagedConfig("inventory-buttons-config", Category.INVENTORY) {
+	object TConfig : ManagedConfig("inventory-buttons-config") {
 		val _openEditor by button("open-editor") {
 			openEditor()
 		}

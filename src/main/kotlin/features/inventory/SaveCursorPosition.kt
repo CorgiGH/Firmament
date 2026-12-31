@@ -14,7 +14,7 @@ object SaveCursorPosition {
 		get() = "save-cursor-position"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.INVENTORY) {
+	object TConfig : ManagedConfig(identifier) {
 		val enable by toggle("enable") { true }
 	}
 

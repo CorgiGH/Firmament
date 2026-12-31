@@ -42,7 +42,7 @@ object ChatLinks {
 		get() = "chat-links"
 
 	@Config
-	object TConfig : ManagedConfig(identifier, Category.CHAT) {
+	object TConfig : ManagedConfig(identifier) {
 		val enableLinks by toggle("links-enabled") { true }
 		val imageEnabled by toggle("image-enabled") { OtherMods.free("chat-links.image-enabled") }
 		val allowedHosts by string("allowed-hosts") { "cdn.discordapp.com,media.discordapp.com,media.discordapp.net,i.imgur.com" }
