@@ -7,7 +7,7 @@ import moe.nea.firmament.events.CommandEvent
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.tr
 
-/** What this is, who made it, and under which licences. */
+/** What this is, who made it, what it loads from the internet, and under which licences. */
 object AboutPage : Page {
 	override val id = "about"
 	override val title get() = tr("firmament.about.title", "About").string
@@ -30,15 +30,33 @@ object AboutPage : Page {
 				x, line, w,
 			)
 			line += 6
+			line += inner.heading(tr("firmament.about.internet", "What it loads from the internet").string, x, line, w)
+			for ((what, from) in downloads()) line += put(inner, SettingRow(what, from, listOf(), Control(0), listOf(), w), x, line)
+			line += inner.wrapped(
+				tr("firmament.about.nothing-sent", "It sends nothing about you, and it never touches your login.").string,
+				x + 6, line + 2, w - 12,
+			) + 2
+			line += 6
 			line += inner.heading(tr("firmament.about.libraries", "Made with").string, x, line, w)
-			for (library in Library.all) {
-				val row = row(library, w)
-				row.draw(inner, x, line)
-				line += row.height + 1
-			}
+			for (library in Library.all) line += put(inner, row(library, w), x, line)
 			line - start
 		}
 	}
+
+	private fun put(ui: Ui, row: SettingRow, x: Int, y: Int): Int {
+		row.draw(ui, x, y)
+		return row.height + 1
+	}
+
+	/** All of it: ServersTest fails when the code names another server. */
+	private fun downloads(): List<Pair<String, String>> = listOf(
+		tr("firmament.about.items", "Items and recipes").string to "github.com",
+		tr("firmament.about.bazaar", "Bazaar prices").string to "api.hypixel.net",
+		tr("firmament.about.auctions", "Auction prices").string to "api.eliteskyblock.com",
+		tr("firmament.about.pictures", "Pictures from links in chat").string to tr(
+			"firmament.about.pictures.from", "When you point at one, and only from websites you allow in the settings.",
+		).string,
+	)
 
 	private fun row(library: Library, width: Int): SettingRow {
 		val label = tr("firmament.about.website", "Website").string
