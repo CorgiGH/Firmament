@@ -8,6 +8,7 @@ import moe.nea.firmament.features.world.Place
 import moe.nea.firmament.features.world.PlaceText
 import moe.nea.firmament.features.world.Places
 import moe.nea.firmament.features.world.Route
+import moe.nea.firmament.features.world.RouteRunner
 import moe.nea.firmament.features.world.Sharing
 import moe.nea.firmament.features.world.TemporaryWaypoints
 import moe.nea.firmament.features.world.Waypoints
@@ -186,7 +187,9 @@ object PlacesPage : Page {
 				.also { Places.data.places.add(it) }
 		}
 		pasted = null
-		Window.say(tr("firmament.places.paste.added", "Added ${added.size} places.").string) {
+		val what = if (added.size == 1) tr("firmament.places.paste.added-one", "Added '${added.first().name}'.")
+		else tr("firmament.places.paste.added", "Added ${added.size} places.")
+		Window.say(what.string) {
 			Places.data.places.removeAll(added.toSet())
 			Places.changed()
 		}
@@ -203,7 +206,7 @@ object PlacesPage : Page {
 		Places.changed()
 		pasted = null
 		(MC.screen as? WindowScreen)?.show("routes")
-		Window.say(tr("firmament.places.paste.added-route", "Added '$name', ${stops.size} stops.").string) {
+		Window.say(tr("firmament.places.paste.added-route", "Added '$name', ${RouteRunner.stops(stops.size)}.").string) {
 			Places.data.routes.remove(route)
 			Places.changed()
 		}

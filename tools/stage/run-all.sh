@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Plays every script of this folder in hidden games, three at a time. usage: run-all.sh MOD.jar [--bare] [NAME...]
-# The hidden game lives in ../../../../stage (play.py). Result per script on the last lines, pictures in $STAGE_GAMES/tg-all-NAME/screenshots.
-H=$(dirname "$(readlink -f "$0")"); P=$(readlink -f "$H/../../../../stage/play.py"); export STAGE_GAMES=${STAGE_GAMES:-$(dirname "$P")/games}
+# The hidden game is stage/play.py in a folder beside or above this project. Result per script on the last lines, pictures in $STAGE_GAMES/tg-all-NAME/screenshots.
+H=$(dirname "$(readlink -f "$0")"); P=; d=$H; while [ -z "$P" ] && [ "$d" != / ]; do d=$(dirname "$d"); [ -f "$d/stage/play.py" ] && P=$(readlink -f "$d/stage/play.py"); done
+[ -n "$P" ] || { echo "no stage/play.py beside this project"; exit 2; }; export STAGE_GAMES=${STAGE_GAMES:-$(dirname "$P")/games}
 J=$(readlink -f "$1"); shift; X=(); [ "${1:-}" = --bare ] && { X=(--bare); shift; }
 A=(places storage chat commands core items pack chat-ring window window-sizes window-narrow window-taken window-title); [ $# -gt 0 ] && A=("$@")
 one() {

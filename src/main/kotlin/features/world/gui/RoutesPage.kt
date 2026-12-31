@@ -103,7 +103,7 @@ object RoutesPage : Page {
 			else tr("firmament.places.warp.hint", "Warps you there, then shows the way.").string,
 			enabled = route.stops.isNotEmpty(),
 		) { start(route) }
-		val detail = tr("firmament.routes.detail", "${route.stops.size} stops").string +
+		val detail = RouteRunner.stops(route.stops.size) +
 			if (route.island.isEmpty()) "" else "   $where"
 		return ListRow(
 			route.name, route.name, detail,
@@ -146,8 +146,8 @@ object RoutesPage : Page {
 			line += ListRow(
 				"${route.name} stop ${at + 1}", "${at + 1}", "${stop.x} ${stop.y} ${stop.z}",
 				listOf(
-					RowButton("↑", tr("firmament.routes.up", "Earlier").string, enabled = at > 0) { move(at, at - 1) },
-					RowButton("↓", tr("firmament.routes.down", "Later").string, enabled = at < route.stops.lastIndex) { move(at, at + 1) },
+					RowButton("↑", tr("firmament.routes.up", "Move it up").string, enabled = at > 0) { move(at, at - 1) },
+					RowButton("↓", tr("firmament.routes.down", "Move it down").string, enabled = at < route.stops.lastIndex) { move(at, at + 1) },
 					PlacesPage.deleteButton {
 						Places.changed()
 						route.stops.removeAt(at)

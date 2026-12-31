@@ -133,6 +133,7 @@ class PlacesTest {
 		assertEquals("$save saves the spot you stand on. $send sends it.", PlacesPage.hint())
 		RouteRunner.record()
 		assertEquals("New route: 0 stops. $save adds a stop here. $window finishes.", RouteRunner.topLine()?.first)
+		assertEquals("1 stop", RouteRunner.stops(1))
 		NavigationHelper.targetWaypoint = NavigableWaypoint.Spot("Barn", BlockPos.ZERO, SkyBlockIsland.GARDEN, Places.BLUE)
 		assertEquals("Barn is in the Garden. Press $window, then Warp.", NavigationHelper.topLine()?.first)
 	}

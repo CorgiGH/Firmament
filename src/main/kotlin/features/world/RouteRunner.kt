@@ -72,11 +72,15 @@ object RouteRunner {
 		Note.show(tr("firmament.places.route.added", "Stop ${route.stops.size} added").string)
 	}
 
+	fun stops(count: Int): String =
+		if (count == 1) tr("firmament.places.route.one-stop", "1 stop").string
+		else tr("firmament.places.route.stops", "$count stops").string
+
 	fun finishRecording() {
 		val route = recording ?: return
 		recording = null
 		if (route.stops.isEmpty()) return
-		Window.say(tr("firmament.places.route.saved", "Saved '${route.name}', ${route.stops.size} stops.").string) {
+		Window.say(tr("firmament.places.route.saved", "Saved '${route.name}', ${stops(route.stops.size)}.").string) {
 			Places.data.routes.remove(route)
 			Places.changed()
 		}
@@ -114,7 +118,7 @@ object RouteRunner {
 	fun topLine(): Pair<String, Int>? {
 		recording?.let { route ->
 			return listOfNotNull(
-				tr("firmament.places.route.recording", "New route: ${route.stops.size} stops."),
+				tr("firmament.places.route.recording", "New route: ${stops(route.stops.size)}."),
 				Places.TConfig.saveKey.named { tr("firmament.places.route.recording.add", "$it adds a stop here.") },
 				WindowKey.key.named { tr("firmament.places.route.recording.finish", "$it finishes.") }
 					?: tr("firmament.places.route.recording.finish-no-key", "Open the window to finish."),
