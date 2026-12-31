@@ -23,7 +23,7 @@ data class SavedKeyBinding(
 			return false
 		val mods = InputModifiers.current()
 			.without(InputModifiers.ofKey(button))
-		return mods.matches(this.modifiers, atLeast)
+		return this.modifiers.matches(mods, atLeast)
 	}
 
 	override fun toString(): String {

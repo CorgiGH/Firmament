@@ -33,19 +33,20 @@ import moe.nea.firmament.util.tr
 object Waypoints {
 	@Subscribe
 	fun onKey(event: WorldKeyboardEvent) {
-		val save = event.matches(Places.TConfig.saveKey)
-		if (!save && !event.matches(Places.TConfig.sendKey)) return
+		val keys = listOf(Places.TConfig.saveKey, Places.TConfig.sendKey)
+		// Shift and Ctrl are held for sneaking and sprinting, so the keys work with them too
+		val key = keys.find { event.matches(it) } ?: keys.find { event.matches(it, atLeast = true) } ?: return
 		if (MC.screen != null || !SBData.isOnSkyblock) return
 		// Keeps the U of Shift+U from opening the window as well.
 		event.cancel()
-		if (save) saveHere() else Sharing.here()?.let(Sharing::send)
+		if (key == Places.TConfig.saveKey) saveHere() else Sharing.here()?.let(Sharing::send)
 	}
 
 	/** Whether pressing [key] in the world sends the spot right now. */
 	fun sendsWith(key: InputConstants.Key): Boolean {
 		val binding = Places.TConfig.sendKey
 		return MC.screen == null && SBData.isOnSkyblock && binding.button.toInputKey() == key
-			&& binding.modifiers.matches(InputModifiers.current(), false)
+			&& binding.modifiers.matches(InputModifiers.current(), atLeast = true)
 	}
 
 	/** Saves the spot the player stands on, or adds it to the route being recorded. */
