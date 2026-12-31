@@ -7,6 +7,7 @@ import kotlinx.serialization.serializer
 import kotlin.io.path.copyTo
 import kotlin.io.path.exists
 import net.minecraft.core.BlockPos
+import net.minecraft.network.chat.Component
 import moe.nea.firmament.util.center
 import moe.nea.firmament.gui.config.storage.FirmamentConfigLoader
 import moe.nea.firmament.keybindings.InputModifiers
@@ -139,3 +140,6 @@ object Places {
 
 	fun skyBlockIsland(island: String) = SkyBlockIsland.forMode(island)
 }
+
+/** A text that names this key, or null while the player has none. Then other words are needed. */
+inline fun SavedKeyBinding.named(text: (key: String) -> Component): Component? = if (isBound) text(toString()) else null

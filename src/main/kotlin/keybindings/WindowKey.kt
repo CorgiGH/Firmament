@@ -8,6 +8,7 @@ import moe.nea.firmament.Firmament
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ClientInitEvent
 import moe.nea.firmament.events.TickEvent
+import moe.nea.firmament.features.world.NavigationHelper
 import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.util.MC
 
@@ -36,6 +37,6 @@ object WindowKey {
 	fun onTick(event: TickEvent) {
 		var isPressed = false
 		while (mapping.consumeClick()) isPressed = true
-		if (isPressed && MC.screen == null) Window.open()
+		if (isPressed && MC.screen == null) Window.open(if (NavigationHelper.startsWithWarp) "places" else null)
 	}
 }

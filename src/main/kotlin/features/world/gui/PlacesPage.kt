@@ -11,6 +11,7 @@ import moe.nea.firmament.features.world.Route
 import moe.nea.firmament.features.world.Sharing
 import moe.nea.firmament.features.world.TemporaryWaypoints
 import moe.nea.firmament.features.world.Waypoints
+import moe.nea.firmament.features.world.named
 import moe.nea.firmament.gui.window.Kind
 import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
@@ -35,10 +36,15 @@ object PlacesPage : Page {
 	private var focusName = false
 	private var pasted: PlaceText.Pasted? = null
 
-	override fun hint(): String = tr(
-		"firmament.places.hint",
-		"${Places.TConfig.saveKey} saves the spot you stand on. ${Places.TConfig.sendKey} sends it.",
-	).string
+	override fun hint(): String {
+		val save = Places.TConfig.saveKey.named { tr("firmament.places.hint.save", "$it saves the spot you stand on.") }
+		val send = Places.TConfig.sendKey.named {
+			if (save != null) tr("firmament.places.hint.send", "$it sends it.")
+			else tr("firmament.places.hint.send-only", "$it sends the spot you stand on.")
+		}
+		return listOfNotNull(save, send).joinToString(" ") { it.string }
+			.ifEmpty { tr("firmament.places.hint.no-keys", "Under Keys you can pick keys for saving and sending your spot.").string }
+	}
 
 	/** Opens the row of [place] for typing, with the cursor in its name. */
 	fun edit(place: Place) {
@@ -73,7 +79,7 @@ object PlacesPage : Page {
 		ClipboardUtils.setTextContent(text)
 		val said = tr(
 			"firmament.places.copied",
-			"Copied $stops stops. Paste it to your friend in Discord. Your friend presses U, then Paste.",
+			"Copied $stops stops. Paste it in Discord. Your friend opens Places and presses Paste.",
 		).string
 		Window.say(said)
 		if (MC.screen == null) MC.sendChat(Component.literal(said))
@@ -125,8 +131,7 @@ object PlacesPage : Page {
 		ui.button(stop, right, y, hint = tr("firmament.places.stop.hint", "Takes the beam and the line away.").string) {
 			NavigationHelper.targetWaypoint = null
 		}
-		val elsewhere = !Places.onIsland(target.island.locrawMode)
-		if (elsewhere && target.canWarp) {
+		if (NavigationHelper.startsWithWarp) {
 			val warp = tr("firmament.places.warp", "Warp").string
 			right -= ui.width(warp) + 16
 			ui.button(warp, right, y) {
@@ -213,10 +218,9 @@ object PlacesPage : Page {
 			.sortedWith(compareBy<Place> { PlaceText.islandName(it.island) }.thenBy { listed(it).name })
 		val spots = TemporaryWaypoints.spots.toList()
 		if (all.isEmpty() && spots.isEmpty()) {
-			return ui.wrapped(
-				tr("firmament.places.empty", "Nothing saved yet. Stand on a good spot and press ${Places.TConfig.saveKey}.").string,
-				x, line + 6, width,
-			) + 6
+			val text = Places.TConfig.saveKey.named { tr("firmament.places.empty", "Nothing saved yet. Stand on a good spot and press $it.") }
+				?: tr("firmament.places.empty.no-key", "Nothing saved yet. Stand on a good spot and press Save this spot.")
+			return ui.wrapped(text.string, x, line + 6, width) + 6
 		}
 		if (here.isNotEmpty()) {
 			val where = if (Places.island.isEmpty()) "" else ": " + PlaceText.islandName(Places.island)

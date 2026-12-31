@@ -14,6 +14,7 @@ import moe.nea.firmament.events.SkyblockServerUpdateEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
 import moe.nea.firmament.gui.window.Theme
+import moe.nea.firmament.keybindings.WindowKey
 import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.CommonSoundEffects
 import moe.nea.firmament.util.FirmFormatters
@@ -112,8 +113,13 @@ object NavigationHelper {
         )
     }
 
+    /** Whether the way begins with a warp. The button for that stands on the Places page, which the window key opens then. */
+    val startsWithWarp: Boolean
+        get() = targetWaypoint?.let { SBData.isOnSkyblock && !Places.onIsland(it.island.locrawMode) && it.canWarp } == true
+
     /** The one line at the top that says where to. Null while nothing is shown. */
     fun topLine(): Pair<String, Int>? {
+        if (!SBData.isOnSkyblock) return null
         val tp = targetWaypoint ?: return RouteRunner.topLine()
         val island = tp.island.locrawMode
         if (Places.isHere(island, tp.lobby)) {
@@ -128,8 +134,9 @@ object NavigationHelper {
             tr("firmament.places.visit", "${tp.name} is on their own island. Visit them to get there.")
         } else if (Places.onIsland(island)) {
             tr("firmament.places.other-lobby", "${tp.name} is in another $where lobby. Ask for a party warp.")
-        } else if (tp.canWarp) {
-            tr("firmament.places.other-island", "${tp.name} is in the $where. Press U to warp.")
+        } else if (startsWithWarp) {
+            WindowKey.key.named { tr("firmament.places.other-island", "${tp.name} is in the $where. Press $it, then Warp.") }
+                ?: tr("firmament.places.other-island.no-key", "${tp.name} is in the $where. Open Places to warp.")
         } else {
             val portal = nextTeleporter
             if (portal != null) {

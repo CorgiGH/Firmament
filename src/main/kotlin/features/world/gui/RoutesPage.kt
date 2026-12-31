@@ -6,6 +6,7 @@ import moe.nea.firmament.features.world.Places
 import moe.nea.firmament.features.world.Route
 import moe.nea.firmament.features.world.RouteRunner
 import moe.nea.firmament.features.world.asPositionView
+import moe.nea.firmament.features.world.named
 import moe.nea.firmament.gui.window.Kind
 import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
@@ -39,8 +40,10 @@ object RoutesPage : Page {
 
 	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
 		val new = tr("firmament.routes.new", "New route").string
-		val newWidth = ui.width(new) + 12
-		ui.button(new, x, y, newWidth, kind = Kind.MAIN, hint = tr("firmament.routes.new.hint", "Walk it and press ${Places.TConfig.saveKey} at every stop.").string) {
+		val saveKey = Places.TConfig.saveKey
+		val howTo = saveKey.named { tr("firmament.routes.new.hint", "Walk it and press $it at every stop.") }
+			?: tr("firmament.routes.new.no-key", "First pick a key for saving a spot under Keys. It sets the stops.")
+		ui.button(new, x, y, enabled = saveKey.isBound, kind = Kind.MAIN, hint = howTo.string) {
 			MC.screen = null
 			RouteRunner.record()
 		}
@@ -53,10 +56,9 @@ object RoutesPage : Page {
 			var line = start
 			val routes = Places.data.routes
 			if (routes.isEmpty()) {
-				line += inner.wrapped(
-					tr("firmament.routes.empty", "No routes yet. Press New route and set the stops with ${Places.TConfig.saveKey}, or paste one.").string,
-					x, line + 6, w,
-				) + 6
+				val text = saveKey.named { tr("firmament.routes.empty", "No routes yet. Press New route and set the stops with $it, or paste one.") }
+					?: tr("firmament.routes.empty.no-key", "No routes yet. Paste one, or first pick a key for saving a spot under Keys. It sets the stops of a new route.")
+				line += inner.wrapped(text.string, x, line + 6, w) + 6
 			}
 			// This island first
 			for (route in routes.sortedBy { !Places.onIsland(it.island) }) line += routeRow(inner, route, x, line, w)
