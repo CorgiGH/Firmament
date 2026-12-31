@@ -364,9 +364,7 @@ object PlacesPage : Page {
 			listOf(
 				goButton(target),
 				RowButton(tr("firmament.places.keep", "Save").string, tr("firmament.places.keep.hint", "Adds it to your places.").string) {
-					val place = TemporaryWaypoints.save(spot)
-					TemporaryWaypoints.remove(spot)
-					Window.say(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
+					Window.say(TemporaryWaypoints.save(spot))
 				},
 				deleteButton { TemporaryWaypoints.remove(spot) },
 			),
@@ -407,8 +405,9 @@ object PlacesPage : Page {
 				listOf(
 					goButton(target),
 					RowButton(tr("firmament.places.keep", "Save").string) {
-						val place = Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
-						Window.say(tr("firmament.places.saved-short", "Saved '${place.name}'").string)
+						val known = Places.at(pos)
+						val place = known ?: Places.add(Places.suggestName(), Places.GREEN, pos, Places.island, Places.lobby)
+						Window.say(Places.savedText(place, isNew = known == null))
 					},
 					RowButton(tr("firmament.places.send", "Send").string) {
 						Sharing.send(Sharing.Outgoing("Spot", pos, Places.island, Places.server))

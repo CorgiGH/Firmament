@@ -18,6 +18,7 @@ import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.DataHolder
 import moe.nea.firmament.util.data.ManagedConfig
+import moe.nea.firmament.util.tr
 
 @Serializable
 data class Place(
@@ -113,6 +114,11 @@ object Places {
 	fun byId(id: Int): Place? = data.places.find { it.id == id }
 
 	fun at(pos: BlockPos): Place? = data.places.find { it.pos == pos && isHere(it.island, it.lobby) }
+
+	/** What to say after somebody pressed Save. [isNew] is false when the spot was one of the places before. */
+	fun savedText(place: Place, isNew: Boolean): String =
+		if (isNew) tr("firmament.places.saved-short", "Saved '${place.name}'").string
+		else tr("firmament.places.already", "Already saved as '${place.name}'").string
 
 	/** The name a new spot at the player gets: the area of the scoreboard. */
 	fun suggestName(): String {
