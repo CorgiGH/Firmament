@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import moe.nea.firmament.features.inventory.CraftingOverlay
 import moe.nea.firmament.features.inventory.JunkHighlighter
+import moe.nea.firmament.features.inventory.PetParser
 import moe.nea.firmament.features.inventory.SlotLocking
 import moe.nea.firmament.features.inventory.SlotLocking.Tap
 import moe.nea.firmament.features.inventory.buttons.InventoryButton
@@ -14,6 +15,7 @@ import moe.nea.firmament.features.inventory.buttons.InventoryButtonTemplates
 import moe.nea.firmament.features.inventory.buttons.InventoryButtons
 import moe.nea.firmament.features.inventory.storageoverlay.StorageLayout
 import moe.nea.firmament.gui.window.Window
+import moe.nea.firmament.test.FirmTestBootstrap
 import moe.nea.firmament.test.testutil.EnglishTexts
 
 class StorageAndInventoryTest {
@@ -135,5 +137,13 @@ class StorageAndInventoryTest {
 			assertTrue(y - 3 >= 0 && y + 11 <= height - 23, "$height")
 			assertTrue(y + 11 <= top - 28 || y - 3 >= top + 166 + 28, "$height")
 		}
+	}
+
+	/** With no highest level a full pet showed how far it is to one level more: 0/0, NaN%. */
+	@Test
+	fun petFromTheChatKnowsItsHighestLevel() {
+		FirmTestBootstrap.bootstrapMinecraft()
+		assertEquals(100, PetParser.parsePetChatMessage("Black Cat", "6", 100)?.maxLevel)
+		assertEquals(200, PetParser.parsePetChatMessage("Golden Dragon", "6", 100)?.maxLevel)
 	}
 }

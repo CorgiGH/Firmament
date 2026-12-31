@@ -55,7 +55,7 @@ object PetParser {
 			name,
 			petRarity,
 			level,
-			-1,
+			maxLevel,
 			expLadder,
 			currentExp,
 			expForNextLevel,

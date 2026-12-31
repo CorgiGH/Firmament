@@ -51,7 +51,7 @@ object PetFeatures {
 			"pet-overlay-hud", 200, 36,
 			sample = { draw(it, this, lines(example), ItemStack(Items.ENDER_EYE)) }
 		) {
-			Vector2i()
+			Vector2i(4, 14)
 		}
 		val petOverlayHudStyle by choice("pet-overlay-hud-style") { PetOverlayHudStyles.PLAIN_NO_BACKGROUND }
 	}
@@ -289,7 +289,7 @@ object PetFeatures {
 				)
 				lines.add(
 					Component.literal(
-						"" + ChatFormatting.YELLOW + "Required L100: ${shortFormat(pet.totalExp)}" +
+						"" + ChatFormatting.YELLOW + "Required L${pet.maxLevel}: ${shortFormat(pet.totalExp)}" +
 							ChatFormatting.GOLD + "/" + ChatFormatting.YELLOW +
 							"${shortFormat(pet.expForMax)} " + ChatFormatting.GOLD +
 							"(${formatPercent(pet.totalExp / pet.expForMax)})"
@@ -300,7 +300,7 @@ object PetFeatures {
 				lines.add(Component.literal(
 					"" + ChatFormatting.AQUA + ChatFormatting.BOLD + "MAX LEVEL"
 				))
-				lines.add(Component.literal(
+				if (pet.overflowExp > 0) lines.add(Component.literal(
 					"" + ChatFormatting.GOLD + "+" + ChatFormatting.YELLOW + "${shortFormat(pet.overflowExp)} XP"
 				))
 			}
@@ -323,7 +323,7 @@ object PetFeatures {
 				)
 				lines.add(
 					Component.literal(
-						"Required L100: ${shortFormat(pet.totalExp)}/${shortFormat(pet.expForMax)} " +
+						"Required L${pet.maxLevel}: ${shortFormat(pet.totalExp)}/${shortFormat(pet.expForMax)} " +
 							"(${formatPercent(pet.totalExp / pet.expForMax)})"
 					)
 				)
@@ -332,7 +332,7 @@ object PetFeatures {
 				lines.add(Component.literal(
 					"MAX LEVEL"
 				))
-				lines.add(Component.literal(
+				if (pet.overflowExp > 0) lines.add(Component.literal(
 					"+${shortFormat(pet.overflowExp)} XP"
 				))
 			}
