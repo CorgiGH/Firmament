@@ -2,7 +2,9 @@ package moe.nea.firmament.test.features.world
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import moe.nea.firmament.features.world.PlaceText
 import moe.nea.firmament.features.world.PlaceText.Channel
 import moe.nea.firmament.features.world.PlaceText.Position
@@ -34,8 +36,9 @@ class PlaceTextTest {
 		check("Guild > [MVP+] Friend [GM]: hi", Channel.GUILD, "Friend")
 		check("[123] ✫ [MVP+] Friend: hi", Channel.PUBLIC, "Friend")
 		check("Friend: hi", Channel.PUBLIC, "Friend")
-		for (line in listOf("[NPC] Jerry: hi", "[SBO] Mob: here", "no colon here", "Party Finder > x joined: no"))
-			assertNull(PlaceText.chatLine(line), line)
+		for (line in listOf(
+			"[NPC] Jerry: hi", "[SBO] Mob: here", "no colon here", "Party Finder > x joined: no", "From stash: Ender Pearl",
+		)) assertNull(PlaceText.chatLine(line), line)
 	}
 
 	@Test
@@ -68,6 +71,29 @@ class PlaceTextTest {
 		assertEquals("x: 1, y: 2, z: 3 | Spot (Glacite Mineshafts mini1A)", lobby)
 		assertEquals("mini1A", PlaceText.spotIn(lobby)!!.lobby)
 		assertEquals("mineshaft", PlaceText.spotIn(lobby)!!.island)
+		// Everybody has a private island, the lobby says whose it is
+		val own = PlaceText.message(1, 2, 3, "Spot", "dynamic", "mini1A")
+		assertEquals("x: 1, y: 2, z: 3 | Spot (Private Island mini1A)", own)
+		assertEquals("mini1A", PlaceText.spotIn(own)!!.lobby)
+	}
+
+	@Test
+	fun islandsHaveTheirNamesOfToday() {
+		for ((mode, name) in listOf(
+			"mining_1" to "Golemforge", "foraging_2" to "Moonglade Marsh", "foraging_3" to "Torrhus Canyon",
+			"lotus_atoll" to "Lotus Atoll", "safari" to "Safari",
+		)) {
+			assertEquals(name, PlaceText.islandName(mode))
+			assertEquals(mode, PlaceText.islandMode(name))
+		}
+		assertEquals("mining_1", PlaceText.islandMode("Gold Mine"))
+		assertEquals("foraging_2", PlaceText.islandMode("Galatea"))
+	}
+
+	@Test
+	fun nothingInANameGetsThePlayerThrownOut() {
+		val message = PlaceText.message(1, 2, 3, "a\tb\nc\u007Fd§ce", "hub", null)
+		assertEquals("x: 1, y: 2, z: 3 | a b c de (Hub)", message)
 	}
 
 	@Test
@@ -80,6 +106,20 @@ class PlaceTextTest {
 	}
 
 	@Test
+	fun ownCodeOfAStranger() {
+		val stops = listOf(
+			PlaceText.PastedStop(1, 2, 3, "a|b\n" + "c".repeat(100), "come to my discord"),
+			PlaceText.PastedStop(4, 5, 6, " ", "an_island_of_2027"),
+		)
+		val pasted = PlaceText.paste(PlaceText.share(PlaceText.Shared(stops, "\tGems")))!!
+		assertEquals("ab " + "c".repeat(37), pasted.stops[0].name)
+		assertNull(pasted.stops[0].island)
+		assertNull(pasted.stops[1].name)
+		assertEquals("an_island_of_2027", pasted.stops[1].island)
+		assertEquals("Gems", pasted.route)
+	}
+
+	@Test
 	fun oldFirmamentCode() {
 		val json = """FIRM_WAYPOINTS/{"label":"Gems","id":"a","isRelativeTo":"the door","waypoints":[{"x":1,"y":2,"z":3}],"isOrdered":true}"""
 		val pasted = PlaceText.paste(java.util.Base64.getEncoder().encodeToString(json.toByteArray()))!!
@@ -87,6 +127,12 @@ class PlaceTextTest {
 		assertEquals(listOf(PlaceText.PastedStop(1, 2, 3)), pasted.stops)
 		assertEquals("Gems", pasted.route)
 		assertEquals(true, pasted.relative)
+	}
+
+	@Test
+	fun codeWithThousandsOfListsInEachOther() {
+		val json = """FIRM_WAYPOINTS/{"waypoints":${"[".repeat(100_000)}"""
+		assertNull(PlaceText.paste(java.util.Base64.getEncoder().encodeToString(json.toByteArray())))
 	}
 
 	@Test
@@ -124,6 +170,18 @@ class PlaceTextTest {
 		assertNull(PlaceText.paste(""))
 	}
 
+	@Test
+	fun manySpacesTakeNoTime() {
+		val spaces = " ".repeat(3000)
+		assertTimeoutPreemptively(Duration.ofSeconds(5)) {
+			assertNull(PlaceText.paste("a${spaces}b"))
+			assertEquals(
+				listOf(PlaceText.PastedStop(1, 2, 3, "Gold vein")),
+				PlaceText.paste("Gold${spaces}vein:${spaces}1,${spaces}2${spaces}3$spaces")!!.stops,
+			)
+		}
+	}
+
 	private val route = listOf(Position(0, 0, 0), Position(10, 0, 0), Position(20, 0, 0), Position(30, 0, 0))
 
 	private fun next(index: Int, x: Double) = PlaceText.nextStop(route, index, x, 0.0, 0.5)
@@ -155,6 +213,11 @@ class PlaceTextTest {
 	fun names() {
 		assertEquals("Royal Mines", PlaceText.areaName(listOf("12/30", " §ignored", " ⏣ Royal Mines\uD83C\uDF81")))
 		assertNull(PlaceText.areaName(listOf("Purse: 5")))
+		// Since December 2026 the sign is a picture of Hypixel's own, and goals further down have it too
+		val goal = "\uE067 Talk to the King"
+		assertEquals("The Forge", PlaceText.areaName(listOf("12/31/26 m77AB", "Winter 13th", " 7:50am ☀", " \uE067 The Forge", goal)))
+		assertEquals("Village", PlaceText.areaName(listOf("12/31/26 m77AB", "Winter 13th", "10:50pm ☽", "Village", goal)))
+		assertEquals("Wizard Tower", PlaceText.areaName(listOf("12/31/26 m77AB", "", " ф Wizard Tower", "Motes: 5")))
 		assertEquals("Royal Mines", PlaceText.freeName("Royal Mines", emptyList()))
 		assertEquals("Royal Mines 2", PlaceText.freeName("Royal Mines", listOf("Royal Mines")))
 		assertEquals("Spot 1", PlaceText.freeName("Spot", emptyList(), numberFirst = true))

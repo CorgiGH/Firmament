@@ -30,11 +30,13 @@ object TemporaryWaypoints {
 		val pos: BlockPos,
 		val island: String,
 		val lobby: String?,
+		val needsVisit: Boolean = false,
 		val since: TimeMark = TimeMark.now(),
 	) {
 		val label get() = if (name == null) sender else "$sender: $name"
 
-		fun waypoint() = NavigableWaypoint.Spot(label, pos, Places.skyBlockIsland(island), Places.YELLOW, lobby)
+		fun waypoint() =
+			NavigableWaypoint.Spot(label, pos, Places.skyBlockIsland(island), Places.YELLOW, lobby, needsVisit)
 	}
 
 	val spots = mutableListOf<FriendSpot>()
@@ -66,13 +68,17 @@ object TemporaryWaypoints {
 				Sharing.wroteWith(chat.name)
 		}
 		val (chat, found) = read(line) ?: return
+		val onOwnIsland = found.island in PlaceText.ownIslands
+		// The members of a co-op share one island
+		val sharesIsland = onOwnIsland && chat.channel == PlaceText.Channel.COOP
 		val spot = FriendSpot(
 			++lastId,
 			chat.name,
 			found.name,
 			BlockPos(found.position.x, found.position.y, found.position.z),
 			found.island ?: Places.island,
-			found.lobby,
+			found.lobby.takeUnless { sharesIsland },
+			needsVisit = onOwnIsland && !sharesIsland,
 		)
 		offered[spot.id] = spot
 		if (offered.size > 50) offered.remove(offered.keys.first())

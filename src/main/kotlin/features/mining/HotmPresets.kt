@@ -1,5 +1,6 @@
 package moe.nea.firmament.features.mining
 
+import me.shedaniel.math.Rectangle
 import kotlinx.serialization.Serializable
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.Screens
@@ -17,6 +18,7 @@ import moe.nea.firmament.commands.thenExecute
 import moe.nea.firmament.events.ChestInventoryUpdateEvent
 import moe.nea.firmament.events.ClientInitEvent
 import moe.nea.firmament.events.CommandEvent
+import moe.nea.firmament.events.HandledScreenPushREIEvent
 import moe.nea.firmament.events.ScreenChangeEvent
 import moe.nea.firmament.events.ScreenRenderPostEvent
 import moe.nea.firmament.events.SlotRenderEvents
@@ -34,7 +36,7 @@ import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
 import moe.nea.firmament.util.useMatch
 
-/** Copies a Heart of the Mountain tree and lights up the one a friend copied. Two buttons above the menu. */
+/** Copies a Heart of the Mountain tree and lights up the one a friend copied. Two buttons left of the menu. */
 object HotmPresets {
 	val SHARE_PREFIX = "FIRMHOTM/"
 
@@ -101,18 +103,28 @@ object HotmPresets {
 		}
 	}
 
-	private fun addButtons(screen: AbstractContainerScreen<*>) {
+	/** Above the menu and right beside it stand the player's own buttons, and above it the tabs of Skyblocker. */
+	private fun buttonPlace(screen: AbstractContainerScreen<*>): Rectangle {
 		val handled = screen.castAccessor()
-		val left = handled.x_Firmament
-		val y = (handled.y_Firmament - 20).coerceAtLeast(2)
+		return Rectangle((handled.x_Firmament - 122).coerceAtLeast(2), handled.y_Firmament, 100, 38)
+	}
+
+	private fun addButtons(screen: AbstractContainerScreen<*>) {
+		val place = buttonPlace(screen)
 		val copy = Button.builder(tr("firmament.hotm.copy", "Copy my tree")) { copyTree() }
-			.bounds(left, y, 74, 18).build()
+			.bounds(place.x, place.y, place.width, 18).build()
 		val friend = Button.builder(friendLabel()) { button ->
 			toggleFriend()
 			button.message = friendLabel()
-		}.bounds(left + 76, y, handled.backgroundWidth_Firmament - 76, 18).build()
+		}.bounds(place.x, place.y + 20, place.width, 18).build()
 		Screens.getWidgets(screen).add(copy)
 		Screens.getWidgets(screen).add(friend)
+	}
+
+	/** Keeps the favourite items of the item list away from the buttons. */
+	@Subscribe
+	fun onRectangles(event: HandledScreenPushREIEvent) {
+		if (event.screen == openTree) event.block(buttonPlace(event.screen))
 	}
 
 	private fun friendLabel(): Component =
@@ -170,7 +182,11 @@ object HotmPresets {
 			&& screen.menu.slots.any { tierRegex.matcher(it.item.accessor().displayNameAccordingToNbt.unformattedString).matches() }
 		) {
 			copyOnOpen = TimeMark.farPast()
-			copyTree()
+			val read = Reading()
+			read.read(screen)
+			// The rest of a longer tree takes a click on the scroll arrow, and clicks are up to the player
+			if (read.complete) finish(read)
+			else status = tr("firmament.hotm.press-copy", "Press \"Copy my tree\".")
 			return
 		}
 		val since = waiting ?: return

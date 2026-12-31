@@ -51,6 +51,7 @@ object ChatLinks {
 	private val urlRegex = "https?://[^\\s§]+".toRegex()
 	private val imageExtensions = setOf("jpg", "jpeg", "png", "gif")
 	private const val MAX_BYTES = 16 * 1024 * 1024
+	private const val MAX_PIXELS = 4096L * 4096
 
 	/** Where the links in [text] are, without the full stop or bracket that ends a sentence around them. */
 	fun findLinks(text: String): List<IntRange> = urlRegex.findAll(text).mapNotNull { match ->
@@ -74,8 +75,18 @@ object ChatLinks {
 	private fun hasPicture(url: String) =
 		TConfig.imageEnabled && isImageUrl(url) && isHostAllowed(url, TConfig.allowedHosts)
 
+	/** A file of a few bytes can say that it is a picture too big for the memory of any computer. */
+	private fun checkSize(bytes: ByteArray) = ImageIO.createImageInputStream(bytes.inputStream()).use { stream ->
+		val reader = ImageIO.getImageReaders(stream).asSequence().firstOrNull() ?: error("Not a picture")
+		reader.input = stream
+		val pixels = reader.getWidth(0).toLong() * reader.getHeight(0)
+		reader.dispose()
+		check(pixels <= MAX_PIXELS) { "The picture is too big" }
+	}
+
 	/** The game only reads PNG, pictures on the internet are often something else. */
 	fun toPng(bytes: ByteArray): ByteArray {
+		checkSize(bytes)
 		if (bytes.size > 4 && bytes[1] == 'P'.code.toByte() && bytes[2] == 'N'.code.toByte()) return bytes
 		val picture = ImageIO.read(bytes.inputStream()) ?: error("Not a picture")
 		return ByteArrayOutputStream().also { ImageIO.write(picture, "png", it) }.toByteArray()
@@ -93,7 +104,8 @@ object ChatLinks {
 			val texId = Firmament.identifier("dynamic_image_preview${nextTexId.getAndIncrement()}")
 			MC.instance.submit { MC.textureManager.register(texId, DynamicTexture({ texId.path }, image)) }.await()
 			Image(texId, image.width, image.height)
-		} catch (exc: Exception) {
+		} catch (exc: Throwable) {
+			// Whatever is not caught here comes up again while the chat is drawn
 			Firmament.logger.warn("Could not load the picture $url", exc)
 			null
 		}

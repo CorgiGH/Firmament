@@ -6,7 +6,6 @@ import moe.nea.firmament.events.HudRenderEvent
 import moe.nea.firmament.events.TickEvent
 import moe.nea.firmament.events.WorldKeyboardEvent
 import moe.nea.firmament.gui.window.Theme
-import moe.nea.firmament.keybindings.GenericInputButton
 import moe.nea.firmament.keybindings.SavedKeyBinding
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.TimeMark
@@ -24,9 +23,6 @@ object ComboProcessor {
 	var lastInput = TimeMark.farPast()
 	val breadCrumbs = mutableListOf<SavedKeyBinding>()
 
-	/** The key that just did something. While it stays down the game repeats it, which must not send again. */
-	private var held: GenericInputButton? = null
-
 	fun setActions(actions: List<ComboKeyAction>) {
 		rootTrie = KeyComboTrie.fromComboList(actions)
 		reset()
@@ -41,7 +37,6 @@ object ComboProcessor {
 
 	@Subscribe
 	fun onTick(event: TickEvent) {
-		if (held?.isPressed() == false) held = null
 		if (isInputting && lastInput.passedTime() > 3.seconds)
 			reset()
 	}
@@ -65,10 +60,6 @@ object ComboProcessor {
 
 	@Subscribe
 	fun onKeyBinding(event: WorldKeyboardEvent) {
-		if (held?.let(event.action::matches) == true) {
-			event.cancel()
-			return
-		}
 		// Shift and Ctrl are held for sneaking and sprinting, so a plain key works with them too
 		val nextEntry = activeTrie.nodes.entries.find { event.matches(it.key) }
 			?: activeTrie.nodes.entries.find { it.key.modifiers.isEmpty() && event.matches(it.key, atLeast = true) }
@@ -77,7 +68,6 @@ object ComboProcessor {
 			return
 		}
 		event.cancel()
-		held = nextEntry.key.button
 		breadCrumbs.add(nextEntry.key)
 		lastInput = TimeMark.now()
 		isInputting = true

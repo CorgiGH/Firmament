@@ -2,7 +2,7 @@
 # It starts with settings of the original mod: copy core-settings to FOLDER/config/firmament, then play.py --keep --seconds 300.
 # The hidden game draws only a few pictures a second, so a change gets 40 ticks before a picture is taken.
 flat
-board 12/31/26 m77AB| Winter 13th| ⏣ Royal Mines|Purse: 18,820,111
+board 12/31/26 m77AB| Winter 13th| 7:50am ☀|  Royal Mines|Purse: 18,820,111
 give menus/core-tools.json
 wait 200
 
@@ -15,6 +15,8 @@ expect file config/firmament/fixes.json !player-skins
 
 # --- the lines in the lower right corner
 key 5
+run firm timer 5m Pie
+run firm timer 90s
 wait 40
 shot 01-lines
 scale 3

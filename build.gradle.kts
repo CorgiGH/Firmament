@@ -444,6 +444,8 @@ shadowJar.configure { // TODO: can these two shadowJar tasks be merged
 	archiveClassifier.set("")
 	relocate("io.github.moulberry.repo", "moe.nea.firmament.deps.repo")
 	relocate("io.github.notenoughupdates.moulconfig", "moe.nea.firmament.deps.moulconfig")
+	// Its licence is not the one of this mod
+	filesMatching("LICENSE") { name = "LICENSE-MoulConfig" }
 	mergeServiceFiles()
 	transform<FabricModTransform>()
 }
@@ -463,6 +465,7 @@ tasks.processResources {
 	filesMatching("**/fabric.mod.json") {
 		expand(*replacements.toTypedArray())
 	}
+	from("LICENSES/GPL-3.0-or-later.txt") { rename { "LICENSE-$it" } }
 	exclude("**/*.license")
 	from(tasks.scanLicenses) // TODO: reinstate this
 	from(collectTranslations) {

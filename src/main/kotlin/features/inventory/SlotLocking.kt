@@ -591,11 +591,13 @@ object SlotLocking {
 			tr("firmament.slot-locking.hint-links", "Hold $keyName and drag to your hotbar: link two slots.").string
 	}
 
-	/** Where the hint starts: under the inventory and whatever other mods put around it. */
+	/** Where the hint starts: under the inventory and whatever other mods put around it, but not under an item list on the right. */
 	private fun hintPlace(screen: InventoryScreen, text: String): Pair<Int, Int> {
 		val accessor = screen.castAccessor()
+		val width = MC.font.width(text)
+		val right = accessor.x_Firmament + accessor.backgroundWidth_Firmament
 		val below = accessor.y_Firmament + accessor.backgroundHeight_Firmament + 32
-		return (screen.width - MC.font.width(text) - 14) / 2 to minOf(below, screen.height - 12)
+		return minOf((screen.width - width - 14) / 2, right - width - 18).coerceAtLeast(6) to minOf(below, screen.height - 12)
 	}
 
 	/** Drawn with the slots, so that the text of an item lies on top of it. */

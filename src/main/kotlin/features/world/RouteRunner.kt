@@ -25,7 +25,7 @@ object RouteRunner {
 	var index = 0
 		private set
 
-	/** The route Shift+U adds stops to, until the window is opened. */
+	/** The route Shift+U adds stops to, until the window is opened. It is saved from its first stop on. */
 	var recording: Route? = null
 		private set
 
@@ -57,13 +57,15 @@ object RouteRunner {
 		NavigationHelper.targetWaypoint = null
 		stop()
 		val name = PlaceText.freeName("Route", Places.data.routes.map { it.name }, numberFirst = true)
-		recording = Route(0, name, Places.island)
+		recording = Route(Places.nextRouteId(), name, Places.island)
 	}
 
 	fun addStop(pos: BlockPos) {
 		val route = recording ?: return
 		val stop = PlaceText.Position(pos.x, pos.y, pos.z)
 		if (route.stops.lastOrNull() == stop) return
+		Places.changed()
+		if (route.stops.isEmpty()) Places.data.routes.add(route)
 		route.stops.add(stop)
 		CommonSoundEffects.playDing()
 		Note.show(tr("firmament.places.route.added", "Stop ${route.stops.size} added").string)
@@ -73,9 +75,6 @@ object RouteRunner {
 		val route = recording ?: return
 		recording = null
 		if (route.stops.isEmpty()) return
-		route.id = Places.nextRouteId()
-		Places.data.routes.add(route)
-		Places.changed()
 		Window.say(tr("firmament.places.route.saved", "Saved '${route.name}', ${route.stops.size} stops.").string) {
 			Places.data.routes.remove(route)
 			Places.changed()

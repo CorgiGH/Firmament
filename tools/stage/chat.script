@@ -1,7 +1,7 @@
 # chat and commands, timers, mining, events
 flat
 island mining_3 mini12A
-board 12/30/26 m12A| Winter 12th| ⏣ Royal Mines|Purse: 18,820,111
+board 12/30/26 m12A| Winter 12th| 7:50am ☀|  Royal Mines|Purse: 18,820,111
 wait 20
 
 # links, /join, timers
@@ -95,12 +95,25 @@ clear
 key v down
 wait 5
 shot 07-wheel
-mouse 80% 50%
+turn 60 0
 wait 5
 shot 08-wheel-chosen
 key v up
 wait 5
-labels
+expect sent /pets
+
+# and while sneaking
+clear
+key shift down
+key v down
+wait 5
+turn 60 0
+wait 5
+shot 08b-wheel-sneaking
+key v up
+wait 5
+key shift up
+expect sent /pets
 
 # search and delete with undo
 run firm commands
@@ -148,6 +161,15 @@ wait 5
 menu menus/hotm.json
 wait 10
 shot 16-hotm-friend
+close
+# the command only opens the menu, the rest is up to the player
+clear
+run firm exporthotm
+wait 5
+expect sent /hotm
+menu menus/hotm.json
+wait 10
+shot 16b-hotm-by-command
 close
 
 # events

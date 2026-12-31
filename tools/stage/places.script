@@ -1,6 +1,6 @@
 # places, friends' spots, routes and people
 flat
-board 12/31/26 m77AB| Winter 13th| ⏣ Royal Mines|Purse: 18,820,111
+board 12/31/26 m77AB| Winter 13th| 7:50am ☀|  Royal Mines|Purse: 18,820,111
 wait 40
 island mining_3 mini12A
 wait 100
@@ -55,6 +55,9 @@ shot 06-deleted-undo
 click 270 452
 wait 40
 expect file config/firmament/storage/places.json "home"
+# what comes back from the stash is nobody to write to
+say From stash: Ender Pearl
+wait 5
 # send without a party
 clear
 hit "Send my spot"
@@ -73,6 +76,14 @@ key o
 wait 10
 expect sent pc x: 8, y: 100, z: -12 | Royal Mines (Dwarven Mines)
 shot 08-sent-party
+# O works while sneaking too
+wait 40
+clear
+key shift down
+key o
+wait 5
+key shift up
+expect sent pc x: 8, y: 100, z: -12 | Royal Mines (Dwarven Mines)
 # search
 run firm places
 wait 10
@@ -138,8 +149,10 @@ wait 10
 server tp @a 6 100 8 0 10
 wait 10
 key shift+u
-wait 10
+wait 40
 shot 18-recording
+# it is saved before the window opens
+expect file config/firmament/storage/places.json "Route 2"
 run firm routes
 wait 10
 shot 19-recorded
@@ -154,6 +167,27 @@ shot 20-other-island
 run firm places
 wait 10
 shot 21-places-in-hub
+key esc
+wait 5
+# a spot on a friend's own island: no warp, it would lead to the player's
+say From Buddy: x: 10, y: 101, z: 0 | Chest (Private Island mini9Z)
+island dynamic mini4D
+wait 60
+run firm spot go 5
+wait 20
+shot 28-friends-island
+run firm places
+wait 10
+shot 29-friends-island-window
+key esc
+wait 5
+island dynamic mini9Z
+wait 60
+shot 30-visiting
+island hub mini3B
+wait 60
+run firm places
+wait 10
 scale 3
 wait 10
 shot 22-places-scale3

@@ -144,8 +144,10 @@ shot 33-custom
 key esc
 wait 3
 hit "Add all warps"
-wait 5
+wait 10
 shot 34-warps
+# every step is saved right away
+expect file config/firmament/storage/inventory-buttons.json "warp dungeon_hub"
 scale 4
 wait 5
 shot 35-editor-scale4
@@ -162,3 +164,12 @@ wait 3
 shot 37-button-name
 key esc
 wait 3
+
+# Cancel puts everything back
+run firm buttons
+wait 10
+hit "Remove all buttons"
+wait 10
+hit "Cancel"
+wait 10
+expect file config/firmament/storage/inventory-buttons.json "warp dungeon_hub"

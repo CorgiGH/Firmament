@@ -77,11 +77,11 @@ object TimerFeature {
 		}
 	}
 
-	/** One line per running timer in the bottom right corner, above the coordinates. */
+	/** One line per running timer in the bottom right corner, above the lines that start out there up to "Sprint". */
 	@Subscribe
 	fun onHud(event: HudRenderEvent) {
 		val graphics = event.context
-		var y = graphics.guiHeight() - 32
+		var y = graphics.guiHeight() - 72
 		for (timer in timers.sortedBy { it.timeLeft() }) {
 			val text = "${timer.name} ${countdown(timer.timeLeft())}"
 			graphics.text(MC.font, text, graphics.guiWidth() - MC.font.width(text) - 4, y, Theme.TEXT, true)

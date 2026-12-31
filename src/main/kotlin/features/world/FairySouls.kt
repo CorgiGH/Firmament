@@ -7,6 +7,7 @@ import kotlinx.serialization.serializer
 import kotlin.time.Duration.Companion.seconds
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ProcessChatEvent
+import moe.nea.firmament.events.ProfileSwitchEvent
 import moe.nea.firmament.events.SkyblockServerUpdateEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
 import moe.nea.firmament.gui.window.Note
@@ -156,4 +157,8 @@ object FairySouls {
 		updateWorldSouls()
 		updateMissingSouls()
 	}
+
+	/** After joining, the island is known before the profile. */
+	@Subscribe
+	fun onProfileSwitch(event: ProfileSwitchEvent) = updateMissingSouls()
 }

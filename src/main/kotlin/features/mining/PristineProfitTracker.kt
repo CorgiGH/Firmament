@@ -35,7 +35,7 @@ object PristineProfitTracker {
 		JASPER("Jasper"),
 		OPAL("Opal"),
 		PERIDOT("Peridot"),
-		ONXY("Onyx"),
+		ONYX("Onyx"),
 		AQUAMARINE("Aquamarine"),
 		CITRINE("Citrine"),
 		;

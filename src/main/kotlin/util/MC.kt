@@ -28,6 +28,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.resources.RegistryOps
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.packs.resources.ReloadableResourceManager
+import net.minecraft.util.StringUtil
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -85,7 +86,8 @@ object MC {
 	fun sendCommand(command: String) {
 		// TODO: add a queue to this and sendServerChat
 		ErrorUtil.softCheck("Server commands have an implied /", !command.startsWith("/"))
-		player?.connection?.sendCommand(command)
+		// The server throws out whoever sends a tab or a line break
+		player?.connection?.sendCommand(StringUtil.filterText(command))
 	}
 
 	fun onMainThread(block: () -> Unit) {

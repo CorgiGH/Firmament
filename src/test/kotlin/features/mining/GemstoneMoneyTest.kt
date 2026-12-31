@@ -6,6 +6,12 @@ import moe.nea.firmament.features.mining.PristineProfitTracker
 
 class GemstoneMoneyTest {
 	@Test
+	fun namesOfTheItems() {
+		for (kind in PristineProfitTracker.GemstoneKind.entries)
+			assertEquals("FLAWED_${kind.label.uppercase()}_GEM", kind.flawedId.neuItem)
+	}
+
+	@Test
 	fun coins() {
 		assertEquals("99,999", PristineProfitTracker.money(99_999.0))
 		assertEquals("124K", PristineProfitTracker.money(124_000.0))

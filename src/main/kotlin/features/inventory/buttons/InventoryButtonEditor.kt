@@ -17,7 +17,7 @@ import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.mc.RequiresComponents
 import moe.nea.firmament.util.tr
 
-/** Around a picture of the inventory: click to add, drag to move, right-click to remove. */
+/** Around a picture of the inventory: click to add, drag to move, right-click to remove. Every step is saved. */
 @OptIn(RequiresComponents::class)
 class InventoryButtonEditor(parent: Screen?) :
 	UiScreen(Component.literal("Buttons around the inventory"), parent) {
@@ -33,11 +33,10 @@ class InventoryButtonEditor(parent: Screen?) :
 	)
 
 	private val atOpening = InventoryButtons.DConfig.data.buttons.map { it.copy() }
-	private var buttons = atOpening.map { it.copy() }.toMutableList()
+	private var buttons by InventoryButtons.DConfig.data::buttons
 	private val history = ArrayDeque<List<InventoryButton>>()
 	private var chooser: Chooser? = null
 	private var focusCommand = false
-	private var cancelled = false
 
 	private var dragStart: Point? = null
 	private var grabbed = Point()
@@ -50,12 +49,15 @@ class InventoryButtonEditor(parent: Screen?) :
 		MC.instance.mouseHandler.getScaledYPos(MC.window).toInt(),
 	)
 
+	/** Before every change. */
 	private fun remember() {
 		history.add(buttons.map { it.copy() })
+		InventoryButtons.DConfig.markDirty()
 	}
 
 	private fun undo() {
 		buttons = history.removeLastOrNull()?.toMutableList() ?: return
+		InventoryButtons.DConfig.markDirty()
 		chooser = null
 	}
 
@@ -171,7 +173,8 @@ class InventoryButtonEditor(parent: Screen?) :
 			}
 		}
 		if (done) {
-			if (!moved) chooser = Chooser(button, Point(x, y))
+			if (moved) InventoryButtons.DConfig.markDirty()
+			else chooser = Chooser(button, Point(x, y))
 			dragStart = null
 		}
 	}
@@ -271,7 +274,7 @@ class InventoryButtonEditor(parent: Screen?) :
 		val text = typed.trim()
 		val id = text.uppercase().replace(' ', '_')
 		val vanilla = "minecraft:" + text.lowercase().replace(' ', '_')
-		fun named(match: (String) -> Boolean) = RepoManager.neuRepo.items.items.values
+		fun named(match: (String) -> Boolean) = RepoManager.neuRepo.items.items?.values.orEmpty()
 			.firstOrNull { match(it.displayName.replace(Regex("§."), "")) }?.skyblockItemId
 		lastIcon = when {
 			text.isEmpty() -> "minecraft:paper"
@@ -289,7 +292,8 @@ class InventoryButtonEditor(parent: Screen?) :
 		val x = width / 2 - 98
 		ui.button(tr("firmament.inventory-buttons.undo", "Undo").string, x, y, 62, enabled = history.isNotEmpty()) { undo() }
 		ui.button(tr("firmament.inventory-buttons.cancel", "Cancel").string, x + 67, y, 62) {
-			cancelled = true
+			buttons = atOpening.toMutableList()
+			InventoryButtons.DConfig.markDirty()
 			onClose()
 		}
 		ui.button(tr("firmament.inventory-buttons.done", "Done").string, x + 134, y, 62, kind = Kind.MAIN) { onClose() }
@@ -300,11 +304,4 @@ class InventoryButtonEditor(parent: Screen?) :
 		else onClose()
 	}
 
-	override fun removed() {
-		if (!cancelled) {
-			InventoryButtons.DConfig.data.buttons = buttons
-			InventoryButtons.DConfig.markDirty()
-		}
-		super.removed()
-	}
 }

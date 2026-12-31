@@ -30,10 +30,7 @@ object RadialMacros {
 
 	@Subscribe
 	fun onOpen(event: WorldKeyboardEvent) {
-		open?.let {
-			if (event.matches(it.keyBinding, atLeast = true)) event.cancel()
-			return
-		}
+		if (open != null) return
 		val wheel = wheels.find { event.matches(it.keyBinding, atLeast = true) } ?: return
 		event.cancel()
 		entries = wheel.options.filterIsInstance<CommandAction>().filter { it.sent.isNotBlank() }
