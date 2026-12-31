@@ -17,8 +17,9 @@ class ChoiceHandler<E>(
 		(universe as java.util.List<*>).toArray(arrayOfNulls<Enum<E>>(0)) as Array<E>
 	}
 
-	fun getName(option: ManagedOption<E>, value: E): Component {
-		return Component.translatable(option.rawLabelText + ".choice." + value.name.lowercase())
+	/** Every value, with the name the player reads. */
+	fun named(option: ManagedOption<*>): List<Pair<E, String>> = universe.map {
+		it to Component.translatable(option.rawLabelText + ".choice." + it.name.lowercase()).string
 	}
 
 	override fun toJson(element: E): JsonElement? {

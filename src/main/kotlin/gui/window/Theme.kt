@@ -9,6 +9,9 @@ object Theme {
 	const val LINE = 0xFF3A3566.toInt()
 	const val TEXT = 0xFFFFFFFF.toInt()
 	const val SOFT = 0xFFB9B6DA.toInt()
+
+	/** For what is only said by the way. */
+	const val NOTE = 0xFF8E8AB4.toInt()
 	const val GOLD = 0xFFFFC83D.toInt()
 	const val ON = 0xFF5BD66B.toInt()
 	const val OFF = 0xFF6A668C.toInt()

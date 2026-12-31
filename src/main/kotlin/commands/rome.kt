@@ -24,6 +24,8 @@ import moe.nea.firmament.features.inventory.storageoverlay.StorageOverlayScreen
 import moe.nea.firmament.features.inventory.storageoverlay.StorageOverviewScreen
 import moe.nea.firmament.features.inventory.storageoverlay.StoragePageSlot
 import moe.nea.firmament.features.mining.MiningBlockInfoUi
+import moe.nea.firmament.gui.config.BooleanHandler
+import moe.nea.firmament.gui.config.ManagedOption
 import moe.nea.firmament.gui.window.Window
 import moe.nea.firmament.init.MixinPlugin
 import moe.nea.firmament.repo.HypixelStaticData
@@ -41,6 +43,7 @@ import moe.nea.firmament.util.accessors.messages
 import moe.nea.firmament.util.asBazaarStock
 import moe.nea.firmament.util.collections.InstanceList
 import moe.nea.firmament.util.collections.WeakCache
+import moe.nea.firmament.util.data.ManagedConfig
 import moe.nea.firmament.util.mc.SNbtFormatter
 import moe.nea.firmament.util.tr
 import moe.nea.firmament.util.unformattedString
@@ -71,10 +74,35 @@ private fun LiteralArgumentBuilder<DefaultSource>.storageNameBranch(
 	}
 }
 
+private fun switches() = ManagedConfig.everyOption().filter { it.handler == BooleanHandler }
+
+private fun turn(source: DefaultSource, id: String) {
+	@Suppress("UNCHECKED_CAST")
+	val switch = switches().find { it.id == id } as ManagedOption<Boolean>?
+	if (switch == null) {
+		source.sendError(tr("firmament.command.no-setting", "There is no such setting."))
+		return
+	}
+	switch.value = !switch.value
+	source.sendFeedback(
+		if (switch.value) tr("firmament.command.turned-on", "${switch.labelText}: on")
+		else tr("firmament.command.turned-off", "${switch.labelText}: off")
+	)
+}
+
 fun firmamentCommand(ctx: CommandBuildContext) = literal("firmament") {
 	thenLiteral("config") {
 		thenExecute {
 			Window.open("settings")
+		}
+		thenLiteral("toggle") {
+			thenArgument("config", string()) { config ->
+				suggestsList { switches().map { it.element.name }.distinct() }
+				thenArgument("property", string()) { property ->
+					suggestsList { switches().filter { it.element.name == this[config] }.map { it.propertyName } }
+					thenExecute { turn(source, "${this[config]}.${this[property]}") }
+				}
+			}
 		}
 	}
 	thenLiteral("search") {

@@ -387,10 +387,10 @@ data class InputModifiers(
 
 	override fun toString(): String {
 		return listOfNotNull(
-			if (ctrl) "CTRL" else null,
-			if (shift) "SHIFT" else null,
-			if (alt) "ALT" else null,
-			if (`super`) "SUPER" else null,
+			if (ctrl) "Ctrl" else null,
+			if (shift) "Shift" else null,
+			if (alt) "Alt" else null,
+			if (`super`) "Win" else null,
 		).joinToString(" + ")
 	}
 

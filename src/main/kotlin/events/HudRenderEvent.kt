@@ -3,6 +3,7 @@ package moe.nea.firmament.events
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.DeltaTracker
 import net.minecraft.world.level.GameType
+import moe.nea.firmament.gui.window.MoveScreen
 import moe.nea.firmament.util.MC
 
 /**
@@ -13,7 +14,8 @@ data class HudRenderEvent(val context: GuiGraphicsExtractor, val tickDelta: Delt
 	val isRenderingCursor = MC.interactionManager?.playerMode != GameType.SPECTATOR && isRenderingHud
 
 	init {
-		if (!isRenderingHud)
+		// While things are moved they show examples of themselves.
+		if (!isRenderingHud || MC.screen is MoveScreen)
 			cancel()
 	}
 

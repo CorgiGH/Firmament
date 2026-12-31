@@ -156,11 +156,13 @@ class MovableHud private constructor(val option: ManagedOption<HudMeta>) {
 
 	companion object {
 		/** Everything that can be moved, also what is switched off. */
-		fun all(): List<MovableHud> = ManagedConfig.everyOption()
-			.filter { it.handler is HudMetaHandler }
-			.map {
-				@Suppress("UNCHECKED_CAST")
-				MovableHud(it as ManagedOption<HudMeta>)
-			}
+		fun all(): List<MovableHud> = ManagedConfig.everyOption().mapNotNull(::of)
+
+		/** @param id "group.option" */
+		fun find(id: String): MovableHud? = ManagedConfig.findOption(id)?.let(::of)
+
+		@Suppress("UNCHECKED_CAST")
+		private fun of(option: ManagedOption<*>): MovableHud? =
+			if (option.handler is HudMetaHandler) MovableHud(option as ManagedOption<HudMeta>) else null
 	}
 }

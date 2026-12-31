@@ -1,0 +1,76 @@
+# The window: how to get in, the settings, the keys, moving things, the search, and what is said at the first start.
+# play.py window.script --jar ... --dir window --seconds 400
+# The hidden game draws only a few pictures a second, so a change gets 40 ticks before a picture is taken.
+flat
+wait 100
+tab Players|Profile: Lime|SB Level: [120]
+board 12/31/26 m77AB| Winter 13th| Royal Mines|Purse: 18,820,111
+
+# --- the first start: one line in chat, only on SkyBlock, and U is free
+wait 80
+expect heard !Ready
+island mining_3 mini12A
+wait 100
+expect heard [Firmament] Ready. Press U or click here.
+shot 01-first-start
+expect file config/firmament/storage/first-start.json "greetings":1
+
+# --- U opens it, the search takes every letter
+key u
+wait 40
+expect screen moe.nea.firmament.gui.window.WindowScreen
+expect file config/firmament/storage/first-start.json "isWindowKnown":true
+shot 02-opened
+run firm config
+wait 40
+shot 03-settings
+point "Always sprint"
+labels
+hit "Tools"
+wait 40
+shot 04-tools
+hit "Show where Etherwarp lands"
+wait 40
+shot 05-switched-off
+expect file config/firmament/etherwarp-overlay.json "etherwarp-overlay":false
+hit "Undo"
+wait 40
+expect file config/firmament/etherwarp-overlay.json.old "etherwarp-overlay":false
+hit "More"
+wait 40
+shot 06-more
+hit "On screen"
+wait 40
+hit "FPS"
+wait 40
+shot 07-fps
+hit "Move"
+wait 40
+shot 08-move
+key esc
+wait 40
+expect screen moe.nea.firmament.gui.window.WindowScreen
+
+hit "Keys"
+wait 40
+shot 09-keys
+hit "Undo the last zap" left
+wait 40
+shot 10-press-a-key
+key q
+wait 40
+shot 11-taken
+hit "About"
+wait 40
+shot 12-about
+type "sprint"
+wait 40
+shot 13-search
+key down
+wait 20
+shot 14-second
+key esc
+wait 40
+key esc
+wait 40
+expect screen none

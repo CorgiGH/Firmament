@@ -1,11 +1,16 @@
 package moe.nea.firmament.gui.window
 
 import net.minecraft.network.chat.Component
+import moe.nea.firmament.gui.config.ManagedOption
+import moe.nea.firmament.util.data.ManagedConfig
 
 /** Every setting a player sees, in the order and under the heading where it stands. What is missing here is shown nowhere. */
 object Catalogue {
 	class Section(val id: String, val rows: List<Row>) {
 		val title: String get() = Component.translatable("firmament.settings.$id").string
+
+		/** One word, for the place where all of them stand side by side. */
+		val shortTitle: String get() = Component.translatable("firmament.settings.$id.short").string
 	}
 
 	/**
@@ -144,4 +149,11 @@ object Catalogue {
 	private val byOption = sections.flatMap { it.rows }.associateBy { it.option }
 
 	fun row(option: String): Row? = byOption[option]
+
+	/** The name of an [option] of this [row] when the row itself is not in sight: "Always sprint: In water too". */
+	fun fullName(row: Row, option: ManagedOption<*>): String {
+		val name = option.labelText.string
+		val parent = ManagedConfig.findOption(row.option)?.takeIf { it !== option } ?: return name
+		return "${parent.labelText.string}: $name"
+	}
 }

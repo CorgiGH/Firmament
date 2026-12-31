@@ -435,7 +435,9 @@ tasks.assemble { dependsOn(shadowJar) }
 
 
 tasks.processResources {
+	val modName = project.property("mod_name") as String
 	val replacements = listOf(
+		"mod_name" to modName,
 		"version" to project.version.toString(),
 		"minecraft_version" to libs.versions.minecraft.get(),
 		"fabric_kotlin_version" to libs.versions.fabric.kotlin.get(),
@@ -450,6 +452,7 @@ tasks.processResources {
 	from(tasks.scanLicenses) // TODO: reinstate this
 	from(collectTranslations) {
 		into("assets/firmament/lang")
+		filter { it.replace("@mod_name@", modName) }
 	}
 	from(project.files("translations/languages/")) {
 		into("assets/firmament/lang")

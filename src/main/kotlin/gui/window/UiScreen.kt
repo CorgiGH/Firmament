@@ -1,5 +1,7 @@
 package moe.nea.firmament.gui.window
 
+import java.net.URI
+import org.lwjgl.sdl.SDLScancode
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -25,38 +27,45 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		val field: Field? = null,
 	)
 
-	internal class Field(val box: EditBox) {
+	internal class Field(val key: String, val box: EditBox) {
 		var changed: (String) -> Unit = {}
 		var done: ((String) -> Unit)? = null
-		var drawn = true
+		var isDrawn = true
 	}
 
+	/** How far a list is scrolled. Every move takes a tenth of a second. */
 	class Scroll {
-		private var target = 0
-		private var shown = 0.0
-		private var last = 0L
+		private var from = 0.0
+		private var to = 0.0
+		private var since = 0L
 		internal var limit = 0
-			set(value) {
-				field = value
-				target = target.coerceIn(0, value)
-				shown = shown.coerceIn(0.0, value.toDouble())
+		internal var height = 0
+
+		/** Where it stands once it has stopped moving. */
+		val goal: Int get() = to.roundToInt().coerceIn(0, limit)
+
+		val offset: Int
+			get() {
+				val part = ((System.nanoTime() - since) / 100_000_000.0).coerceIn(0.0, 1.0)
+				return (from + (goal - from) * part * (2 - part)).roundToInt().coerceIn(0, limit)
 			}
 
-		internal fun offset(): Int {
-			val now = System.nanoTime()
-			val part = ((now - last) / 60_000_000.0).coerceIn(0.0, 1.0)
-			last = now
-			shown = if (abs(target - shown) < 1) target.toDouble() else shown + (target - shown) * part
-			return shown.roundToInt()
+		fun by(pixels: Double) = glide((goal + pixels).coerceIn(0.0, limit.toDouble()).roundToInt())
+
+		fun glide(goal: Int) {
+			from = offset.toDouble()
+			to = goal.toDouble()
+			since = System.nanoTime()
 		}
 
-		fun by(pixels: Double) {
-			target = (target + pixels).roundToInt().coerceIn(0, limit)
+		fun jump(goal: Int) {
+			glide(goal)
+			from = to
 		}
 
-		fun jump(to: Int) {
-			target = to.coerceIn(0, limit)
-			shown = target.toDouble()
+		/** Moves just as far as it takes to see something of this [size] that lies at [top]. */
+		fun reveal(top: Int, size: Int) {
+			if (top < goal) glide(top) else if (top + size > goal + height) glide(top + size - height)
 		}
 	}
 
@@ -68,28 +77,52 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	}
 
 	var grab: Grab? = null
+		set(value) {
+			field = value
+			if (value != null) ignoreHeldKeys()
+		}
 	internal val areas = ArrayList<Area>()
+	internal val scrolled = ArrayList<Scroll>()
 	private val fields = LinkedHashMap<String, Field>()
 	private val scrolls = HashMap<String, Scroll>()
+
+	/** The field being edited, if it is not the main one. The game takes its cursor away before it tells us that we close. */
+	private var edited: Field? = null
 	private var held: Area? = null
-	private var swallowLetters = false
+	private var clicked: Hit? = null
+
+	/** Keys that went down for something else. What they repeat until they are let go does nothing here. */
+	private val oldKeys = HashSet<Int>()
+	private var isOldLetter = false
 	private var mouseX = 0
 	private var mouseY = 0
 
 	/** The field that has the cursor while no other one is being edited, so that typing anywhere lands there. */
 	protected open val mainField: String? = null
+	internal val mainKey get() = mainField
 
 	/** What the thing under the mouse says about itself. */
-	protected val pointedHint: String? get() = areas.lastOrNull { it.hint != null && it.seen.contains(mouseX.toDouble(), mouseY.toDouble()) }?.hint
+	protected val pointedHint: String? get() = areas.lastOrNull { it.hint != null && isPointed(it) }?.hint
 
 	protected abstract fun draw(ui: Ui)
 	protected open fun enter() {}
 	protected open fun escape() = onClose()
 
-	/** Runs again whenever the size changes. The fields come back with the next frame, as wide as they are then. */
-	override fun init() {
-		fields.clear()
+	/** What the arrows up and down do. */
+	protected open fun move(steps: Int) {
+		longList()?.by(steps * 36.0)
 	}
+
+	private fun longList() = scrolled.maxByOrNull { it.height }
+
+	override fun added() = ignoreHeldKeys()
+
+	private fun ignoreHeldKeys() {
+		(1..<SDLScancode.SDL_SCANCODE_COUNT).filterTo(oldKeys, InputConstants::isKeyDown)
+	}
+
+	/** Nothing to do for a new size: everything is drawn anew anyway, and what is being typed stays. */
+	override fun repositionElements() {}
 
 	fun scroll(key: String): Scroll = scrolls.getOrPut(key, ::Scroll)
 
@@ -101,13 +134,12 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 			box.setTextShadow(false)
 			box.setTextColor(Theme.TEXT)
 			box.value = value
-			val new = Field(box)
+			val new = Field(key, box)
 			box.setResponder { if (box.isFocused) new.changed(it) }
 			addWidget(box)
-			if (key == mainField && focused == null) setFocused(box)
 			new
 		}
-		field.drawn = true
+		field.isDrawn = true
 		return field
 	}
 
@@ -115,6 +147,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	fun edit(key: String) {
 		val field = fields[key] ?: return
 		leaveField()
+		edited = field.takeIf { key != mainField }
 		setFocused(field.box)
 		field.box.moveCursorToEnd(false)
 		field.box.setHighlightPos(0)
@@ -125,37 +158,64 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		fields[key]?.box?.value = text
 	}
 
-	private fun edited(): Field? = fields.values.find { it.box === focused }
+	private fun finishField(): Boolean {
+		val field = edited ?: return false
+		edited = null
+		field.done?.invoke(field.box.value)
+		return true
+	}
 
-	private fun leaveField() {
-		val field = edited()
-		val main = fields[mainField]
-		if (field != null && field !== main) field.done?.invoke(field.box.value)
-		setFocused(main?.box)
+	/** Takes the cursor back to the main field. Returns whether another one was being edited. */
+	protected fun leaveField(): Boolean {
+		val wasEditing = finishField()
+		if (wasEditing) setFocused(fields[mainField]?.box)
+		return wasEditing
+	}
+
+	private fun editNext(steps: Int) {
+		val drawn = areas.mapNotNull { it.field }.filter { it.key != mainField }.ifEmpty { return }
+		val now = drawn.indexOf(edited)
+		edit(drawn[if (now < 0 && steps < 0) drawn.lastIndex else (now + steps).mod(drawn.size)].key)
 	}
 
 	private fun at(x: Double, y: Double, wanted: (Area) -> Boolean): Area? = areas.lastOrNull { it.seen.contains(x, y) && wanted(it) }
+
+	/** While something is being pulled, nothing else lights up. */
+	internal fun isPointed(area: Area): Boolean {
+		val pulled = held?.takeIf { it.drag != null } ?: return area.seen.contains(mouseX.toDouble(), mouseY.toDouble())
+		return area.drag != null && area.seen.label == pulled.seen.label
+	}
 
 	override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partial: Float) {
 		super.extractRenderState(graphics, mouseX, mouseY, partial)
 		this.mouseX = mouseX
 		this.mouseY = mouseY
+		oldKeys.removeIf { !InputConstants.isKeyDown(it) }
 		areas.clear()
-		fields.values.forEach { it.drawn = false }
+		scrolled.clear()
+		fields.values.forEach { it.isDrawn = false }
 		val ui = Ui(this, graphics, mouseX, mouseY, partial)
 		draw(ui)
-		if (fields.values.any { !it.drawn }) {
-			if (edited()?.drawn == false) leaveField()
-			fields.values.filter { !it.drawn }.forEach { removeWidget(it.box) }
-			fields.values.removeIf { !it.drawn }
-		}
-		val top = at(mouseX.toDouble(), mouseY.toDouble()) { it.click != null || it.field != null }
-		if (top?.click != null) ui.hand()
+		if (edited?.isDrawn == false) leaveField()
+		val gone = fields.values.filter { !it.isDrawn }
+		gone.forEach { removeWidget(it.box) }
+		fields.values.removeAll(gone.toSet())
+		val cursor = (edited ?: fields[mainField])?.box
+		if (focused !== cursor) setFocused(cursor)
+		if (areas.lastOrNull { (it.click != null || it.field != null) && isPointed(it) }?.click != null) ui.hand()
 	}
 
 	override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partial: Float) {
-		if (MC.world == null) super.extractBackground(graphics, mouseX, mouseY, partial)
-		else graphics.fill(0, 0, width, height, 0x80000000.toInt())
+		if (MC.world == null) return super.extractBackground(graphics, mouseX, mouseY, partial)
+		graphics.fill(0, 0, width, height, 0x80000000.toInt())
+		MC.inGameHud.extractDeferredSubtitles()
+	}
+
+	/** The game calls every second click in a quarter of a second a double one, also if it hits something else. */
+	private fun isSecond(area: Area, event: MouseButtonEvent): Boolean {
+		val before = clicked
+		clicked = Hit(area.seen.label, event.x().toInt(), event.y().toInt(), 0, 0)
+		return before != null && before.label == area.seen.label && abs(before.x - event.x()) < 5 && abs(before.y - event.y()) < 5
 	}
 
 	override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
@@ -164,16 +224,19 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 			return true
 		}
 		val area = at(event.x(), event.y()) { it.wheel == null || it.click != null || it.drag != null }
-		if (area?.field == null || area.field.box !== focused) leaveField()
+		val field = area?.field
+		if (field == null || field !== edited) leaveField()
 		if (area == null) return false
-		if (area.field != null) {
-			setFocused(area.field.box)
-			area.field.box.mouseClicked(event, doubled)
+		if (field != null) {
+			edited = field.takeIf { it.key != mainField }
+			setFocused(field.box)
+			field.box.mouseClicked(event, doubled)
 			held = area
 			return true
 		}
+		val isSecond = isSecond(area, event) && doubled
 		val action = when (event.button()) {
-			InputConstants.MOUSE_BUTTON_LEFT -> if (doubled) area.double ?: area.click else area.click
+			InputConstants.MOUSE_BUTTON_LEFT -> if (isSecond) area.double ?: area.click else area.click
 			InputConstants.MOUSE_BUTTON_RIGHT -> area.right
 			else -> null
 		}
@@ -196,6 +259,7 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	}
 
 	override fun mouseReleased(event: MouseButtonEvent): Boolean {
+		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
 		val area = held ?: return false
 		held = null
 		if (area.field != null) return area.field.box.mouseReleased(event)
@@ -209,21 +273,27 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	}
 
 	override fun keyPressed(event: KeyEvent): Boolean {
+		isOldLetter = event.input() in oldKeys
+		if (isOldLetter) return true
 		grab?.let {
-			swallowLetters = true
+			// The letter of a key that is picked for something must not land in the search.
+			isOldLetter = true
+			oldKeys.add(event.input())
 			if (it.pressed(event)) grab = null
 			return true
 		}
-		swallowLetters = false
-		if (event.isEscape) {
-			escape()
-			return true
+		when {
+			event.isEscape -> escape()
+			event.isConfirmation -> if (!leaveField()) enter()
+			event.isCycleFocus -> editNext(if (event.hasShiftDown()) -1 else 1)
+			focused?.keyPressed(event) == true -> {}
+			event.isUp -> move(-1)
+			event.isDown -> move(1)
+			event.input() == InputConstants.KEY_PAGEUP -> longList()?.let { it.by(-0.9 * it.height) }
+			event.input() == InputConstants.KEY_PAGEDOWN -> longList()?.let { it.by(0.9 * it.height) }
+			else -> return false
 		}
-		if (event.isConfirmation) {
-			if (edited() != null && edited() !== fields[mainField]) leaveField() else enter()
-			return true
-		}
-		return super.keyPressed(event)
+		return true
 	}
 
 	override fun keyReleased(event: KeyEvent): Boolean {
@@ -232,8 +302,12 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 		return true
 	}
 
-	/** The letter of a key that was just picked for something must not land in the search. */
-	override fun charTyped(event: CharacterEvent): Boolean = swallowLetters || super.charTyped(event)
+	override fun charTyped(event: CharacterEvent): Boolean = isOldLetter || super.charTyped(event)
+
+	/** Opens a website the way the game does it, which asks first. */
+	fun openWebsite(address: String) {
+		clickUrlAction(MC.instance, this, URI.create(address))
+	}
 
 	override fun isPauseScreen(): Boolean = false
 
@@ -242,7 +316,9 @@ abstract class UiScreen(title: Component, val parent: Screen? = null) : Screen(t
 	}
 
 	override fun removed() {
-		edited()?.takeIf { it !== fields[mainField] }?.let { it.done?.invoke(it.box.value) }
+		grab = null
+		held = null
+		finishField()
 		super.removed()
 	}
 }
