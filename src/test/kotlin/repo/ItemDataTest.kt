@@ -68,6 +68,7 @@ class ItemDataTest {
 	fun `times are short`() {
 		assertEquals("59 min ago", ItemData.ago(59.minutes))
 		assertEquals("3 h ago", ItemData.ago(3.hours + 20.minutes))
+		assertEquals("a day ago", ItemData.ago(30.hours))
 		assertEquals("2 days ago", ItemData.ago(2.days))
 	}
 }

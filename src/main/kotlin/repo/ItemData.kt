@@ -82,6 +82,7 @@ data class ItemData(
 			time < 1.minutes -> tr("firmament.item-data.just-now", "just now").string
 			time.inWholeHours < 1 -> tr("firmament.item-data.minutes-ago", "${time.inWholeMinutes} min ago").string
 			time.inWholeDays < 1 -> tr("firmament.item-data.hours-ago", "${time.inWholeHours} h ago").string
+			time.inWholeDays < 2 -> tr("firmament.item-data.day-ago", "a day ago").string
 			else -> tr("firmament.item-data.days-ago", "${time.inWholeDays} days ago").string
 		}
 	}
