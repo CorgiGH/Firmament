@@ -32,6 +32,9 @@ object MissingEnchantments {
 
 	private const val HIGHEST_LEVEL = 10
 
+	/** The lists still have the old name of Looting. Items and books have the new one. */
+	fun idOnItems(enchId: String): String = enchId.lowercase().let { if (it == "looting") "looting_new" else it }
+
 	/** Some enchants start with level 3 or 5. The lists also name old ones that no book exists of any more. */
 	fun enchantIdToText(enchId: String): String? = (1..HIGHEST_LEVEL)
 		.firstNotNullOfOrNull { RepoManager.getNEUItem(SkyblockId("${enchId.uppercase()};$it")) }
@@ -76,9 +79,9 @@ object MissingEnchantments {
 		val possible = enchants.availableEnchants[itemTypeToEnchantKey(type)] ?: return
 		val applied = item.extraAttributes.getCompound("enchantments").getOrNull()?.keySet().orEmpty()
 		val missing = findMissing(
-			possible.map { it.lowercase() },
-			applied.mapTo(mutableSetOf()) { it.lowercase() },
-			enchants.enchantPools.map { pool -> pool.mapTo(mutableSetOf()) { it.lowercase() } },
+			possible.map(::idOnItems),
+			applied.mapTo(mutableSetOf(), ::idOnItems),
+			enchants.enchantPools.map { pool -> pool.mapTo(mutableSetOf(), ::idOnItems) },
 		).mapNotNull(::describe)
 		if (missing.isEmpty()) return
 

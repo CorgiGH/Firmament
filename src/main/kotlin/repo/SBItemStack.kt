@@ -309,6 +309,8 @@ data class SBItemStack constructor(
 	}
 
 	private fun injectReplacementDataForPets(replacementData: MutableMap<String, String>) {
+		// A few pets, like the Eagle, have no numbers in the item data
+		if (neuItem?.displayName.orEmpty().contains("{LVL}")) replacementData["LVL"] = "1 → 100"
 		val petData = this.petData ?: return
 		val petInfo = RepoManager.neuRepo.constants.petNumbers[petData.petId]?.get(petData.rarity) ?: return
 		if (petData.isStub) {
