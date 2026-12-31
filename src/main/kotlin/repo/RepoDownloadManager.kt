@@ -3,8 +3,11 @@ package moe.nea.firmament.repo
 import io.github.moulberry.repo.NEURepository
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
+import java.net.ConnectException
 import java.net.http.HttpResponse
+import java.net.http.HttpTimeoutException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
@@ -34,6 +37,9 @@ import moe.nea.firmament.Firmament.logger
 import moe.nea.firmament.util.net.HttpUtil
 
 object RepoDownloadManager : RepoDownloader(Firmament.DATA_DIR)
+
+/** Whether nobody answered at all, as it is without internet. */
+val Exception.isSilence: Boolean get() = this is ConnectException || this is HttpTimeoutException
 
 /** Keeps the item data in [folder] and exchanges it for newer data once that is complete. */
 open class RepoDownloader(
@@ -74,6 +80,22 @@ open class RepoDownloader(
 	@Serializable
 	private class Commit(val sha: String)
 
+	/** The api refuses after sixty questions an hour from one address. What git asks for has no such limit, but is longer. */
+	private suspend fun newestVersion(repo: String, branch: String): String {
+		val answer = ByteArrayOutputStream()
+		try {
+			fetch("$api/repos/$repo/commits/$branch", answer)
+			return Firmament.json.decodeFromString<Commit>(answer.toString(Charsets.UTF_8)).sha
+		} catch (e: IOException) {
+			logger.info("Asking for the newest item data in another way, because of $e")
+		}
+		answer.reset()
+		fetch("$site/$repo.git/info/refs?service=git-upload-pack", answer)
+		return Regex("([0-9a-f]{40}) refs/heads/${Regex.escape(branch)}[\u0000\n]")
+			.find(answer.toString(Charsets.UTF_8))?.groupValues?.get(1)
+			?: throw IOException("$repo has no branch $branch")
+	}
+
 	/**
 	 * Exchanges the data on the disk if there is something newer, or in any case with [force]. When anything goes wrong
 	 * this is an exception, and the old data stays.
@@ -82,9 +104,7 @@ open class RepoDownloader(
 	suspend fun downloadUpdate(
 		force: Boolean, repo: String, branch: String, progress: (ItemData.Work) -> Unit = {},
 	): Boolean = withContext(Dispatchers.IO) {
-		val answer = ByteArrayOutputStream()
-		fetch("$api/repos/$repo/commits/$branch", answer)
-		val newest = Firmament.json.decodeFromString<Commit>(answer.toString(Charsets.UTF_8)).sha
+		val newest = newestVersion(repo, branch)
 		if (newest == latestSavedVersionHash && !force) return@withContext false
 		logger.info("Exchanging item data $latestSavedVersionHash for $newest")
 		val zip = Files.createTempFile("firmament-items", ".zip")
@@ -117,14 +137,21 @@ open class RepoDownloader(
 			val buffer = ByteArray(1 shl 16)
 			var total = 0L
 			while (true) {
-				val count = withTimeoutOrNull(patience) { runInterruptible { body.read(buffer) } }
-					?: throw IOException("$url went silent after $total bytes")
+				val count = withTimeoutOrNull(patience) { runInterruptible { readFrom(body, buffer) } }
+					?: throw HttpTimeoutException("$url went silent after $total bytes")
 				if (count < 0) break
 				target.write(buffer, 0, count)
 				total += count
 				progress(total)
 			}
 		}
+	}
+
+	/** An answer from the internet does not say that it was interrupted, but calls it an error of its own. */
+	private fun readFrom(body: InputStream, buffer: ByteArray): Int = try {
+		body.read(buffer)
+	} catch (e: IOException) {
+		throw e.cause as? InterruptedException ?: e
 	}
 
 	private fun unpack(zip: Path, progress: (Int) -> Unit) {

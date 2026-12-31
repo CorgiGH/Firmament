@@ -8,6 +8,7 @@ import moe.nea.firmament.gui.window.Page
 import moe.nea.firmament.gui.window.SearchHit
 import moe.nea.firmament.gui.window.Theme
 import moe.nea.firmament.gui.window.Ui
+import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.util.FirmFormatters
 import moe.nea.firmament.util.SkyBlockIsland
 import moe.nea.firmament.util.tr
@@ -33,7 +34,7 @@ object PeoplePage : Page {
 	override fun draw(ui: Ui, x: Int, y: Int, width: Int, height: Int) {
 		val people = sorted()
 		if (people.isEmpty()) {
-			ui.wrapped(tr("firmament.people.loading", "The list is still loading. It comes with the item data.").string, x, y, width)
+			ui.wrapped(tr("firmament.people.loading", "The people come with the item list. ${RepoManager.itemData.firstTime}").string, x, y, width)
 			return
 		}
 		ui.scroll("people", x, y, width, height) { inner, start, w ->

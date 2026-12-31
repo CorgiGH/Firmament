@@ -6,7 +6,9 @@ import me.shedaniel.rei.api.common.util.EntryStacks
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.block.Blocks
 import moe.nea.firmament.repo.RecipeText
+import moe.nea.firmament.repo.RepoManager
 import moe.nea.firmament.repo.SBItemStack
+import moe.nea.firmament.util.skyblockId
 import moe.nea.firmament.util.tr
 
 object SBCraftingRecipe : SBRecipePage<NEUCraftingRecipe>(
@@ -18,7 +20,9 @@ object SBCraftingRecipe : SBRecipePage<NEUCraftingRecipe>(
 	override fun getIcon(): Renderer = EntryStacks.of(Blocks.CRAFTING_TABLE)
 
 	override fun PageBuilder.build(content: NEUCraftingRecipe) {
-		val lines = needs(content.extraText, bottom = 67)
+		val condition = content.extraText?.ifBlank { null }
+			?: RecipeText.slayer(RepoManager.getItemFile(content.output.skyblockId))
+		val lines = needs(condition, bottom = 67)
 		val top = (72 - lines * 10 - 54) / 2 + 4
 		content.inputs.forEachIndexed { index, ingredient ->
 			val x = 33 + index % 3 * 18

@@ -8,6 +8,7 @@ import kotlin.time.Duration.Companion.seconds
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ProcessChatEvent
 import moe.nea.firmament.events.ProfileSwitchEvent
+import moe.nea.firmament.events.ReloadRegistrationEvent
 import moe.nea.firmament.events.SkyblockServerUpdateEvent
 import moe.nea.firmament.events.WorldRenderLastEvent
 import moe.nea.firmament.gui.window.Note
@@ -99,15 +100,17 @@ object FairySouls {
 	fun updateWorldSouls() {
 		currentLocationSouls = emptyList()
 		val loc = currentLocationName ?: return
-		currentLocationSouls = RepoManager.neuRepo.constants.fairySouls.soulLocations[loc.locrawMode] ?: return
+		currentLocationSouls = soulsOn(loc) ?: return
 	}
+
+	private fun soulsOn(island: SkyBlockIsland): List<Coordinate>? =
+		RepoManager.neuRepo.constants.fairySouls?.soulLocations?.get(island.locrawMode) // Missing until there is item data
 
 	fun findNearestClickableSoul(): Coordinate? {
 		val player = MC.player ?: return null
 		val pos = player.position()
 		val location = SBData.skyblockLocation ?: return null
-		val soulLocations: List<Coordinate> =
-			RepoManager.neuRepo.constants.fairySouls.soulLocations[location.locrawMode] ?: return null
+		val soulLocations = soulsOn(location) ?: return null
 		return soulLocations
 			.map { it to it.blockPos.distToCenterSqr(pos) }
 			.filter { it.second < playerReachSquared }
@@ -120,6 +123,7 @@ object FairySouls {
 		val c = DConfig.data ?: return
 		val loc = currentLocationName ?: return
 		val idx = currentLocationSouls.indexOf(nearestSoul)
+		if (idx < 0) return
 		c.foundSouls.computeIfAbsent(loc) { mutableSetOf() }.add(idx)
 		DConfig.markDirty()
 		updateMissingSouls()
@@ -156,6 +160,15 @@ object FairySouls {
 		currentLocationName = it.newLocraw?.skyblockLocation
 		updateWorldSouls()
 		updateMissingSouls()
+	}
+
+	/** On the first start, the island is known before the item data. */
+	@Subscribe
+	fun onItemData(event: ReloadRegistrationEvent) = event.repo.registerReloadListener {
+		MC.onMainThread {
+			updateWorldSouls()
+			updateMissingSouls()
+		}
 	}
 
 	/** After joining, the island is known before the profile. */

@@ -7,6 +7,7 @@ import me.shedaniel.rei.api.client.gui.screen.DisplayScreen
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry
 import me.shedaniel.rei.api.common.plugins.PluginManager
 import me.shedaniel.rei.impl.client.registry.screen.ScreenRegistryImpl
+import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration.Companion.seconds
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.LateItemTooltipEvent
@@ -70,10 +71,17 @@ object ItemListUpkeep {
 		// The keys only work where the list is.
 		if (RoughlyEnoughItemsCoreClient.shouldReturn(MC.screen) || !REIRuntime.getInstance().isOverlayVisible) return
 		if (event.stack.accessor().skyBlockId?.let(RepoManager::getNEUItem) == null) return
+		if (REIRuntime.getInstance().searchTextField?.isFocused == true) return tellClick(event)
 		val keys = ConfigObject.getInstance()
 		val recipes = keys.recipeKeybind.localizedName
 		val uses = keys.usageKeybind.localizedName
 		event.lastLine =
 			tr("firmament.item-list.keys", "$recipes: how to get it   $uses: what it is used for").darkGrey()
+	}
+
+	/** While the player types, the keys only write into the search field. A click works, but only in the list. */
+	private fun tellClick(event: LateItemTooltipEvent) {
+		if (REIRuntime.getInstance().overlay.getOrNull()?.entryList?.focusedStack?.isEmpty != false) return
+		event.lastLine = tr("firmament.item-list.click", "Click: how to get it").darkGrey()
 	}
 }

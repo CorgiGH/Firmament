@@ -51,7 +51,6 @@ object TimerInLore {
 		STONKSAUCTION("Auction ends in", "Ends"),
 		LIZSTONKREDEMPTION("Resets in:", "Resets"),
 		TIMEREMAININGS("Time Remaining:", "Ends"),
-		COOLDOWN("Cooldown:", "Come back"),
 		ONCOOLDOWN("On cooldown:", "Available"),
 		EVENTENDING("Event ends in:", "Ends"),
 		GREENHOUSE_GROWTH_STAGE("Next Stage:", "Come back"),

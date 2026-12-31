@@ -47,6 +47,13 @@ class TimerInLoreTest {
 	}
 
 	@Test
+	fun `only a cooldown that is running ends`() {
+		assertEquals("Available at 19:25", timeFor("On cooldown: 5m"))
+		assertNull(timeFor("Cooldown: 60s"))
+		assertNull(timeFor("Shot Cooldown: 0.5s"))
+	}
+
+	@Test
 	fun `an event ends after it has started`() {
 		assertEquals(
 			listOf("Starts in: 1h 40m", "Starts at 21:00", "Event lasts for 1h!", "Ends around 22:00"),

@@ -30,6 +30,7 @@ import kotlin.io.path.writeText
 import kotlin.time.Duration.Companion.milliseconds
 import moe.nea.firmament.repo.ItemData.Work
 import moe.nea.firmament.repo.RepoDownloader
+import moe.nea.firmament.repo.isSilence
 
 /** Against a small server on this computer that stands in for the real one. */
 class RepoDownloaderTest {
@@ -42,6 +43,7 @@ class RepoDownloaderTest {
 	private var version = "first"
 	private var archive = zipOf(itemNames("OLD"))
 	private var status = 200
+	private var apiRefuses = false
 	private var isSilent = false
 	private var downloads = 0
 
@@ -68,6 +70,8 @@ class RepoDownloaderTest {
 		}
 	}.toByteArray()
 
+	private fun HttpExchange.answer(text: String) = answer(text.toByteArray())
+
 	private fun HttpExchange.answer(body: ByteArray) = use {
 		if (isSilent) {
 			sendResponseHeaders(200, body.size.toLong())
@@ -84,7 +88,17 @@ class RepoDownloaderTest {
 	fun start() {
 		server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
 		server.executor = Executors.newCachedThreadPool()
-		server.createContext("/repos/some/items/commits/main") { it.answer("""{"sha":"$version"}""".toByteArray()) }
+		server.createContext("/repos/some/items/commits/main") {
+			if (apiRefuses) it.use { it.sendResponseHeaders(403, -1) }
+			else it.answer("""{"sha":"$version"}""")
+		}
+		server.createContext("/some/items.git/info/refs") {
+			assertEquals("service=git-upload-pack", it.requestURI.query)
+			it.answer(
+				"001e# service=git-upload-pack\n00000070$version HEAD\u0000symref=HEAD:refs/heads/main agent=git\n" +
+					"0041${"0".repeat(40)} refs/heads/main-2\n003d$version refs/heads/main\n0000"
+			)
+		}
 		server.createContext("/some/items/archive/") {
 			downloads++
 			it.answer(archive)
@@ -132,6 +146,27 @@ class RepoDownloaderTest {
 		assertEquals(1, downloads)
 		assertTrue(update(force = true))
 		assertEquals(2, downloads)
+	}
+
+	@Test
+	fun `an api that has had enough is no reason to go without`() {
+		apiRefuses = true
+		version = "ac01500ee3e51691b5de136768edfd2aa11437b4"
+		assertTrue(update())
+		assertEquals(version, downloader.latestSavedVersionHash)
+		assertFalse(update())
+		assertEquals(1, downloads)
+	}
+
+	@Test
+	fun `no answer is something else than a no`() {
+		status = 403
+		assertFalse(assertThrows(IOException::class.java) { update() }.isSilence)
+		status = 200
+		isSilent = true
+		assertTrue(assertThrows(IOException::class.java) { update() }.isSilence)
+		server.stop(0)
+		assertTrue(assertThrows(IOException::class.java) { update() }.isSilence)
 	}
 
 	@Test

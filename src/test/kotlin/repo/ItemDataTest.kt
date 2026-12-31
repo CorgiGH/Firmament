@@ -28,7 +28,8 @@ class ItemDataTest {
 		assertEquals("Getting the item list…", ItemData(work = Work.Asking).firstTime)
 		assertEquals("Getting the item list… 12 MB", ItemData(work = Work.Downloading(12_400_000)).firstTime)
 		assertEquals("Almost done… 43%", ItemData(work = Work.Unpacking(43)).firstTime)
-		assertEquals("Could not get the item list. Is the internet on?", ItemData(failed = true).firstTime)
+		assertEquals("Could not get the item list. Is the internet on?", ItemData(failed = true, offline = true).firstTime)
+		assertEquals("Could not get the item list. The mod keeps trying.", ItemData(failed = true).firstTime)
 		assertEquals("Try again", ItemData(failed = true).button)
 		assertTrue(ItemData(failed = true).canUpdate)
 	}

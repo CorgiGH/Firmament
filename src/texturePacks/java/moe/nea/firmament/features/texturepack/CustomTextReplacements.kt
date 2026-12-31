@@ -39,7 +39,7 @@ object CustomTextReplacements : SimplePreparableReloadListener<List<TreeishTextR
 
 	@JvmStatic
 	fun replaceText(text: Component): Component {
-		// TODO: add a config option for this
+		if (!CustomSkyBlockTextures.TConfig.enabled) return text
 		val rawText = text.string
 		var text = text
 		for (replacer in textReplacers) {

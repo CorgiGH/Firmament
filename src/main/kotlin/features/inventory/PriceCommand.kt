@@ -19,11 +19,14 @@ import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.asBazaarStock
 import moe.nea.firmament.util.link
+import moe.nea.firmament.util.mc.DataComponentAccessor
 import moe.nea.firmament.util.mc.accessor
+import moe.nea.firmament.util.mc.displayNameAccordingToNbt
 import moe.nea.firmament.util.skyBlockId
 import moe.nea.firmament.util.skyblock.RepoRarity
 import moe.nea.firmament.util.titleCase
 import moe.nea.firmament.util.tr
+import moe.nea.firmament.util.unformattedString
 import moe.nea.firmament.util.white
 
 /** /firm price */
@@ -32,11 +35,12 @@ object PriceCommand {
 	fun onSubcommand(event: CommandEvent.SubCommand) {
 		event.subcommand("price") {
 			thenExecute {
-				val item = MC.stackInHand.accessor().skyBlockId
+				val stack = MC.stackInHand.accessor()
+				val item = stack.skyBlockId
 				if (item == null) source.sendFeedback(
 					tr("firmament.price.nothing-in-hand", "Hold an item, or write its name behind the command.").white()
 				)
-				else answer(item)
+				else answer(item, stack)
 			}
 			thenArgument("item", RestArgumentType) { name ->
 				suggestsList { namesForSale() }
@@ -71,12 +75,14 @@ object PriceCommand {
 		source.sendFeedback(question)
 	}
 
-	private fun CommandContext<DefaultSource>.answer(item: SkyblockId) {
-		val name = shownName(item)
-		val price = PriceData.priceOf(item)
+	private fun CommandContext<DefaultSource>.answer(item: SkyblockId, stack: DataComponentAccessor? = null) {
+		val name = shownName(item, stack)
+		val price = PriceData.priceOf(item, stack)
 		if (price == null) {
 			source.sendFeedback(
-				tr("firmament.price.not-for-sale", "$name is not sold on the Bazaar or in the auction house.").white()
+				if (HypixelStaticData.hasPrices)
+					tr("firmament.price.not-for-sale", "$name is not sold on the Bazaar or in the auction house.").white()
+				else Component.literal("$name: ").white().append(PriceData.nothingNow())
 			)
 			return
 		}
@@ -90,9 +96,11 @@ object PriceCommand {
 		source.sendFeedback(line)
 	}
 
-	private fun shownName(item: SkyblockId): String {
+	private fun shownName(item: SkyblockId, stack: DataComponentAccessor?): String {
 		val data = RepoManager.getNEUItem(item) ?: return titleCase(item.neuItem)
-		val name = ItemOrder.nameOf(data)
+		// The price of this very level or year needs a name that says so.
+		val name = stack?.takeIf { PriceData.idsInAuctions(item, it).size > 1 }?.displayNameAccordingToNbt?.unformattedString
+			?: ItemOrder.nameOf(data)
 		if (ItemOrder.kindOf(data) != ItemOrder.Kind.PET) return name
 		val rarity = RepoRarity.entries.getOrNull(item.neuItem.substringAfter(';').toIntOrNull() ?: -1) ?: return name
 		return "$name (${titleCase(rarity.name)})"

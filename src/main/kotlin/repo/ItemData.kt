@@ -18,6 +18,8 @@ data class ItemData(
 	val work: Work? = null,
 	/** Whether the last look for something newer went wrong. */
 	val failed: Boolean = false,
+	/** Whether that was because nobody answered. */
+	val offline: Boolean = false,
 	/** When the data was last known to be the newest. */
 	val checkedAt: TimeMark = TimeMark.farPast(),
 ) {
@@ -51,7 +53,8 @@ data class ItemData(
 		get() = when {
 			work is Work.Unpacking -> tr("firmament.item-data.almost", "Almost done…$progress").string
 			failed && work == null ->
-				tr("firmament.item-data.failed", "Could not get the item list. Is the internet on?").string
+				if (offline) tr("firmament.item-data.failed", "Could not get the item list. Is the internet on?").string
+				else tr("firmament.item-data.refused", "Could not get the item list. The mod keeps trying.").string
 			else -> tr("firmament.item-data.getting", "Getting the item list…$progress").string
 		}
 

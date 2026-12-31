@@ -8,10 +8,18 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.minutes
 import net.minecraft.ChatFormatting
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.TextColor
+import net.minecraft.world.item.Items
 import moe.nea.firmament.features.inventory.PriceData
 import moe.nea.firmament.test.testutil.EnglishTexts
+import moe.nea.firmament.test.testutil.ItemResources
+import moe.nea.firmament.util.SkyblockId
+import moe.nea.firmament.util.extraAttributes
+import moe.nea.firmament.util.mc.LazyItemStack
+import moe.nea.firmament.util.mc.setCustomName
+import moe.nea.firmament.util.skyBlockId
 
 class PriceDataTest {
 	@BeforeEach
@@ -54,6 +62,33 @@ class PriceDataTest {
 			textOf(PriceData.bazaarPrice(10.0, 9.0, 12.minutes))
 		)
 		assertEquals(listOf("Bazaar: No price right now"), textOf(PriceData.bazaarPrice(10.0, 9.0, 61.minutes), 64))
+	}
+
+	private fun idsOf(item: LazyItemStack) = PriceData.idsInAuctions(item.skyBlockId!!, item).map { it.neuItem }
+
+	@Test
+	fun `grown pets have prices of their own`() {
+		assertEquals(listOf("RABBIT;5+100", "RABBIT;5"), idsOf(ItemResources.loadItem("pets/rabbit-selected")))
+		assertEquals(listOf("MITHRIL_GOLEM;4"), idsOf(ItemResources.loadItem("pets/mithril-golem-not-selected")))
+
+		fun pet(name: String) = PriceData.idsInAuctions(
+			SkyblockId("GOLDEN_DRAGON;4"), LazyItemStack.build(Items.PLAYER_HEAD) { setCustomName(Component.literal(name)) }
+		).first().neuItem
+		assertEquals("GOLDEN_DRAGON;4+200", pet("[Lvl 200] Golden Dragon"))
+		assertEquals("GOLDEN_DRAGON;4+100", pet("⭐ [Lvl 199] Golden Dragon ✦"))
+		assertEquals("GOLDEN_DRAGON;4", pet("[Lvl 101 → 200] Golden Dragon"))
+	}
+
+	@Test
+	fun `every year of a cake has a price of its own`() {
+		val cake = LazyItemStack.build(Items.CAKE) {
+			extraAttributes = CompoundTag().apply {
+				putString("id", "NEW_YEAR_CAKE")
+				putInt("new_years_cake", 316)
+			}
+		}
+		assertEquals(listOf("NEW_YEAR_CAKE+316", "NEW_YEAR_CAKE"), idsOf(cake))
+		assertEquals(listOf("HYPERION"), idsOf(ItemResources.loadItem("hyperion")))
 	}
 
 	@Test

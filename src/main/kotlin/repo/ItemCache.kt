@@ -210,7 +210,7 @@ object ItemCache : IReloadable {
 			s = s.withMutations {
 				applyLoreReplacements(loreReplacements)
 				get(DataComponents.CUSTOM_NAME)?.let {
-					setCustomName(it)
+					setCustomName(it.applyLoreReplacements(loreReplacements))
 				}
 			}
 		}

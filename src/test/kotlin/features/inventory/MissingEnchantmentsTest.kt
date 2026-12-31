@@ -26,6 +26,15 @@ class MissingEnchantmentsTest {
 	}
 
 	@Test
+	fun `Looting has another id on items than in the lists`() {
+		val possible = listOf("SHARPNESS", "LOOTING").map(MissingEnchantments::idOnItems)
+		assertEquals(
+			listOf(listOf("sharpness")),
+			MissingEnchantments.findMissing(possible, setOf("looting_new"), listOf())
+		)
+	}
+
+	@Test
 	fun `every enchant has the name that the player knows`() {
 		assertEquals("Sharpness", MissingEnchantments.enchantIdToText("sharpness"))
 		assertEquals("Ultimate Wise", MissingEnchantments.enchantIdToText("ultimate_wise"))

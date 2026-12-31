@@ -1,5 +1,6 @@
 package moe.nea.firmament.repo
 
+import com.google.gson.JsonObject
 import io.github.moulberry.repo.NEURepository
 import io.github.moulberry.repo.NEURepositoryException
 import io.github.moulberry.repo.data.NEUItem
@@ -97,6 +98,10 @@ object RepoManager {
 
 	fun getNEUItem(skyblockId: SkyblockId): NEUItem? = neuRepo.items.getItemBySkyblockId(skyblockId.neuItem)
 
+	/** The file of an item as it is, for what a [NEUItem] leaves out. */
+	fun getItemFile(skyblockId: SkyblockId): JsonObject? =
+		runCatching { neuRepo.file("items/$skyblockId.json")?.json(JsonObject::class.java) }.getOrNull()
+
 	/** Looks for newer data in the background, or fetches it again in any case with [force]. */
 	fun launchUpdate(force: Boolean = false, branch: String = TConfig.branch) {
 		if (itemData.work != null) return
@@ -106,7 +111,7 @@ object RepoManager {
 	private val updating = Mutex()
 
 	private suspend fun update(force: Boolean = false, branch: String = TConfig.branch) = updating.withLock {
-		itemData = itemData.copy(work = ItemData.Work.Asking, failed = false)
+		itemData = itemData.copy(work = ItemData.Work.Asking, failed = false, offline = false)
 		itemData = try {
 			val repo = "${TConfig.username}/${TConfig.reponame}"
 			val exchanged = RepoDownloadManager.downloadUpdate(force || !itemData.loaded, repo, branch) {
@@ -118,7 +123,7 @@ object RepoManager {
 			throw e
 		} catch (e: Exception) {
 			logger.warn("Could not update the item data", e)
-			itemData.copy(work = null, failed = true)
+			itemData.copy(work = null, failed = true, offline = e.isSilence)
 		}
 	}
 

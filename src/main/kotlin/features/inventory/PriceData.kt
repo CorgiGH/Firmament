@@ -12,12 +12,16 @@ import moe.nea.firmament.util.SkyblockId
 import moe.nea.firmament.util.asBazaarStock
 import moe.nea.firmament.util.data.Config
 import moe.nea.firmament.util.data.ManagedConfig
+import moe.nea.firmament.util.extraAttributes
 import moe.nea.firmament.util.getLogicalStackSize
 import moe.nea.firmament.util.gold
 import moe.nea.firmament.util.grey
+import moe.nea.firmament.util.mc.DataComponentAccessor
 import moe.nea.firmament.util.mc.accessor
+import moe.nea.firmament.util.mc.displayNameAccordingToNbt
 import moe.nea.firmament.util.skyBlockId
 import moe.nea.firmament.util.tr
+import moe.nea.firmament.util.unformattedString
 import moe.nea.firmament.util.white
 
 object PriceData {
@@ -41,15 +45,27 @@ object PriceData {
 		val sellNow: Double? = null,
 	)
 
-	/** Null for everything that is neither on the Bazaar nor in the auction house. */
-	fun priceOf(item: SkyblockId): Price? {
+	/**
+	 * Null for everything that is neither on the Bazaar nor in the auction house.
+	 * @param stack what the player points at or holds. Without it a pet has the price of the cheapest level.
+	 */
+	fun priceOf(item: SkyblockId, stack: DataComponentAccessor? = null): Price? {
 		val bazaar = HypixelStaticData.bazaarData[item.asBazaarStock]
 		if (bazaar != null) return bazaarPrice(bazaar.buyNow, bazaar.sellNow, HypixelStaticData.bazaarFrom.passedTime())
-		return auctionPrice(
-			HypixelStaticData.lowestBin[item],
-			HypixelStaticData.avg3dlowestBin[item],
-			HypixelStaticData.auctionsFrom.passedTime()
-		)
+		val cheapest = HypixelStaticData.lowestBin
+		val usual = HypixelStaticData.avg3dlowestBin
+		val id = idsInAuctions(item, stack).firstOrNull { it in cheapest || it in usual } ?: return null
+		return auctionPrice(cheapest[id], usual[id], HypixelStaticData.auctionsFrom.passedTime())
+	}
+
+	private val petLevel = "\\[Lvl (\\d+)]".toRegex()
+
+	/** The auction prices know pets from level 100 and from level 200 on, and every year of a New Year Cake, on their own. */
+	fun idsInAuctions(item: SkyblockId, stack: DataComponentAccessor?): List<SkyblockId> {
+		if (stack == null) return listOf(item)
+		val level = petLevel.find(stack.displayNameAccordingToNbt.unformattedString)?.groupValues?.get(1)?.toInt() ?: 0
+		val number = if (level >= 100) level / 100 * 100 else stack.extraAttributes.getIntOr("new_years_cake", 0)
+		return if (number > 0) listOf(SkyblockId("$item+$number"), item) else listOf(item)
 	}
 
 	fun bazaarPrice(buyNow: Double?, sellNow: Double?, age: Duration): Price {
@@ -106,7 +122,7 @@ object PriceData {
 	fun onTooltip(event: LateItemTooltipEvent) {
 		if (!TConfig.tooltipEnabled) return
 		val item = event.stack.accessor()
-		val price = item.skyBlockId?.let(::priceOf) ?: return
+		val price = item.skyBlockId?.let { priceOf(it, item) } ?: return
 		if (!hasPrice(event.lines)) event.lines.addAll(linesFor(price, item.getLogicalStackSize()))
 	}
 }

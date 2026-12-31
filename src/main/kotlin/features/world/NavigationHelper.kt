@@ -143,7 +143,8 @@ object NavigationHelper {
                 val next = PlaceText.islandName(portal.toIsland.locrawMode)
                 tr("firmament.places.take-portal", "Take the portal to the $next")
             } else {
-                tr("firmament.places.no-warp", "${tp.name} is in the $where. No warp goes there.")
+                if (RepoManager.itemData.loaded) tr("firmament.places.no-warp", "${tp.name} is in the $where. No warp goes there.")
+                else tr("firmament.places.no-warps-yet", "${tp.name} is in the $where. The list of warps is still missing.")
             }
         }
         return text.string.replace("the The ", "the ") to tp.color
