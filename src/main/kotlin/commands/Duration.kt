@@ -16,7 +16,7 @@ import moe.nea.firmament.util.tr
 object DurationArgumentType : ArgumentType<Duration> {
 	val unknownTimeCode = DynamicCommandExceptionType { timeCode ->
 		tr("firmament.command-argument.duration.error",
-		   "Unknown time code '$timeCode'")
+		   "I do not know the time '$timeCode'. Write it like 5m, 90s or 1h30m.")
 	}
 
 	override fun parse(reader: StringReader): Duration {
