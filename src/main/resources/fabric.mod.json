@@ -3,15 +3,26 @@
     "id": "firmament",
     "version": "${version}",
     "name": "${mod_name}",
-    "description": "All your storage in one window, places to share with friends, recipes and small helpers for Hypixel SkyBlock.",
+    "description": "A changed version of Firmament, made since December 2026 and not by its authors. All your storage in one window, places to share with friends, recipes and small helpers for Hypixel SkyBlock.",
     "authors": [
         {
-            "name": "Linnea Gräf",
+            "name": "CorgiGH (this changed version)",
+            "contact": {
+                "homepage": "https://github.com/CorgiGH/Firmament"
+            }
+        },
+        {
+            "name": "Linnea Gräf and contributors (the original)",
             "contact": {
                 "homepage": "https://github.com/FirmamentMC/Firmament"
             }
         }
     ],
+    "contact": {
+        "homepage": "https://github.com/CorgiGH/Firmament",
+        "sources": "https://github.com/CorgiGH/Firmament",
+        "issues": "https://github.com/CorgiGH/Firmament/issues"
+    },
     "license": "GPL 3.0 or Later",
     "accessWidener": "firmament.accesswidener",
     "icon": "assets/firmament/logo.png",

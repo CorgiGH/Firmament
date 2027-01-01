@@ -441,8 +441,8 @@ shadowJar.configure { // TODO: can these two shadowJar tasks be merged
 	archiveClassifier.set("")
 	relocate("io.github.moulberry.repo", "moe.nea.firmament.deps.repo")
 	relocate("io.github.notenoughupdates.moulconfig", "moe.nea.firmament.deps.moulconfig")
-	// Its licence is not the one of this mod
-	filesMatching("LICENSE") { name = "LICENSE-MoulConfig" }
+	// The licence of LibNinePatch, which lies inside MoulConfig, and not the one of this mod
+	filesMatching("LICENSE") { name = "LICENSE-LibNinePatch" }
 	mergeServiceFiles()
 	transform<FabricModTransform>()
 }

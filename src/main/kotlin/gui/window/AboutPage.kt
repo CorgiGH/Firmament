@@ -22,7 +22,10 @@ object AboutPage : Page {
 			inner.text(Firmament.version.friendlyString, x + name + 6, line, Theme.SOFT, w - name - 6)
 			line += 14
 			line += inner.wrapped(
-				tr("firmament.about.made-from", "Made from Firmament by Linnea Gräf and contributors, GPL 3 or later.").string,
+				tr(
+					"firmament.about.made-from",
+					"A changed version of Firmament by Linnea Gräf and contributors, made since December 2026. They have nothing to do with it. GPL 3 or later.",
+				).string,
 				x, line, w, Theme.TEXT,
 			)
 			if (hasSource) line += inner.wrapped(

@@ -14,7 +14,7 @@ fun LicenseExtension.addExtraLicenseMatchers() {
         spdxLicense.`GPL-3-0-or-later`()
         webPresence = "https://git.nea.moe/nea/Firmament/"
     }
-    // These two become a part of the mod itself, see shadowMe in build.gradle.kts.
+    // These become a part of the mod itself, see shadowMe in build.gradle.kts.
     solo {
         name = "MoulConfig"
         description = "A library for settings windows"
@@ -28,6 +28,13 @@ fun LicenseExtension.addExtraLicenseMatchers() {
         developer("Linnea Gräf")
         spdxLicense.`BSD-2-Clause`()
         webPresence = "https://github.com/NotEnoughUpdates/RepoParser"
+    }
+    solo {
+        name = "LibNinePatch"
+        description = "Draws stretched pictures, a part of MoulConfig"
+        developer("Juuxel")
+        spdxLicense.`MPL-2-0`()
+        webPresence = "https://github.com/Juuxel/LibNinePatch"
     }
     // Brought along in a file that does not say anything about itself.
     solo {
