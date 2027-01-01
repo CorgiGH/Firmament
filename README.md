@@ -13,7 +13,9 @@ original have nothing to do with this version, so please do not ask them for hel
 ## Put it in
 
 1. Install the Fabric Loader for Minecraft 26.3.
-2. Put the one file of this mod into your `mods` folder. Everything it needs lies inside, nothing else has to be installed.
+2. Take any other Firmament file out of your `mods` folder. Then put the one file of the
+   [newest release](https://github.com/CorgiGH/Firmament/releases/latest) into it. Everything it needs lies inside, nothing
+   else has to be installed.
 3. Join SkyBlock. One line in chat names the key that opens the window: U, or none if another mod already uses U.
    `/firm` opens it too.
 
