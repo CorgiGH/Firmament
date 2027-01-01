@@ -3,9 +3,14 @@
 #SPDX-License-Identifier: CC0-1.0
 
 version = 1
-SPDX-PackageName = "Firmament"
-SPDX-PackageSupplier = "Linnea Gräf <nea@nea.moe>"
-SPDX-PackageDownloadLocation = "https://github.com/nea89o/Firmament"
+SPDX-PackageName = "Firmament, changed version"
+SPDX-PackageSupplier = "CorgiGH"
+SPDX-PackageDownloadLocation = "https://github.com/CorgiGH/Firmament"
+
+[[annotations]]
+path = ["tools/stage/**", "src/test/resources/junit-platform.properties"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+SPDX-FileCopyrightText = ["CorgiGH"]
 
 [[annotations]]
 path = ["**/*.kt", "**/*.java"]

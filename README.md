@@ -12,8 +12,9 @@ original have nothing to do with this version, so please do not ask them for hel
 
 ## Put it in
 
-1. Install the Fabric Loader for Minecraft 26.3.
-2. Take any other Firmament file out of your `mods` folder. Then put the one file of the
+1. Get the [Fabric Loader](https://fabricmc.net/use/installer/), 0.19.5 or newer, and choose Minecraft 26.3 in it, not the
+   newest version.
+2. Take any other Firmament file out of your `mods` folder. Then put the file that ends in `.jar` from the
    [newest release](https://github.com/CorgiGH/Firmament/releases/latest) into it. Everything it needs lies inside, nothing
    else has to be installed.
 3. Join SkyBlock. One line in chat names the key that opens the window: U, or none if another mod already uses U.
@@ -50,5 +51,5 @@ source code of a finished file lies inside it as `META-INF/firmament-source.zip`
 
 ## Build it
 
-`./gradlew test assemble` with Java 25 puts the mod into `build/libs`. The scripts in `tools/stage` play it in a hidden
-game and take pictures; `run-all.sh` starts all of them.
+`./gradlew test assemble` with Java 25 puts the mod into `build/libs`. The scripts in `tools/stage` are our
+test games. The program that plays them is not part of this repository.
