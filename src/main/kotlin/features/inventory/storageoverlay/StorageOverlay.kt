@@ -4,6 +4,7 @@ import java.util.SortedMap
 import kotlinx.serialization.serializer
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
@@ -63,8 +64,14 @@ object StorageOverlay {
 
 	var currentHandler: StorageBackingHandle? = null
 
+	/** The menu whose items have come. Until they do a menu is empty, whatever is in the page. */
+	private var filledMenu: AbstractContainerMenu? = null
+
+	fun hasItems(menu: AbstractContainerMenu) = menu === filledMenu
+
 	@Subscribe
 	fun onChestContentUpdate(event: ChestInventoryUpdateEvent) {
+		filledMenu = MC.player?.containerMenu
 		rememberContent(currentHandler)
 	}
 
@@ -76,13 +83,17 @@ object StorageOverlay {
 		val screen = it.new as? ContainerScreen
 		rememberContent(currentHandler)
 		currentHandler = StorageBackingHandle.fromScreen(screen)
-		// The server closes the old page before it opens the next one: keep the window up in between.
+		// The server closes the old page a moment before it opens the next one. Until then the old one stays on the
+		// screen: with anything else in between, the item list and the dark background go off and on at every click.
 		if (it.new == null && window != null && !window.isExiting) {
-			it.overrideScreen = window
+			window.waitForMenu()
+			it.cancel()
 			return
 		}
 		screen ?: return
 		if (window?.isExiting == true) return
+		// Back from a recipe: the menu still has its window, with the search and all.
+		if (screen.customGui is StorageOverlayCustom) return
 		screen.customGui = StorageOverlayCustom(
 			currentHandler ?: return,
 			screen,
@@ -92,6 +103,7 @@ object StorageOverlay {
 
 	fun rememberContent(handler: StorageBackingHandle?) {
 		handler ?: return
+		if (!hasItems(handler.handler)) return
 		val data = Data.data.storageInventories
 		when (handler) {
 			is StorageBackingHandle.Overview -> rememberStorageOverview(handler, data)

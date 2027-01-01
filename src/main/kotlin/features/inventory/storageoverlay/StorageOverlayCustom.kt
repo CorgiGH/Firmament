@@ -9,6 +9,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.inventory.Slot
+import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.accessors.castAccessor
 import moe.nea.firmament.util.customgui.CustomGui
 import moe.nea.firmament.util.customgui.customGui
@@ -98,12 +99,14 @@ class StorageOverlayCustom(
 	}
 
 	override fun render(drawContext: GuiGraphicsExtractor, delta: Float, mouseX: Int, mouseY: Int) {
+		if (MC.player?.containerMenu !== screen.menu) overview.closeWhenNothingComes(screen)
 		hideCoveredWidgets()
 		overview.draw(
 			drawContext,
 			mouseX,
 			mouseY,
-			screen.menu.slots.take(screen.menu.rowCount * 9).drop(9),
+			// Until its items come the page shows what was in it the last time.
+			if (StorageOverlay.hasItems(screen.menu)) screen.menu.slots.take(screen.menu.rowCount * 9).drop(9) else null,
 			Point(screen.castAccessor().x_Firmament, screen.castAccessor().y_Firmament)
 		)
 	}

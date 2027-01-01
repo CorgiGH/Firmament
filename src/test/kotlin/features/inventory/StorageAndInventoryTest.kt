@@ -15,19 +15,49 @@ import moe.nea.firmament.features.inventory.buttons.InventoryButtonTemplates
 import moe.nea.firmament.features.inventory.buttons.InventoryButtons
 import moe.nea.firmament.features.inventory.storageoverlay.StorageLayout
 import moe.nea.firmament.gui.window.Window
+import moe.nea.firmament.repo.ItemList.Side
 import moe.nea.firmament.test.FirmTestBootstrap
 import moe.nea.firmament.test.testutil.EnglishTexts
 
 class StorageAndInventoryTest {
 	@Test
 	fun columnsFollowTheScreen() {
-		assertEquals(4, StorageLayout.columns(960, 27))
-		assertEquals(2, StorageLayout.columns(640, 27))
-		assertEquals(1, StorageLayout.columns(480, 27))
-		assertEquals(3, StorageLayout.columns(960, 3))
-		assertEquals(1, StorageLayout.columns(960, 0))
-		for (width in listOf(480, 640, 960))
-			assertTrue(StorageLayout.panelWidth(StorageLayout.columns(width, 27)) <= width)
+		val widths = listOf(320, 480, 640, 853, 960, 1280)
+		// without an item list as many as there is room for
+		assertEquals(listOf(1, 2, 3, 4, 5, 7), widths.map { StorageLayout.columns(it, 27, null) })
+		// with one it keeps its place, but three pages side by side come first
+		assertEquals(listOf(1, 2, 3, 3, 4, 5), widths.map { StorageLayout.columns(it, 27, Side.RIGHT) })
+		assertEquals(3, StorageLayout.columns(960, 3, null))
+		assertEquals(1, StorageLayout.columns(960, 0, Side.RIGHT))
+	}
+
+	@Test
+	fun theWindowMakesRoomForTheItemList() {
+		// the middle, where there is enough room beside it
+		assertEquals(114, StorageLayout.panelStart(960, 4, Side.RIGHT))
+		assertEquals(42, StorageLayout.panelStart(640, 3, null))
+		assertEquals(4, StorageLayout.panelStart(640, 3, Side.RIGHT))
+		assertEquals(80, StorageLayout.panelStart(640, 3, Side.LEFT))
+		for (width in 320..2560) for (list in listOf(null, Side.LEFT, Side.RIGHT)) {
+			val columns = StorageLayout.columns(width, 27, list)
+			val start = StorageLayout.panelStart(width, columns, list)
+			val end = width - start - StorageLayout.panelWidth(columns)
+			assertTrue(start >= StorageLayout.SIDE_FREE && end >= StorageLayout.SIDE_FREE, "$width $list: $start, $end")
+			if (list != null && columns > 1)
+				assertTrue((if (list == Side.LEFT) start else end) >= StorageLayout.LIST_LEAST, "$width $list: $start, $end")
+		}
+	}
+
+	@Test
+	fun theScrollBarKeepsAwayFromThePages() {
+		for (columns in 1..8) {
+			val end = StorageLayout.gridStart(columns, true) + StorageLayout.gridWidth(columns)
+			assertTrue(StorageLayout.gridStart(columns, true) >= StorageLayout.PADDING)
+			assertTrue(StorageLayout.barStart(columns) - end >= StorageLayout.PADDING, "$columns columns")
+			// without one the pages stand in the middle
+			val left = StorageLayout.gridStart(columns, false)
+			assertEquals(left, StorageLayout.panelWidth(columns) - StorageLayout.gridWidth(columns) - left)
+		}
 	}
 
 	@Test

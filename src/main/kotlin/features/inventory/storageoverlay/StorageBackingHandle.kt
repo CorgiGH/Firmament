@@ -14,22 +14,19 @@ import moe.nea.firmament.util.unformattedString
  * A handle representing the state of the "server side" screens.
  */
 sealed interface StorageBackingHandle {
-
-    sealed interface HasBackingScreen {
-        val handler: ChestMenu
-    }
+    val handler: ChestMenu
 
     /**
      * The main storage overview is open. Clicking on a slot will open that page. This page is accessible via `/storage`
      */
-    data class Overview(override val handler: ChestMenu) : StorageBackingHandle, HasBackingScreen
+    data class Overview(override val handler: ChestMenu) : StorageBackingHandle
 
     /**
      * An individual storage page is open. This may be a backpack or an enderchest page. This page is accessible via
      * the [Overview] or via `/ec <index + 1>` for enderchest pages.
      */
     data class Page(override val handler: ChestMenu, val storagePageSlot: StoragePageSlot) :
-        StorageBackingHandle, HasBackingScreen
+        StorageBackingHandle
 
     companion object {
         private val enderChestName = "^Ender Chest (?:✦ )?\\(([1-9])/[1-9]\\)$".toRegex()

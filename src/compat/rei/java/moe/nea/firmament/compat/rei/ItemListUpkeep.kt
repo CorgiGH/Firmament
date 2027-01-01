@@ -34,6 +34,8 @@ object ItemListUpkeep {
 		if (ItemList.isBeingMade && !isBeingMade) showInOpenWindow()
 		ItemList.isBeingMade = isBeingMade
 		ItemList.isHidden = !REIRuntime.getInstance().isOverlayVisible
+		ItemList.side =
+			if (ConfigObject.getInstance().isLeftHandSidePanel) ItemList.Side.LEFT else ItemList.Side.RIGHT
 
 		val now = ItemList.wanted()
 		if (now != wanted) {

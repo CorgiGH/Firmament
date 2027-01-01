@@ -52,6 +52,14 @@ object ItemList {
 	/** The player can hide the list with a key. */
 	var isHidden = false
 
+	enum class Side { LEFT, RIGHT }
+
+	/** Where the list stands, next to the window in the middle. */
+	var side = Side.RIGHT
+
+	/** Null when there is none to be seen. */
+	val shownAt: Side? get() = side.takeIf { hasViewer && !isHidden }
+
 	/** Whether another mod fills the list, as seen the last time on SkyBlock. */
 	@Volatile
 	var filledByOtherMod: Boolean? = null

@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack
 import moe.nea.firmament.Firmament
 import moe.nea.firmament.events.SlotRenderEvents
 import moe.nea.firmament.gui.window.Note
+import moe.nea.firmament.repo.ItemList
 import moe.nea.firmament.util.MC
 import moe.nea.firmament.util.OtherMods
 import moe.nea.firmament.util.TimeMark
@@ -41,7 +42,7 @@ import moe.nea.firmament.util.unformattedString
 
 /**
  * All storage pages in one window. It stays the same object while the server swaps the menus behind it, so the search
- * stays; it is also a screen of its own for the moment in which there is no menu.
+ * stays; it is also a screen of its own until the first menu comes.
  */
 @OptIn(RequiresComponents::class)
 class StorageOverlayScreen : Screen(Component.literal("")) {
@@ -54,12 +55,15 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		const val HOTBAR_X = 12
 		const val HOTBAR_Y = 67
 		const val MAIN_INVENTORY_Y = 9
-		const val SCROLL_BAR_WIDTH = 8
 		const val SCROLL_BAR_HEIGHT = 16
 		const val TOP_HEIGHT = 24
 		const val BOTTOM = 6
 		const val CARD_HEIGHT = 60
 		const val WHEEL_STEP = 36
+
+		/** How long to wait for the server, and when to say so. */
+		private val PATIENCE = 2.seconds
+		private val SLOW = 1.seconds
 
 		private const val WHITE = 0xFFFFFFFF.toInt()
 		private const val YELLOW = 0xFFFFFF00.toInt()
@@ -69,9 +73,15 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		/** Kept from one visit to the next. */
 		private var scroll = 0
 
+		/** The card that is held in its place on the screen until the player scrolls. */
+		private var held: Held? = null
+
 		/** Ahead of Skyblocker, so that Ctrl+F is ours in this window. */
 		private val firstPhase: Identifier = Firmament.identifier("storage_keys")
 	}
+
+	/** [offset] is how far the card of [page] begins below the upper edge of what can be seen. */
+	private class Held(val page: StoragePageSlot, val offset: Int)
 
 	private class Card(
 		val page: StoragePageSlot,
@@ -82,18 +92,19 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	)
 
 	inner class Measurements(pageHeights: List<Int>) {
-		private val columns = StorageLayout.columns(width, pageHeights.size)
+		private val columns = StorageLayout.columns(width, pageHeights.size, ItemList.shownAt)
 		val overviewWidth = StorageLayout.panelWidth(columns)
 		private val reserved = if (OtherMods.installed("skyblocker")) 28 else 4
 		private val contentHeight = StorageLayout.tops(pageHeights, columns).second
 		val overviewHeight = (TOP_HEIGHT + contentHeight + 2 + BOTTOM).coerceAtMost(
 			maxOf(TOP_HEIGHT + CARD_HEIGHT + BOTTOM, height - 2 * reserved - (PLAYER_HEIGHT - PLAYER_Y_INSET))
 		)
-		val x = (width - overviewWidth) / 2
+		val x = StorageLayout.panelStart(width, columns, ItemList.shownAt)
 		val y = maxOf(reserved, (height - overviewHeight - PLAYER_HEIGHT + PLAYER_Y_INSET) / 2)
 		val columnCount = columns
-		val gridX = x + (overviewWidth - StorageLayout.gridWidth(columns)) / 2
-		val playerX = width / 2 - PLAYER_WIDTH / 2
+		private val hasBar = TOP_HEIGHT + contentHeight + 2 + BOTTOM > overviewHeight
+		val gridX = x + StorageLayout.gridStart(columns, hasBar)
+		val playerX = x + (overviewWidth - PLAYER_WIDTH) / 2
 		val playerY = y + overviewHeight - PLAYER_Y_INSET
 		val totalWidth = overviewWidth
 		val totalHeight = overviewHeight - PLAYER_Y_INSET + PLAYER_HEIGHT
@@ -108,12 +119,19 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	private var openPage: StoragePageSlot? = null
 	private var scrollToOpenPage = false
 
+	/** The page that was clicked last. It is already where the player looks. */
+	private var clicked: StoragePageSlot? = null
+
 	/** The page that was clicked and has not arrived yet. */
 	private var pending: StoragePageSlot? = null
 	private var pendingSince = TimeMark.farPast()
 	private var aloneSince = TimeMark.farPast()
 
-	private var knobGrabbed = false
+	/** Where on its knob the scroll bar is held. */
+	private var knobGrip: Double? = null
+
+	/** Where the view was before the search. */
+	private var scrollBeforeSearch: Int? = null
 	private var cards = listOf<Card>()
 	private var contentHeight = 0
 
@@ -139,7 +157,17 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	init {
 		searchBox.setMaxLength(50)
 		searchBox.setHint(tr("firmament.storage-overlay.search-hint", "Search all pages (Ctrl+F)").withStyle(ChatFormatting.DARK_GRAY))
-		searchBox.setResponder { scroll = 0 }
+		searchBox.setResponder {
+			if (it.isBlank()) {
+				scroll = scrollBeforeSearch ?: scroll
+				scrollBeforeSearch = null
+				scrollToOpenPage = openPage != null
+			} else {
+				if (scrollBeforeSearch == null) scrollBeforeSearch = scroll
+				scroll = 0
+			}
+			held = null
+		}
 		renameBox.setMaxLength(24)
 	}
 
@@ -207,16 +235,29 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 			Card(page, inventory, tops[index], index % measurements.columnCount, heightOf(inventory))
 		}
 		contentHeight = height + 2
+		// The pages above can grow, come and go, and for a moment the window can be of another size: this one stays.
+		held?.let { held -> cards.find { it.page == held.page }?.let { scroll = it.top - held.offset } }
+		scroll = scroll.coerceIn(0, getMaxScroll())
 		if (scrollToOpenPage) {
 			val card = cards.find { it.page == openPage && it.inventory != null }
 			if (card != null) {
 				scroll = StorageLayout.scrollToShow(scroll, card.top, card.height + 2, getScrollPanelInner().height)
+					.coerceIn(0, getMaxScroll())
+				hold(card)
 				scrollToOpenPage = false
 			}
 		}
-		scroll = scroll.coerceIn(0, getMaxScroll())
 		host?.let { searchFocused = it.focused === searchBox }
 		placeWidgets()
+	}
+
+	private fun hold(card: Card?) {
+		held = card?.let { Held(it.page, it.top - scroll) }
+	}
+
+	private fun scrollTo(place: Int) {
+		scroll = place.coerceIn(0, getMaxScroll())
+		hold(cards.find { it.top + it.height > scroll })
 	}
 
 	private fun getMaxScroll() = maxOf(0, contentHeight - getScrollPanelInner().height)
@@ -224,14 +265,14 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	fun getScrollPanelInner() = Rectangle(
 		measurements.x + 4,
 		measurements.y + TOP_HEIGHT,
-		measurements.overviewWidth - 4 - StorageLayout.PADDING - SCROLL_BAR_WIDTH - 2,
+		StorageLayout.barStart(measurements.columnCount) - 2 - 4,
 		measurements.overviewHeight - TOP_HEIGHT - BOTTOM
 	)
 
 	private fun getScrollBarRect() = Rectangle(
-		measurements.x + measurements.overviewWidth - StorageLayout.PADDING - SCROLL_BAR_WIDTH,
+		measurements.x + StorageLayout.barStart(measurements.columnCount),
 		measurements.y + TOP_HEIGHT,
-		SCROLL_BAR_WIDTH,
+		StorageLayout.BAR_WIDTH,
 		measurements.overviewHeight - TOP_HEIGHT - BOTTOM
 	)
 
@@ -398,7 +439,10 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 
 	/** A menu has arrived behind the window. */
 	fun showing(page: StoragePageSlot?) {
-		if (page != openPage) scrollToOpenPage = page != null
+		if (page != openPage) {
+			scrollToOpenPage = page != null && page != clicked
+			if (scrollToOpenPage) clicked = null
+		}
 		openPage = page
 		if (page == pending) pending = null
 	}
@@ -416,6 +460,22 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	override fun onClose() {
 		closing()
 		super.onClose()
+	}
+
+	override fun isInGameUi() = true
+
+	/** The server has closed the menu, and as a rule opens the next one right away. */
+	fun waitForMenu() {
+		aloneSince = TimeMark.now()
+	}
+
+	/** To be asked while there is no menu behind [screen], which shows us. When none comes, do what the server did. */
+	fun closeWhenNothingComes(screen: Screen) {
+		if (aloneSince.passedTime() > PATIENCE) MC.instance.schedule {
+			if (MC.screen !== screen) return@schedule
+			closing()
+			MC.screen = null
+		}
 	}
 
 	fun closing() {
@@ -444,9 +504,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		draw(context, mouseX, mouseY, null, Point())
 		drawPlayerItems(context)
 		super.extractRenderState(context, mouseX, mouseY, delta)
-		// The menu that should be behind us did not come: do what the server did and close.
-		if (MC.screen === this && aloneSince.passedTime() > 2.seconds)
-			MC.instance.schedule { if (MC.screen === this) onClose() }
+		closeWhenNothingComes(this)
 	}
 
 	private fun drawPlayerItems(context: GuiGraphicsExtractor) {
@@ -460,7 +518,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 
 	/** [slots] are the slots of the open menu, [offset] is the position of its screen. */
 	fun draw(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, slots: List<Slot>?, offset: Point) {
-		if (pending != null && pendingSince.passedTime() > 2.seconds) pending = null
+		if (pending != null && pendingSince.passedTime() > PATIENCE) pending = null
 		val m = measurements
 		context.drawGuiTexture(upperBackgroundSprite, m.x, m.y, m.overviewWidth, m.overviewHeight)
 		context.drawGuiTexture(playerInventorySprite, m.playerX, m.playerY, PLAYER_WIDTH, PLAYER_HEIGHT)
@@ -509,10 +567,11 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		pointed: Boolean,
 	) {
 		val hovered = pointed && rect.contains(mouseX, mouseY)
-		val open = card.page == openPage
+		// What was clicked counts as open at once. Only a slow server is worth a word.
+		val open = card.page == (pending ?: openPage)
 		val data = StorageOverlay.Data.data
 		val name =
-			if (card.page == pending) tr("firmament.storage-overlay.opening", "Opening...").string
+			if (card.page == pending && pendingSince.passedTime() > SLOW) tr("firmament.storage-overlay.opening", "Opening...").string
 			else data.displayName(card.page)
 		if (card.page != renaming) {
 			// White on the light grey of the window alone is hard to read.
@@ -567,11 +626,13 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 					Firmament.logger.warn("Could not make the text of an item on another page", e)
 					mutableListOf(stack.hoverName)
 				}
-				lines.add(Component.empty())
-				lines.add(
-					tr("firmament.storage-overlay.click-to-open", "Click to open this page")
-						.withStyle(ChatFormatting.GRAY)
-				)
+				if (card.page != pending) {
+					lines.add(Component.empty())
+					lines.add(
+						tr("firmament.storage-overlay.click-to-open", "Click to open this page")
+							.withStyle(ChatFormatting.GRAY)
+					)
+				}
 				context.setComponentTooltipForNextFrame(MC.font, lines, mouseX, mouseY)
 			}
 		}
@@ -583,8 +644,8 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		context.drawGuiTexture(scrollbarBackground, bar.minX, bar.minY, bar.width, bar.height)
 		context.drawGuiTexture(
 			scrollbarKnob,
-			bar.minX, bar.minY + scroll * (bar.height - SCROLL_BAR_HEIGHT) / getMaxScroll(),
-			SCROLL_BAR_WIDTH, SCROLL_BAR_HEIGHT
+			bar.minX, getKnobY(),
+			bar.width, SCROLL_BAR_HEIGHT
 		)
 	}
 
@@ -604,7 +665,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	/** Whether the wheel was for us: only when there is something to scroll, so long item texts can use it otherwise. */
 	fun scrollBy(amount: Double): Boolean {
 		if (getMaxScroll() == 0) return false
-		scroll = (scroll - (amount * WHEEL_STEP).toInt()).coerceIn(0, getMaxScroll())
+		scrollTo(scroll - (amount * WHEEL_STEP).toInt())
 		return true
 	}
 
@@ -612,21 +673,23 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		return scrollBy(verticalAmount)
 	}
 
-	private fun dragKnob(mouseY: Double) {
+	private fun getKnobY() =
+		getScrollBarRect().let { it.minY + scroll * (it.height - SCROLL_BAR_HEIGHT) / maxOf(1, getMaxScroll()) }
+
+	private fun dragKnob(mouseY: Double, grip: Double) {
 		val bar = getScrollBarRect()
-		val part = (mouseY - bar.y - SCROLL_BAR_HEIGHT / 2) / (bar.height - SCROLL_BAR_HEIGHT)
-		scroll = (part * getMaxScroll()).toInt().coerceIn(0, getMaxScroll())
+		val part = (mouseY - grip - bar.y) / (bar.height - SCROLL_BAR_HEIGHT)
+		scrollTo((part * getMaxScroll()).toInt())
 	}
 
 	fun releaseKnob(): Boolean {
-		val was = knobGrabbed
-		knobGrabbed = false
+		val was = knobGrip != null
+		knobGrip = null
 		return was
 	}
 
 	fun drag(click: MouseButtonEvent): Boolean {
-		if (!knobGrabbed) return false
-		dragKnob(click.y)
+		dragKnob(click.y, knobGrip ?: return false)
 		return true
 	}
 
@@ -641,13 +704,20 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		if (screen.focused === searchBox && !searchBox.isMouseOver(click.x, click.y))
 			focus(screen, null)
 		val left = click.button() == InputConstants.MOUSE_BUTTON_LEFT
+		// Where the button was let go may have been the business of another mod, and we never heard of it.
+		knobGrip = null
 		if (left && searchBox.value.isNotEmpty() && clearRect().contains(mouseX, mouseY)) {
 			searchBox.value = ""
 			return true
 		}
-		if (getMaxScroll() > 0 && getScrollBarRect().contains(mouseX, mouseY)) {
-			knobGrabbed = true
-			dragKnob(click.y)
+		if (left && getMaxScroll() > 0 && getScrollBarRect().contains(mouseX, mouseY)) {
+			val onKnob = click.y - getKnobY()
+			if (onKnob in 0.0..SCROLL_BAR_HEIGHT.toDouble()) {
+				knobGrip = onKnob
+			} else {
+				knobGrip = SCROLL_BAR_HEIGHT / 2.0
+				dragKnob(click.y, SCROLL_BAR_HEIGHT / 2.0)
+			}
 			return true
 		}
 		if (!getScrollPanelInner().contains(mouseX, mouseY)) return false
@@ -665,6 +735,8 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 			return true
 		}
 		if (pending == null) {
+			hold(card)
+			clicked = card.page
 			pending = card.page
 			pendingSince = TimeMark.now()
 			aloneSince = TimeMark.now()

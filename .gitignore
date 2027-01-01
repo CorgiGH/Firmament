@@ -35,3 +35,6 @@ gradle-app.setting
 .direnv
 result
 *.DS_Store
+
+# written by make.py beside it
+/tools/stage/storage-big/menus/
