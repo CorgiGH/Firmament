@@ -4,6 +4,7 @@ import com.mojang.serialization.Dynamic
 import io.github.moulberry.repo.IReloadable
 import io.github.moulberry.repo.NEURepository
 import io.github.moulberry.repo.data.NEUItem
+import java.nio.file.NoSuchFileException
 import java.text.NumberFormat
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -150,7 +151,13 @@ object ItemCache : IReloadable {
 	fun tryFindFromModernFormat(skyblockId: SkyblockId): CompoundTag? {
 		val overlayFile =
 			RepoManager.overlayData.getMostModernReadableOverlay(skyblockId, currentSaveVersion) ?: return null
-		val overlay = TagParser.parseCompoundFully(overlayFile.path.readText())
+		val text = try {
+			overlayFile.path.readText()
+		} catch (_: NoSuchFileException) {
+			// Newer item data has just taken the place of this. The list is made again right after, until then the old look does.
+			return null
+		}
+		val overlay = TagParser.parseCompoundFully(text)
 		val result = ExportedTestConstantMeta.SOURCE_CODEC.decode(
 			NbtOps.INSTANCE, overlay
 		).result().getOrNull() ?: return null
