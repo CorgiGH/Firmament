@@ -15,7 +15,6 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
-import net.minecraft.client.gui.screens.inventory.ContainerScreen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
@@ -76,12 +75,17 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		/** The card that is held in its place on the screen until the player scrolls. */
 		private var held: Held? = null
 
+		/** Where the view goes back to after the search, or on the next visit if the window was closed before that. */
+		private var beforeSearch: BeforeSearch? = null
+
 		/** Ahead of Skyblocker, so that Ctrl+F is ours in this window. */
 		private val firstPhase: Identifier = Firmament.identifier("storage_keys")
 	}
 
-	/** [offset] is how far the card of [page] begins below the upper edge of what can be seen. */
-	private class Held(val page: StoragePageSlot, val offset: Int)
+	/** [offset] is how far the card of [page] begins below the upper edge of what can be seen, which was [view] high. */
+	private class Held(val page: StoragePageSlot, val offset: Int, val view: Int)
+
+	private class BeforeSearch(val scroll: Int, val held: Held?, val open: StoragePageSlot?)
 
 	private class Card(
 		val page: StoragePageSlot,
@@ -113,11 +117,11 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	var measurements = Measurements(listOf())
 		private set
 
-	var isExiting: Boolean = false
-
 	/** The page whose menu is open right now. */
 	private var openPage: StoragePageSlot? = null
-	private var scrollToOpenPage = false
+
+	/** The page that has to come into view as soon as it is known what is in it. */
+	private var pageToShow: StoragePageSlot? = null
 
 	/** The page that was clicked last. It is already where the player looks. */
 	private var clicked: StoragePageSlot? = null
@@ -127,11 +131,17 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	private var pendingSince = TimeMark.farPast()
 	private var aloneSince = TimeMark.farPast()
 
+	/** What was clicked counts as open at once. */
+	private val openOrPending get() = pending ?: openPage
+	val isWaitingForPage get() = pending != null
+
+	/** "Normal menu" was clicked last: the Storage menu that comes next is shown as it is. */
+	var wantsNormalMenu = false
+		private set
+
 	/** Where on its knob the scroll bar is held. */
 	private var knobGrip: Double? = null
 
-	/** Where the view was before the search. */
-	private var scrollBeforeSearch: Int? = null
 	private var cards = listOf<Card>()
 	private var contentHeight = 0
 
@@ -155,17 +165,13 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	private val renameBox = EditBox(MC.font, 0, 0, StorageLayout.PAGE_WIDTH - 4, 12, Component.literal("Name"))
 
 	init {
+		endSearch()
 		searchBox.setMaxLength(50)
 		searchBox.setHint(tr("firmament.storage-overlay.search-hint", "Search all pages (Ctrl+F)").withStyle(ChatFormatting.DARK_GRAY))
 		searchBox.setResponder {
-			if (it.isBlank()) {
-				scroll = scrollBeforeSearch ?: scroll
-				scrollBeforeSearch = null
-				scrollToOpenPage = openPage != null
-			} else {
-				if (scrollBeforeSearch == null) scrollBeforeSearch = scroll
-				scroll = 0
-			}
+			if (it.isBlank()) return@setResponder endSearch()
+			if (beforeSearch == null) beforeSearch = BeforeSearch(scroll, held, openOrPending)
+			scroll = 0
 			held = null
 		}
 		renameBox.setMaxLength(24)
@@ -209,6 +215,15 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	private fun nameMatches(page: StoragePageSlot) =
 		StorageLayout.wordsMatch(search, sequenceOf(StorageOverlay.Data.data.displayName(page)))
 
+	/** Back to where the view was. Only a page that was opened from what was found comes into view. */
+	private fun endSearch() {
+		val before = beforeSearch ?: return
+		beforeSearch = null
+		scroll = before.scroll
+		held = before.held
+		if (openOrPending != before.open) pageToShow = openOrPending
+	}
+
 	// endregion
 
 	// region layout
@@ -235,27 +250,28 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 			Card(page, inventory, tops[index], index % measurements.columnCount, heightOf(inventory))
 		}
 		contentHeight = height + 2
+		val view = getScrollPanelInner().height
 		// The pages above can grow, come and go, and for a moment the window can be of another size: this one stays.
-		held?.let { held -> cards.find { it.page == held.page }?.let { scroll = it.top - held.offset } }
-		scroll = scroll.coerceIn(0, getMaxScroll())
-		if (scrollToOpenPage) {
-			val card = cards.find { it.page == openPage && it.inventory != null }
-			if (card != null) {
-				scroll = StorageLayout.scrollToShow(scroll, card.top, card.height + 2, getScrollPanelInner().height)
-					.coerceIn(0, getMaxScroll())
-				hold(card)
-				scrollToOpenPage = false
+		held?.let { held ->
+			cards.find { it.page == held.page }?.let {
+				scroll = StorageLayout.scrollToKeep(it.top, it.height + 2, held.offset, held.view, view)
 			}
 		}
-		host?.let { searchFocused = it.focused === searchBox }
+		scroll = scroll.coerceIn(0, getMaxScroll())
+		cards.find { it.page == pageToShow && it.inventory != null }?.let {
+			scroll = StorageLayout.scrollToShow(scroll, it.top, it.height + 2, view).coerceIn(0, getMaxScroll())
+			hold(it)
+			pageToShow = null
+		}
 		placeWidgets()
 	}
 
 	private fun hold(card: Card?) {
-		held = card?.let { Held(it.page, it.top - scroll) }
+		held = card?.let { Held(it.page, it.top - scroll, getScrollPanelInner().height) }
 	}
 
 	private fun scrollTo(place: Int) {
+		pageToShow = null
 		scroll = place.coerceIn(0, getMaxScroll())
 		hold(cards.find { it.top + it.height > scroll })
 	}
@@ -375,7 +391,7 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	}
 
 	private fun takeKey(screen: Screen, event: KeyEvent): Boolean {
-		if (screen !== MC.screen || host !== screen || isExiting) return false
+		if (screen !== MC.screen || host !== screen) return false
 		val window = (screen as? AbstractContainerScreen<*>)?.customGui
 		if (screen !== this && (window as? StorageOverlayCustom)?.overview !== this) return false
 		if (screen.focused === renameBox) {
@@ -439,9 +455,9 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 
 	/** A menu has arrived behind the window. */
 	fun showing(page: StoragePageSlot?) {
-		if (page != openPage) {
-			scrollToOpenPage = page != null && page != clicked
-			if (scrollToOpenPage) clicked = null
+		if (page != null && page != openPage && page != clicked) {
+			pageToShow = page
+			clicked = null
 		}
 		openPage = page
 		if (page == pending) pending = null
@@ -457,11 +473,6 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		attach(this)
 	}
 
-	override fun onClose() {
-		closing()
-		super.onClose()
-	}
-
 	override fun isInGameUi() = true
 
 	/** The server has closed the menu, and as a rule opens the next one right away. */
@@ -472,26 +483,21 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	/** To be asked while there is no menu behind [screen], which shows us. When none comes, do what the server did. */
 	fun closeWhenNothingComes(screen: Screen) {
 		if (aloneSince.passedTime() > PATIENCE) MC.instance.schedule {
-			if (MC.screen !== screen) return@schedule
-			closing()
-			MC.screen = null
+			if (MC.screen === screen) MC.screen = null
 		}
 	}
 
-	fun closing() {
-		stopRenaming(true)
-		isExiting = true
-	}
-
 	private fun showNormalMenu() {
-		closing()
 		MC.instance.schedule {
-			val screen = MC.screen as? ContainerScreen
-			val window = screen?.customGui as? StorageOverlayCustom
-			if (screen != null && window != null && window.handler is StorageBackingHandle.Overview) {
+			val window = MC.handledScreen?.customGui as? StorageOverlayCustom
+			if (window != null && window.handler is StorageBackingHandle.Overview && window.isMenuOpen && pending == null) {
 				window.detach()
-				screen.init(screen.width, screen.height)
-			} else {
+				window.screen.init(window.screen.width, window.screen.height)
+			} else if (!wantsNormalMenu || pendingSince.passedTime() > PATIENCE) {
+				// A double click asks once. The second Storage menu would have our window again.
+				wantsNormalMenu = true
+				pendingSince = TimeMark.now()
+				aloneSince = TimeMark.now()
 				MC.sendCommand("storage")
 			}
 		}
@@ -519,6 +525,8 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 	/** [slots] are the slots of the open menu, [offset] is the position of its screen. */
 	fun draw(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, slots: List<Slot>?, offset: Point) {
 		if (pending != null && pendingSince.passedTime() > PATIENCE) pending = null
+		// Not when the next menu comes: by then the game has taken the cursor out of the field.
+		searchFocused = host?.focused === searchBox
 		val m = measurements
 		context.drawGuiTexture(upperBackgroundSprite, m.x, m.y, m.overviewWidth, m.overviewHeight)
 		context.drawGuiTexture(playerInventorySprite, m.playerX, m.playerY, PLAYER_WIDTH, PLAYER_HEIGHT)
@@ -567,10 +575,10 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		pointed: Boolean,
 	) {
 		val hovered = pointed && rect.contains(mouseX, mouseY)
-		// What was clicked counts as open at once. Only a slow server is worth a word.
-		val open = card.page == (pending ?: openPage)
+		val open = card.page == openOrPending
 		val data = StorageOverlay.Data.data
 		val name =
+			// Only a slow server is worth a word.
 			if (card.page == pending && pendingSince.passedTime() > SLOW) tr("firmament.storage-overlay.opening", "Opening...").string
 			else data.displayName(card.page)
 		if (card.page != renaming) {
@@ -736,8 +744,10 @@ class StorageOverlayScreen : Screen(Component.literal("")) {
 		}
 		if (pending == null) {
 			hold(card)
+			pageToShow = null
 			clicked = card.page
 			pending = card.page
+			wantsNormalMenu = false
 			pendingSince = TimeMark.now()
 			aloneSince = TimeMark.now()
 			card.page.navigateTo()

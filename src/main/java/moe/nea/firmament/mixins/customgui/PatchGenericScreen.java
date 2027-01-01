@@ -97,14 +97,5 @@ public abstract class PatchGenericScreen implements HasCustomGui {
 		}
 	}
 
-	@Inject(at = @At("HEAD"), method = "onClose", cancellable = true)
-	private void onVoluntaryExit(CallbackInfo ci) {
-		if (override != null) {
-			if (!override.onVoluntaryExit())
-				ci.cancel();
-		}
-	}
-
-
 	// TODO: prevent extraction in superclass (Screen)
 }

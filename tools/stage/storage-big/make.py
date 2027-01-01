@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""27 invented storage pages, as somebody has them who plays a lot: 9 ender chest pages and 18 backpacks.
-Writes them into menus/ beside this file. run-all.sh calls it before the script."""
+"""27 invented storage pages, as somebody has them who plays a lot: 9 ender chest pages and 18 backpacks. And two items to
+carry around. Writes them into menus/ beside this file. run-all.sh calls it before the script."""
 import json, os
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -40,3 +40,5 @@ for i in range(18):
 menu("storage", "Storage", [item(i, "black_stained_glass_pane", " ") for i in range(9)]
      + [item(9 + i, "purple_stained_glass_pane", f"§aEnder Chest Page {i + 1}") for i in range(9)]
      + [item(27 + i, "player_head", f"§6Backpack Slot {i + 1}") for i in range(18)])
+with open(os.path.join(here, "menus", "inventory.json"), "w") as f:
+    json.dump({"items": [item(9, "gold_ingot", "Gold Ingot", count=5), item(10, "iron_ingot", "Iron Ingot", count=7)]}, f)

@@ -95,6 +95,15 @@ object StorageLayout {
 	}
 
 	/**
+	 * Where to scroll so that a card stays [offset] below the upper edge, where it was when the view was [oldView] high.
+	 * A smaller view takes it along with its lower edge.
+	 */
+	fun scrollToKeep(top: Int, height: Int, offset: Int, oldView: Int, view: Int): Int {
+		val same = top - offset
+		return if (view < oldView) maxOf(same, minOf(top, top + height - view)) else same
+	}
+
+	/**
 	 * Whether all of [other] lies in one of [panels]. Asked for a whole rectangle, `contains` of this library takes the
 	 * width and height for a second point.
 	 */

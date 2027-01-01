@@ -22,10 +22,8 @@ class StorageOverlayCustom(
 	private val vanillaWidth = screen.castAccessor().backgroundWidth_Firmament
 	private val vanillaHeight = screen.castAccessor().backgroundHeight_Firmament
 
-	override fun onVoluntaryExit(): Boolean {
-		overview.closing()
-		return super.onVoluntaryExit()
-	}
+	/** Between two pages, [screen] shows one that the server has already closed. */
+	val isMenuOpen get() = MC.player?.containerMenu === screen.menu
 
 	/** Gives the menu back the size and place of an ordinary one. */
 	fun detach() {
@@ -82,6 +80,11 @@ class StorageOverlayCustom(
 		return false
 	}
 
+	/** What was clicked counts as open at once, but until it is, the items would still go into the old page. */
+	override fun canMoveItems(): Boolean {
+		return !overview.isWaitingForPage
+	}
+
 	override fun mouseReleased(click: MouseButtonEvent): Boolean {
 		return overview.releaseKnob()
 	}
@@ -99,7 +102,7 @@ class StorageOverlayCustom(
 	}
 
 	override fun render(drawContext: GuiGraphicsExtractor, delta: Float, mouseX: Int, mouseY: Int) {
-		if (MC.player?.containerMenu !== screen.menu) overview.closeWhenNothingComes(screen)
+		if (!isMenuOpen) overview.closeWhenNothingComes(screen)
 		hideCoveredWidgets()
 		overview.draw(
 			drawContext,

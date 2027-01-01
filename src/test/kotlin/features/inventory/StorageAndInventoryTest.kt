@@ -76,6 +76,19 @@ class StorageAndInventoryTest {
 		assertEquals(100, StorageLayout.scrollToShow(0, 100, 160, 100))
 	}
 
+	@Test
+	fun theClickedPageStaysWhenTheViewChanges() {
+		// At the same place in the same view or a larger one, even if its end cannot be seen.
+		assertEquals(40, StorageLayout.scrollToKeep(100, 60, 60, 100, 100))
+		assertEquals(40, StorageLayout.scrollToKeep(100, 60, 60, 100, 200))
+		// A smaller one goes along only as far as it must, and a page larger than the view begins at its upper edge.
+		assertEquals(40, StorageLayout.scrollToKeep(100, 60, 60, 200, 120))
+		assertEquals(80, StorageLayout.scrollToKeep(100, 60, 60, 200, 80))
+		assertEquals(100, StorageLayout.scrollToKeep(100, 160, 60, 200, 100))
+		// What had gone out of the view above does not come back.
+		assertEquals(130, StorageLayout.scrollToKeep(100, 60, -30, 200, 80))
+	}
+
 	/** Skyblocker's "$" stands where the old menu had its corner, its tabs reach into the window from outside. */
 	@Test
 	fun buttonsOfOthersOnTheWindowAreCovered() {

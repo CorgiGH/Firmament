@@ -4,12 +4,16 @@ import java.util.SortedMap
 import kotlinx.serialization.serializer
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.ContainerScreen
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
 import moe.nea.firmament.annotations.Subscribe
 import moe.nea.firmament.events.ChestInventoryUpdateEvent
+import moe.nea.firmament.events.MenuClosedByServerEvent
+import moe.nea.firmament.events.OutgoingPacketEvent
 import moe.nea.firmament.events.ScreenChangeEvent
 import moe.nea.firmament.events.SlotRenderEvents
 import moe.nea.firmament.util.MC
@@ -75,6 +79,27 @@ object StorageOverlay {
 		rememberContent(currentHandler)
 	}
 
+	/**
+	 * The server closes the old page a moment before it opens the next one. Until then the old one stays on the screen:
+	 * with anything else in between, the item list and the dark background go off and on at every click.
+	 */
+	@Subscribe
+	fun onMenuClosedByServer(event: MenuClosedByServerEvent) {
+		val window = openWindow ?: return
+		window.waitForMenu()
+		// The server has put it back into the inventory.
+		MC.handledScreen?.menu?.carried = ItemStack.EMPTY
+		event.cancel()
+	}
+
+	/** Between two pages no menu is open. Told that it is closed, the server would close the one it is just opening. */
+	@Subscribe
+	fun onMenuClosedByPlayer(event: OutgoingPacketEvent) {
+		if (event.packet !is ServerboundContainerClosePacket) return
+		val window = MC.handledScreen?.customGui as? StorageOverlayCustom ?: return
+		if (!window.isMenuOpen) event.cancel()
+	}
+
 	@Subscribe
 	fun onScreenChange(it: ScreenChangeEvent) {
 		if (it.old == null && it.new == null) return
@@ -83,17 +108,11 @@ object StorageOverlay {
 		val screen = it.new as? ContainerScreen
 		rememberContent(currentHandler)
 		currentHandler = StorageBackingHandle.fromScreen(screen)
-		// The server closes the old page a moment before it opens the next one. Until then the old one stays on the
-		// screen: with anything else in between, the item list and the dark background go off and on at every click.
-		if (it.new == null && window != null && !window.isExiting) {
-			window.waitForMenu()
-			it.cancel()
-			return
-		}
+		if (it.new == null) window?.stopRenaming(true)
 		screen ?: return
-		if (window?.isExiting == true) return
 		// Back from a recipe: the menu still has its window, with the search and all.
 		if (screen.customGui is StorageOverlayCustom) return
+		if (window?.wantsNormalMenu == true && currentHandler is StorageBackingHandle.Overview) return
 		screen.customGui = StorageOverlayCustom(
 			currentHandler ?: return,
 			screen,

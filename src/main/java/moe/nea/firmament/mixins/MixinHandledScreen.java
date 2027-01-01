@@ -10,6 +10,7 @@ import moe.nea.firmament.events.*;
 import moe.nea.firmament.events.HandledScreenClickEvent;
 import moe.nea.firmament.keybindings.GenericInputAction;
 import moe.nea.firmament.keybindings.InputModifiers;
+import moe.nea.firmament.util.customgui.HasCustomGui;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -64,6 +65,12 @@ public abstract class MixinHandledScreen<T extends AbstractContainerMenu> {
 
 	@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
 	public void onMouseClickedSlot(Slot slot, int slotId, int buttonNum, ContainerInput containerInput, CallbackInfo ci) {
+		// Has to come first: to ask about a linked slot is to swap it.
+		var customGui = ((HasCustomGui) this).getCustomGui_Firmament();
+		if (customGui != null && !customGui.canMoveItems()) {
+			ci.cancel();
+			return;
+		}
 		if (slotId == -999 && getMenu() != null && containerInput == ContainerInput.PICKUP) { // -999 is code for "clicked outside the main window"
 			ItemStack cursorStack = getMenu().getCarried();
 			if (IsSlotProtectedEvent.shouldBlockInteraction(slot, ContainerInput.THROW, IsSlotProtectedEvent.MoveOrigin.INVENTORY_MOVE, cursorStack)) {

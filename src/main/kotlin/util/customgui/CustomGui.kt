@@ -68,7 +68,8 @@ abstract class CustomGui {
 		return true
 	}
 
-	open fun onVoluntaryExit(): Boolean {
+	/** Whether clicks and keys may do something with the items right now. */
+	open fun canMoveItems(): Boolean {
 		return true
 	}
 

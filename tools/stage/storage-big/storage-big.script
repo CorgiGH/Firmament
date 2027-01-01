@@ -1,6 +1,7 @@
 # A storage with 27 pages. The view stays where the player looks, whatever is clicked, and nothing flickers between two
 # pages. Positions are for menu size 3 (640x360) with the item list on the right: columns from x 14, 190 and 366, the scroll
 # bar at 542 to 550. Menus: make.py beside this file. Backpack 14 is not opened at the start.
+# The second half, from picture 30 on, clicks, types and closes in the moment between two pages.
 flat
 island hub mini1A
 wait 30
@@ -242,7 +243,7 @@ key esc
 wait 2
 expect screen none
 lag 0
-wait 20
+wait 40
 key esc
 wait 5
 expect screen none
@@ -269,6 +270,354 @@ wait 8
 shot 24-size-4
 scale 2
 wait 5
+key esc
+wait 5
+expect screen none
+
+# --- a search leads back to where the view was, wherever the open page is
+scale 3
+wait 8
+run enderchest 1
+wait 12
+mouse 320 20
+wheel 60
+wheel -19
+wait 2
+key ctrl+f
+wait 2
+type "hyper"
+wait 6
+key esc
+wait 4
+shot 30-after-a-search
+clear
+click 450 135
+wait 12
+expect sent /backpack 15
+
+# --- but a page opened from what was found comes into view, also when the search goes before the page is there
+mouse 320 20
+wheel 60
+key ctrl+f
+wait 2
+type "backpack 13"
+wait 6
+lag 7
+click 100 60
+wait 2
+key ctrl+f
+key esc
+wait 30
+shot 31-opened-from-a-search
+lag 0
+clear
+click 270 200
+wait 12
+expect sent /backpack 14
+
+# --- closed with a search on: the next visit begins where the view was before it
+mouse 320 20
+wheel 60
+wheel -19
+key ctrl+f
+wait 2
+type "hyper"
+wait 6
+click 320 20
+wait 2
+key e
+wait 5
+expect screen none
+run storage
+wait 12
+shot 32-next-visit
+clear
+click 450 135
+wait 12
+expect sent /backpack 15
+key esc
+wait 5
+
+# --- a bigger menu size, so less fits: the page that was clicked stays in the view
+scale 2
+wait 5
+run enderchest 1
+wait 12
+mouse 480 20
+wheel 60
+wait 2
+clear
+click 200 430
+wait 12
+expect sent /backpack 4
+scale 4
+wait 8
+shot 33-size-4
+clear
+click 270 120
+wait 12
+expect sent /backpack 5
+key esc
+wait 5
+scale 3
+wait 8
+
+# --- "Normal menu" with a page open, clicked twice: one command, and the menu comes as it is. The next one is ours again
+run enderchest 1
+wait 12
+lag 7
+clear
+hit "Normal menu"
+wait 1
+hit "Normal menu"
+wait 30
+shot 34-normal-menu
+expect sent !/storage ~ /storage
+expect screen 'Storage'
+expect label !Normal menu
+key esc
+wait 5
+run storage
+wait 30
+expect label Normal menu
+# a page is on its way and "Normal menu" is clicked, and the other way round: the last click counts
+mouse 320 20
+wheel 60
+click 100 50
+wait 1
+hit "Normal menu"
+wait 35
+expect screen 'Storage'
+expect label !Normal menu
+key esc
+wait 5
+run enderchest 1
+wait 30
+hit "Normal menu"
+wait 1
+click 270 50
+wait 40
+expect screen Ender Chest (2/9)
+expect label Normal menu
+key esc
+wait 5
+lag 0
+# the server has closed the Storage menu and nothing follows: a new one is asked for, and that one can be used
+run storage
+wait 12
+shut
+wait 5
+hit "Normal menu"
+wait 10
+slot 9 left
+wait 5
+server execute if items entity @a player.cursor * run tellraw @a "this menu is open"
+wait 10
+expect heard this menu is open
+expect label !Normal menu
+key esc
+wait 5
+
+# --- closed by something else than the server, by another mod or in a portal: gone at once
+run enderchest 1
+wait 12
+close
+expect screen none
+server gamerule minecraft:players_nether_portal_creative_delay 10000
+server setblock 0 100 0 minecraft:nether_portal
+wait 5
+run enderchest 1
+wait 10
+expect screen none
+server setblock 0 100 0 minecraft:air
+wait 10
+expect screen none
+
+# --- Esc between two pages. Told that a menu was closed, the server would close the page it is just opening, and that one
+# would stand there dead. It would also give back what lies in the crafting field: the stick shows that it heard nothing
+server clear @a
+give menus/inventory.json
+run enderchest 1
+wait 12
+server item replace entity @a player.crafting.0 with minecraft:stick
+lag 12
+click 270 50
+wait 17
+key esc
+wait 2
+expect screen none
+wait 25
+expect screen Ender Chest (2/9)
+server execute if items entity @a player.crafting.0 minecraft:stick run tellraw @a "the server heard nothing"
+wait 10
+expect heard the server heard nothing
+key shift down
+slot 54 left
+key shift up
+wait 5
+server execute unless items entity @a container.* minecraft:gold_ingot run tellraw @a "the gold is in the page"
+wait 10
+expect heard the gold is in the page
+key esc
+wait 5
+
+# --- a search typed while a page is on its way: the cursor stays in the field, also in another menu size. Q threw an item
+run enderchest 1
+wait 40
+click 270 50
+key ctrl+f
+wait 1
+type "a"
+wait 40
+expect screen Ender Chest (2/9)
+slot 12
+wait 3
+type "q"
+wait 5
+shot 35-typed
+scale 2
+wait 5
+scale 3
+wait 5
+type "e"
+wait 5
+expect screen Ender Chest (2/9)
+server execute if entity @e[type=item] run tellraw @a "thrown"
+wait 10
+expect heard !thrown
+server kill @e[type=item]
+key esc
+wait 2
+key esc
+wait 5
+
+# --- until the clicked page is there, clicks and keys do nothing with the items: they would still go into the old page.
+# Two slots are linked first, because those swap in another way
+server clear @a
+give menus/inventory.json
+run enderchest 1
+wait 40
+slot 55
+wait 2
+key shift
+wait 4
+key l down
+wait 3
+slot 84
+wait 2
+key shift
+wait 4
+key l up
+wait 4
+shot 36-linked
+lag 30
+click 270 50
+key shift down
+slot 54 left
+slot 55 left
+key shift up
+slot 10
+wait 3
+key 9
+slot 11
+wait 3
+key q
+slot 12
+wait 3
+key f
+wait 3
+shot 37-on-its-way
+server execute unless items entity @a inventory.0 minecraft:gold_ingot run tellraw @a "an item is gone"
+server execute unless items entity @a inventory.1 minecraft:iron_ingot run tellraw @a "an item is gone"
+server execute if items entity @a hotbar.8 * run tellraw @a "an item is gone"
+server execute if items entity @a weapon.offhand * run tellraw @a "an item is gone"
+server execute if entity @e[type=item] run tellraw @a "an item is gone"
+wait 10
+expect screen Ender Chest (1/9)
+expect heard !an item is gone
+wait 35
+expect screen Ender Chest (2/9)
+key shift down
+slot 54 left
+slot 55 left
+key shift up
+wait 5
+server execute if items entity @a hotbar.3 minecraft:iron_ingot unless items entity @a container.* minecraft:gold_ingot run tellraw @a "both have moved"
+wait 10
+expect heard both have moved
+# nothing comes for two seconds: the page that is still open can be used again
+server clear @a
+give menus/inventory.json
+lag 70
+click 100 50
+wait 55
+key shift down
+slot 54 left
+key shift up
+wait 5
+server execute unless items entity @a container.* minecraft:gold_ingot run tellraw @a "the open page has it"
+wait 10
+expect screen Ender Chest (2/9)
+expect heard the open page has it
+wait 90
+# the scroll bar, the wheel, the names and the search do not wait, only another page does
+mouse 320 20
+wheel 60
+lag 25
+clear
+click 270 50
+click 450 50
+expect sent !/enderchest 3
+mouse 546 40
+press
+wait 1
+mouse 546 120
+release
+shot 38-pulled-meanwhile
+mouse 320 20
+wheel 60
+wheel -9
+click 100 46 right
+wait 1
+type "Farm"
+key enter
+key ctrl+f
+wait 1
+type "farm"
+wait 50
+shot 39-found-by-its-new-name
+lag 0
+clear
+click 100 60
+wait 12
+expect sent /backpack 1
+key ctrl+f
+key esc
+key esc
+wait 5
+expect screen none
+
+# --- an item at the mouse when the server closes the page: it is back in the inventory, and nowhere else
+server clear @a
+give menus/inventory.json
+run enderchest 1
+wait 12
+slot 54 left
+wait 5
+mouse 320 20
+wheel 60
+wait 2
+shot 40-at-the-mouse
+shut
+wait 5
+shot 41-in-the-inventory
+clear
+click 270 50
+wait 12
+expect sent /enderchest 2
+server execute if items entity @a container.* minecraft:gold_ingot[count=5] unless items entity @a player.cursor * run tellraw @a "the gold is back"
+wait 10
+expect heard the gold is back
 key esc
 wait 5
 expect screen none

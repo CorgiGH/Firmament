@@ -3,10 +3,13 @@
 package moe.nea.firmament.mixins;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.brigadier.CommandDispatcher;
 import moe.nea.firmament.events.MaskCommands;
+import moe.nea.firmament.events.MenuClosedByServerEvent;
 import moe.nea.firmament.events.ParticleSpawnEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -38,5 +41,13 @@ public abstract class IncomingPacketListenerPatches {
         ParticleSpawnEvent.Companion.publish(event);
         if (event.getCancelled())
             ci.cancel();
+    }
+
+    @WrapWithCondition(method = "handleContainerClose", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;clientSideCloseContainer()V"))
+    private boolean onContainerClose(LocalPlayer player) {
+        if (!MenuClosedByServerEvent.Companion.publish(new MenuClosedByServerEvent()).getCancelled())
+            return true;
+        player.containerMenu = player.inventoryMenu;
+        return false;
     }
 }
