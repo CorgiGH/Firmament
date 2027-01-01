@@ -89,7 +89,7 @@ tab Players|Profile: Apple|SB Level: [120]
 island mining_3 mini12A
 wait 60
 expect nothing
-expect file config/firmament/storage/profile-ids.json /lime
+expect file config/firmament/storage/profile-ids.json /apple
 say §aYou are playing on profile: §eKiwi §b(Co-op)
 say §8Profile ID: 00000000-0000-4000-8000-000000000002
 wait 10
